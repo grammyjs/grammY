@@ -7,12 +7,7 @@
     },
     "exports": {
         ".": "./src/mod.ts",
-        "./types": "./src/types.ts",
-        "./constants": "./src/convenience/constants.ts",
-        "./inline_query": "./src/convenience/inline_query.ts",
-        "./input_media": "./src/convenience/input_media.ts",
-        "./keyboard": "./src/convenience/keyboard.ts",
-        "./webhook": "./src/convenience/webhook.ts"
+        "./types": "./src/types.ts"
     },
     "tasks": {
         "check": "deno check ./src/",
