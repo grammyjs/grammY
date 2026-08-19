@@ -1030,7 +1030,7 @@ function compareSecretToken(
     // relative to the secret token length, not the attacker's input length.
     for (let i = 0; i < tokenBytes.length; i++) {
         // If header is shorter than token, pad with 0 for comparison
-        const headerByte = i < headerBytes.length ? headerBytes[i] : 0;
+        const headerByte = headerBytes[i];
         const tokenByte = tokenBytes[i];
 
         // If bytes differ, mark that we found a difference
