@@ -3,6 +3,7 @@ import {
     type ChatTypeContext,
     type ChosenInlineResultContext,
     type CommandContext,
+    type CommandTrigger,
     Context,
     type GameQueryContext,
     type HearsContext,
@@ -10,7 +11,6 @@ import {
     type PreCheckoutQueryContext,
     type ReactionContext,
     type ShippingQueryContext,
-    type StringWithCommandSuggestions,
     type Trigger,
 } from "./context.ts";
 import type { FilterQuery, FilterQueryContext } from "./filter.ts";
@@ -318,10 +318,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The text to look for
      * @param middleware The middleware to register
      */
-    hears<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<HearsMiddleware<C, T>>
-    ): Composer<HearsContext<C, T>> {
+    hears(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<HearsMiddleware<C>>
+    ): Composer<HearsContext<C>> {
         return this.filter(Context.has.text(trigger), ...middleware);
     }
 
@@ -381,7 +381,7 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param middleware The middleware to register
      */
     command(
-        command?: MaybeArray<StringWithCommandSuggestions>,
+        command?: MaybeArray<CommandTrigger>,
         ...middleware: Array<CommandMiddleware<C>>
     ): Composer<CommandContext<C>> {
         return this.filter(Context.has.command(command), ...middleware);
@@ -498,10 +498,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The string to look for in the payload
      * @param middleware The middleware to register
      */
-    callbackQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<CallbackQueryMiddleware<C, T>>
-    ): Composer<CallbackQueryContext<C, T>> {
+    callbackQuery(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<CallbackQueryMiddleware<C>>
+    ): Composer<CallbackQueryContext<C>> {
         return this.filter(Context.has.callbackQuery(trigger), ...middleware);
     }
 
@@ -523,10 +523,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The string to look for in the payload
      * @param middleware The middleware to register
      */
-    gameQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<GameQueryMiddleware<C, T>>
-    ): Composer<GameQueryContext<C, T>> {
+    gameQuery(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<GameQueryMiddleware<C>>
+    ): Composer<GameQueryContext<C>> {
         return this.filter(Context.has.gameQuery(trigger), ...middleware);
     }
 
@@ -552,10 +552,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The inline query text to match
      * @param middleware The middleware to register
      */
-    inlineQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<InlineQueryMiddleware<C, T>>
-    ): Composer<InlineQueryContext<C, T>> {
+    inlineQuery(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<InlineQueryMiddleware<C>>
+    ): Composer<InlineQueryContext<C>> {
         return this.filter(Context.has.inlineQuery(trigger), ...middleware);
     }
 
@@ -576,10 +576,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param resultId An id or array of ids
      * @param middleware The middleware to register
      */
-    chosenInlineResult<T extends Trigger>(
-        resultId: MaybeArray<T>,
-        ...middleware: Array<ChosenInlineResultMiddleware<C, T>>
-    ): Composer<ChosenInlineResultContext<C, T>> {
+    chosenInlineResult(
+        resultId: MaybeArray<Trigger>,
+        ...middleware: Array<ChosenInlineResultMiddleware<C>>
+    ): Composer<ChosenInlineResultContext<C>> {
         return this.filter(
             Context.has.chosenInlineResult(resultId),
             ...middleware,
@@ -606,10 +606,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The string to look for in the invoice payload
      * @param middleware The middleware to register
      */
-    preCheckoutQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<PreCheckoutQueryMiddleware<C, T>>
-    ): Composer<PreCheckoutQueryContext<C, T>> {
+    preCheckoutQuery(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<PreCheckoutQueryMiddleware<C>>
+    ): Composer<PreCheckoutQueryContext<C>> {
         return this.filter(
             Context.has.preCheckoutQuery(trigger),
             ...middleware,
@@ -636,10 +636,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param trigger The string to look for in the invoice payload
      * @param middleware The middleware to register
      */
-    shippingQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-        ...middleware: Array<ShippingQueryMiddleware<C, T>>
-    ): Composer<ShippingQueryContext<C, T>> {
+    shippingQuery(
+        trigger: MaybeArray<Trigger>,
+        ...middleware: Array<ShippingQueryMiddleware<C>>
+    ): Composer<ShippingQueryContext<C>> {
         return this.filter(Context.has.shippingQuery(trigger), ...middleware);
     }
 
@@ -1016,9 +1016,7 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
  * `bot.hears` in a different place. For instance, this allows for more modular
  * code where handlers are defined in separate files.
  */
-export type HearsMiddleware<C extends Context, T extends Trigger> = Middleware<
-    HearsContext<C, T>
->;
+export type HearsMiddleware<C extends Context> = Middleware<HearsContext<C>>;
 /**
  * Type of the middleware that can be passed to `bot.command`.
  *
@@ -1049,8 +1047,9 @@ export type ReactionMiddleware<C extends Context> = Middleware<
  * `bot.callbackQuery` in a different place. For instance, this allows for more
  * modular code where handlers are defined in separate files.
  */
-export type CallbackQueryMiddleware<C extends Context, T extends Trigger> =
-    Middleware<CallbackQueryContext<C, T>>;
+export type CallbackQueryMiddleware<C extends Context> = Middleware<
+    CallbackQueryContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.gameQuery`.
  *
@@ -1059,8 +1058,9 @@ export type CallbackQueryMiddleware<C extends Context, T extends Trigger> =
  * `bot.gameQuery` in a different place. For instance, this allows for more
  * modular code where handlers are defined in separate files.
  */
-export type GameQueryMiddleware<C extends Context, T extends Trigger> =
-    Middleware<GameQueryContext<C, T>>;
+export type GameQueryMiddleware<C extends Context> = Middleware<
+    GameQueryContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.inlineQuery`.
  *
@@ -1069,8 +1069,9 @@ export type GameQueryMiddleware<C extends Context, T extends Trigger> =
  * `bot.inlineQuery` in a different place. For instance, this allows for more
  * modular code where handlers are defined in separate files.
  */
-export type InlineQueryMiddleware<C extends Context, T extends Trigger> =
-    Middleware<InlineQueryContext<C, T>>;
+export type InlineQueryMiddleware<C extends Context> = Middleware<
+    InlineQueryContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.chosenInlineResult`.
  *
@@ -1079,8 +1080,9 @@ export type InlineQueryMiddleware<C extends Context, T extends Trigger> =
  * `bot.chosenInlineResult` in a different place. For instance, this allows for
  * more modular code where handlers are defined in separate files.
  */
-export type ChosenInlineResultMiddleware<C extends Context, T extends Trigger> =
-    Middleware<ChosenInlineResultContext<C, T>>;
+export type ChosenInlineResultMiddleware<C extends Context> = Middleware<
+    ChosenInlineResultContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.preCheckoutQuery`.
  *
@@ -1089,8 +1091,9 @@ export type ChosenInlineResultMiddleware<C extends Context, T extends Trigger> =
  * `bot.preCheckoutQuery` in a different place. For instance, this allows for
  * more modular code where handlers are defined in separate files.
  */
-export type PreCheckoutQueryMiddleware<C extends Context, T extends Trigger> =
-    Middleware<PreCheckoutQueryContext<C, T>>;
+export type PreCheckoutQueryMiddleware<C extends Context> = Middleware<
+    PreCheckoutQueryContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.shippingQuery`.
  *
@@ -1099,8 +1102,9 @@ export type PreCheckoutQueryMiddleware<C extends Context, T extends Trigger> =
  * `bot.shippingQuery` in a different place. For instance, this allows for more
  * modular code where handlers are defined in separate files.
  */
-export type ShippingQueryMiddleware<C extends Context, T extends Trigger> =
-    Middleware<ShippingQueryContext<C, T>>;
+export type ShippingQueryMiddleware<C extends Context> = Middleware<
+    ShippingQueryContext<C>
+>;
 /**
  * Type of the middleware that can be passed to `bot.chatType`.
  *

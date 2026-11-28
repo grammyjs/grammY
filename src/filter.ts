@@ -1,6 +1,6 @@
 // deno-lint-ignore-file camelcase no-explicit-any
 import type { Context } from "./context.ts";
-import type { Message, MessageEntity, Update } from "./types.ts";
+import type { MaybeArray, Message, MessageEntity, Update } from "./types.ts";
 
 type FilterFunction<C extends Context, D extends C> = (ctx: C) => ctx is D;
 
@@ -206,7 +206,7 @@ function arborist(tree: LTree): Pred {
     return l1Predicates.reduce(or);
 }
 
-function testMaybeArray<T>(t: T | T[], pred: (t: T) => boolean): boolean {
+function testMaybeArray<T>(t: MaybeArray<T>, pred: (t: T) => boolean): boolean {
     const p = (x: T) => x != null && pred(x);
     return Array.isArray(t) ? t.some(p) : p(t);
 }
@@ -594,7 +594,7 @@ type Combine<U, K extends string> = U extends unknown
 export type FilterQueryContext<C extends Context, Q extends FilterQuery> =
     PerformQuery<C, RunQuery<ExpandShortcuts<Q>>>;
 // same as Filter but stop before intersecting with Context
-export type FilterCore<Q extends FilterQuery> = PerformQueryCore<
+export type FilterQueryContextCore<Q extends FilterQuery> = PerformQueryCore<
     RunQuery<ExpandShortcuts<Q>>
 >;
 

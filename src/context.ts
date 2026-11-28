@@ -2,9 +2,9 @@
 import type { Api } from "./api.ts";
 import type { ApiParameters, EditData, SendData } from "./client.ts";
 import {
-    type FilterCore,
     type FilterQuery,
     type FilterQueryContext,
+    type FilterQueryContextCore,
     matchFilter,
 } from "./filter.ts";
 // Unused types are in fact used in TSDoc strings, see https://github.com/denoland/deno_lint/issues/1472
@@ -91,6 +91,7 @@ import type {
     PreCheckoutQuery,
     PreparedInlineMessage,
     PreparedKeyboardButton,
+    Present,
     ReactionType,
     ReactionTypeEmoji,
     SentGuestMessage,
@@ -115,13 +116,15 @@ export type { EditData, SendData };
 /** A string or a regular expression */
 export type Trigger = string | RegExp;
 /** Permits `string` but gives hints. */
-export type StringWithCommandSuggestions =
+export type CommandTrigger =
     | (string & Record<never, never>)
     | "start"
     | "help"
     | "settings"
     | "privacy"
     | "developer_info";
+/** A reaction type, or a plain reaction emoji */
+export type ReactionTrigger = ReactionTypeEmoji["emoji"] | ReactionType;
 
 /**
  * Internal helper type to convert a string literal type from `snake_case` to
@@ -152,6 +155,170 @@ export type AliasProps<U> = {
 export type CamelCaseUpdate = AliasProps<Omit<Update, "update_id">>;
 
 // === Context probing logic
+export type MatchResult<T extends Trigger> =
+    | {
+        hasMatch: false;
+        match: undefined;
+        stringMatch: undefined;
+        regexMatch: undefined;
+    }
+    | (T extends string ? {
+            hasMatch: true;
+            match: T;
+            stringMatch: T;
+            regexMatch: undefined;
+        }
+        : {
+            hasMatch: true;
+            match: RegExpMatchArray;
+            stringMatch: undefined;
+            regexMatch: RegExpMatchArray;
+        });
+export type CommandMatchResult<T extends string> =
+    | {
+        hasMatch: false;
+        match: undefined;
+        bareMatch: undefined;
+        args: undefined;
+    }
+    | (T extends `${infer B}@${string}` ? {
+            hasMatch: true;
+            match: T;
+            bareMatch: B;
+            args: string;
+        }
+        : {
+            hasMatch: true;
+            match: T | `${T}@${string}`;
+            bareMatch: T;
+            args: string;
+        });
+export type ReactionMatchResult<T extends ReactionTrigger> =
+    | { hasMatch: false; match: undefined }
+    | (T extends ReactionTypeEmoji["emoji"]
+        ? { hasMatch: true; match: ReactionTypeEmoji & Record<"emoji", T> }
+        : { hasMatch: true; match: T });
+
+export type MatchExtractor<T extends Trigger> = (
+    ctx: Context,
+) => MatchResult<T>;
+export type CommandMatchExtractor<T extends string> = (
+    ctx: Context,
+) => CommandMatchResult<T>;
+export type ReactionMatchExtractor<
+    T extends ReactionTypeEmoji["emoji"] | ReactionType,
+> = (ctx: Context) => ReactionMatchResult<T>;
+
+export interface StaticMatch {
+    text<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    command<T extends CommandTrigger>(
+        command: MaybeArray<T>,
+    ): CommandMatchExtractor<T>;
+    command(
+        command?: MaybeArray<CommandTrigger>,
+    ): CommandMatchExtractor<string>;
+    reaction<T extends ReactionTrigger>(
+        reaction: MaybeArray<T>,
+    ): ReactionMatchExtractor<T>;
+    reaction(
+        reaction?: MaybeArray<ReactionTrigger>,
+    ): ReactionMatchExtractor<ReactionTrigger>;
+    callbackQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    gameQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    inlineQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    chosenInlineResult<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchExtractor<T>;
+    preCheckoutQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchExtractor<T>;
+    shippingQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+}
+
+const matcher: StaticMatch = {
+    text(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter([":text", ":caption"]);
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            const msg = ctx.message ?? ctx.channelPost;
+            const txt = msg.text ?? msg.caption;
+            return matchTriggers(txt, triggers);
+        };
+    },
+    command(
+        command?: MaybeArray<CommandTrigger>,
+    ): CommandMatchExtractor<string> {
+        const commands = commandSet(command);
+        const has = matchFilter("::bot_command");
+        return (ctx) => {
+            if (!has(ctx)) return noCommandMatch();
+            return matchCommandTriggers(ctx, commands);
+        };
+    },
+    reaction(
+        reaction?: MaybeArray<ReactionTrigger>,
+    ): ReactionMatchExtractor<ReactionTrigger> {
+        const reactions = reactionSets(reaction);
+        const has = matchFilter("message_reaction");
+        return (ctx) => {
+            if (!has(ctx)) return noReactionMatch();
+            return matchReactionTriggers(ctx, reactions);
+        };
+    },
+    callbackQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("callback_query:data");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.callbackQuery.data, triggers);
+        };
+    },
+    gameQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("callback_query:game_short_name");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.callbackQuery.game_short_name, triggers);
+        };
+    },
+    inlineQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("inline_query");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.inlineQuery.query, triggers);
+        };
+    },
+    chosenInlineResult(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("chosen_inline_result");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.chosenInlineResult.result_id, triggers);
+        };
+    },
+    preCheckoutQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("pre_checkout_query");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(
+                ctx.preCheckoutQuery.invoice_payload,
+                triggers,
+            );
+        };
+    },
+    shippingQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("shipping_query");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.shippingQuery.invoice_payload, triggers);
+        };
+    },
+};
+
 /**
  * Collection of helper methods that can create predicate functions. Each
  * predicate function can be used to check context objects for having a
@@ -188,9 +355,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    text<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is HearsContext<C, T>;
+    text(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is HearsContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing a command. This uses the same logic as `bot.command`.
@@ -198,7 +365,7 @@ export interface StaticHas {
      * @param command The command to match
      */
     command(
-        command?: MaybeArray<StringWithCommandSuggestions>,
+        command?: MaybeArray<CommandTrigger>,
     ): <C extends Context>(ctx: C) => ctx is CommandContext<C>;
     /**
      * Generates a predicate function that can test context objects for
@@ -228,9 +395,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    callbackQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is CallbackQueryContext<C, T>;
+    callbackQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is CallbackQueryContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing the given game query, or for the game name to match the given
@@ -238,9 +405,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    gameQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is GameQueryContext<C, T>;
+    gameQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is GameQueryContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing the given inline query, or for the inline query to match the
@@ -248,9 +415,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    inlineQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is InlineQueryContext<C, T>;
+    inlineQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is InlineQueryContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing the chosen inline result, or for the chosen inline result to
@@ -258,9 +425,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    chosenInlineResult<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is ChosenInlineResultContext<C, T>;
+    chosenInlineResult(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is ChosenInlineResultContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing the given pre-checkout query, or for the pre-checkout query
@@ -269,9 +436,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    preCheckoutQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is PreCheckoutQueryContext<C, T>;
+    preCheckoutQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is PreCheckoutQueryContext<C>;
     /**
      * Generates a predicate function that can test context objects for
      * containing the given shipping query, or for the shipping query to match
@@ -280,9 +447,9 @@ export interface StaticHas {
      *
      * @param trigger The string or regex to match
      */
-    shippingQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): <C extends Context>(ctx: C) => ctx is ShippingQueryContext<C, T>;
+    shippingQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is ShippingQueryContext<C>;
 }
 const checker: StaticHas = {
     filterQuery<Q extends FilterQuery>(filter: Q | Q[]) {
@@ -290,196 +457,59 @@ const checker: StaticHas = {
         return <C extends Context>(ctx: C): ctx is FilterQueryContext<C, Q> =>
             pred(ctx);
     },
-    text<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasText = checker.filterQuery([":text", ":caption"]);
-        const trg = triggerFn(trigger);
-        return <C extends Context>(ctx: C): ctx is HearsContext<C, T> => {
-            if (!hasText(ctx)) return false;
-            const msg = ctx.message ?? ctx.channelPost;
-            const txt = msg.text ?? msg.caption;
-            return match(ctx, txt, trg);
-        };
+    text<T extends Trigger>(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.text(trigger);
+        return <C extends Context>(ctx: C): ctx is HearsContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    command(command) {
-        type Cmd = { bare: string; args: string };
-        function findCommand(ctx: Context): Cmd | undefined {
-            const msg = ctx.message ?? ctx.channelPost;
-            if (msg === undefined) return undefined;
-            const text = msg.text ?? msg.caption;
-            if (text === undefined) return undefined;
-            const entities = msg.entities ?? msg.caption_entities;
-            if (entities === undefined) return undefined;
-            for (const entity of entities) {
-                if (entity.type !== "bot_command") continue;
-                if (entity.offset !== 0) continue;
-                const bare = text.slice(1, entity.length); // strip leading slash
-                const args = text.substring(entity.length + 1).trimStart();
-                return { bare, args };
-            }
-            return undefined;
-        }
-        if (command === undefined) {
-            return <C extends Context>(ctx: C): ctx is CommandContext<C> => {
-                const cmd = findCommand(ctx);
-                if (cmd === undefined) return false;
-                ctx.args = cmd.args;
-                return true;
-            };
-        }
-        const atCommands = new Set<string>();
-        const noAtCommands = new Set<string>();
-        for (const c of toArray(command)) {
-            if (c.startsWith("/")) {
-                const better = c.substring(1);
-                throw new Error(
-                    `Do not include '/' when registering command handlers (use '${better}' not '${c}')`,
-                );
-            }
-            if (c.includes("@")) {
-                atCommands.add(c);
-            } else {
-                noAtCommands.add(c);
-            }
-        }
-        return <C extends Context>(ctx: C): ctx is CommandContext<C> => {
-            const cmd = findCommand(ctx);
-            if (cmd === undefined) return false;
-            const { bare, args } = cmd;
-            if (noAtCommands.has(bare) || atCommands.has(bare)) {
-                ctx.args = args;
-                return true;
-            }
-            const index = bare.indexOf("@");
-            if (index === -1) return false;
-            const atTarget = bare.substring(index + 1).toLowerCase();
-            const username = ctx.me.username.toLowerCase();
-            if (atTarget !== username) return false;
-            const atCommand = bare.substring(0, index);
-            if (noAtCommands.has(atCommand)) {
-                ctx.args = args;
-                return true;
-            }
-            return false;
-        };
+    command(command?: MaybeArray<CommandTrigger>) {
+        const check = Context.match.command(command);
+        return <C extends Context>(ctx: C): ctx is CommandContext<C> =>
+            assignCommandMatchResult(ctx, check(ctx));
     },
     reaction(reaction) {
-        const hasMessageReaction = checker.filterQuery("message_reaction");
-        const normalized: ReactionType[] = typeof reaction === "string"
-            ? [{ type: "emoji", emoji: reaction }]
-            : toArray(reaction).map((emoji) =>
-                typeof emoji === "string" ? { type: "emoji", emoji } : emoji
-            );
-        const emoji = new Set(
-            normalized.filter((r) => r.type === "emoji")
-                .map((r) => r.emoji),
-        );
-        const customEmoji = new Set(
-            normalized.filter((r) => r.type === "custom_emoji")
-                .map((r) => r.custom_emoji_id),
-        );
-        const paid = normalized.some((r) => r.type === "paid");
-        return <C extends Context>(ctx: C): ctx is ReactionContext<C> => {
-            if (!hasMessageReaction(ctx)) return false;
-            const { old_reaction, new_reaction } = ctx.messageReaction;
-            // try to find a wanted reaction that is new and not old
-            for (const reaction of new_reaction) {
-                // first check if the reaction existed previously
-                let isOld = false;
-                if (reaction.type === "emoji") {
-                    for (const old of old_reaction) {
-                        if (old.type !== "emoji") continue;
-                        if (old.emoji === reaction.emoji) {
-                            isOld = true;
-                            break;
-                        }
-                    }
-                } else if (reaction.type === "custom_emoji") {
-                    for (const old of old_reaction) {
-                        if (old.type !== "custom_emoji") continue;
-                        if (old.custom_emoji_id === reaction.custom_emoji_id) {
-                            isOld = true;
-                            break;
-                        }
-                    }
-                } else if (reaction.type === "paid") {
-                    for (const old of old_reaction) {
-                        if (old.type !== "paid") continue;
-                        isOld = true;
-                        break;
-                    }
-                } else {
-                    // always regard unsupported emoji types as new
-                }
-                // disregard reaction if it is not new
-                if (isOld) continue;
-                // check if the new reaction is wanted and short-circuit
-                if (reaction.type === "emoji") {
-                    if (emoji.has(reaction.emoji)) return true;
-                } else if (reaction.type === "custom_emoji") {
-                    if (customEmoji.has(reaction.custom_emoji_id)) return true;
-                } else if (reaction.type === "paid") {
-                    if (paid) return true;
-                } else {
-                    // always regard unsupported emoji types as new
-                    return true;
-                }
-                // new reaction not wanted, check next one
-            }
-            return false;
-        };
+        const check = Context.match.reaction(reaction);
+        return <C extends Context>(ctx: C): ctx is ReactionContext<C> =>
+            check(ctx).hasMatch;
     },
     chatType<T extends Chat["type"]>(chatType: MaybeArray<T>) {
         const set = new Set<Chat["type"]>(toArray(chatType));
         return <C extends Context>(ctx: C): ctx is ChatTypeContext<C, T> =>
             ctx.chat?.type !== undefined && set.has(ctx.chat.type);
     },
-    callbackQuery<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasCallbackQuery = checker.filterQuery("callback_query:data");
-        const trg = triggerFn(trigger);
-        return <C extends Context>(ctx: C): ctx is CallbackQueryContext<C, T> =>
-            hasCallbackQuery(ctx) && match(ctx, ctx.callbackQuery.data, trg);
+    callbackQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.callbackQuery(trigger);
+        return <C extends Context>(ctx: C): ctx is CallbackQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    gameQuery<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasGameQuery = checker.filterQuery(
-            "callback_query:game_short_name",
-        );
-        const trg = triggerFn(trigger);
-        return <C extends Context>(ctx: C): ctx is GameQueryContext<C, T> =>
-            hasGameQuery(ctx) &&
-            match(ctx, ctx.callbackQuery.game_short_name, trg);
+    gameQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.gameQuery(trigger);
+        return <C extends Context>(ctx: C): ctx is GameQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    inlineQuery<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasInlineQuery = checker.filterQuery("inline_query");
-        const trg = triggerFn(trigger);
-        return <C extends Context>(ctx: C): ctx is InlineQueryContext<C, T> =>
-            hasInlineQuery(ctx) && match(ctx, ctx.inlineQuery.query, trg);
+    inlineQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.inlineQuery(trigger);
+        return <C extends Context>(ctx: C): ctx is InlineQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    chosenInlineResult<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasChosenInlineResult = checker.filterQuery(
-            "chosen_inline_result",
-        );
-        const trg = triggerFn(trigger);
+    chosenInlineResult(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.chosenInlineResult(trigger);
         return <C extends Context>(
             ctx: C,
-        ): ctx is ChosenInlineResultContext<C, T> =>
-            hasChosenInlineResult(ctx) &&
-            match(ctx, ctx.chosenInlineResult.result_id, trg);
+        ): ctx is ChosenInlineResultContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    preCheckoutQuery<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasPreCheckoutQuery = checker.filterQuery("pre_checkout_query");
-        const trg = triggerFn(trigger);
+    preCheckoutQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.preCheckoutQuery(trigger);
         return <C extends Context>(
             ctx: C,
-        ): ctx is PreCheckoutQueryContext<C, T> =>
-            hasPreCheckoutQuery(ctx) &&
-            match(ctx, ctx.preCheckoutQuery.invoice_payload, trg);
+        ): ctx is PreCheckoutQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
-    shippingQuery<T extends Trigger>(trigger: MaybeArray<T>) {
-        const hasShippingQuery = checker.filterQuery("shipping_query");
-        const trg = triggerFn(trigger);
-        return <C extends Context>(ctx: C): ctx is ShippingQueryContext<C, T> =>
-            hasShippingQuery(ctx) &&
-            match(ctx, ctx.shippingQuery.invoice_payload, trg);
+    shippingQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.shippingQuery(trigger);
+        return <C extends Context>(ctx: C): ctx is ShippingQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
     },
 };
 
@@ -529,12 +559,7 @@ export class Context implements CamelCaseUpdate {
      * Used by some middleware to store information about how a certain regular
      * expression was matched.
      */
-    public match: RegExpMatchArray | undefined = undefined;
-    /**
-     * Used by some middleware to store information about how a certain string
-     * was matched
-     */
-    public payload: string | undefined = undefined;
+    public match: string | RegExpMatchArray | undefined = undefined;
 
     /**
      * Constructs a new context object for an incomding update. This constructor
@@ -857,6 +882,7 @@ export class Context implements CamelCaseUpdate {
         )?.user ??
             (
                 this.callbackQuery ??
+                    // TODO: expand nested shortcuts in docs
                     this.msg ??
                     this.inlineQuery ??
                     this.chosenInlineResult ??
@@ -1101,6 +1127,54 @@ export class Context implements CamelCaseUpdate {
 
     // PROBING SHORTCUTS
 
+    static match: StaticMatch = matcher;
+    matchText<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.text(trigger)(this);
+    }
+    matchCommand<T extends CommandTrigger>(
+        command: MaybeArray<T>,
+    ): CommandMatchResult<T>;
+    matchCommand(
+        command?: MaybeArray<CommandTrigger>,
+    ): CommandMatchResult<string>;
+    matchCommand(
+        command?: MaybeArray<CommandTrigger>,
+    ): CommandMatchResult<string> {
+        return Context.match.command(command)(this);
+    }
+    matchCallbackQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.callbackQuery(trigger)(this);
+    }
+    matchGameQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.gameQuery(trigger)(this);
+    }
+    matchInlineQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.inlineQuery(trigger)(this);
+    }
+    matchChosenInlineResult<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.chosenInlineResult(trigger)(this);
+    }
+    matchPreCheckoutQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.preCheckoutQuery(trigger)(this);
+    }
+    matchShippingQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.shippingQuery(trigger)(this);
+    }
+
     /**
      * `Context.has` is an object that contains a number of useful functions for
      * probing context objects. Each of these functions can generate a predicate
@@ -1128,7 +1202,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param filter The filter query to check
      */
-    has<Q extends FilterQuery>(filter: Q | Q[]): this is FilterCore<Q> {
+    has<Q extends FilterQuery>(
+        filter: Q | Q[],
+    ): this is FilterQueryContextCore<Q> {
         return Context.has.filterQuery(filter)(this);
     }
     /**
@@ -1138,9 +1214,7 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasText<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is HearsContextCore<T> {
+    hasText(trigger: MaybeArray<Trigger>): this is HearsContextCore {
         return Context.has.text(trigger)(this);
     }
     /**
@@ -1150,12 +1224,12 @@ export class Context implements CamelCaseUpdate {
      * @param command The command to match
      */
     hasCommand(
-        command?: MaybeArray<StringWithCommandSuggestions>,
+        command?: MaybeArray<CommandTrigger>,
     ): this is CommandContextCore {
         return Context.has.command(command)(this);
     }
     hasReaction(
-        reaction: MaybeArray<ReactionTypeEmoji["emoji"] | ReactionType>,
+        reaction: MaybeArray<ReactionTrigger>,
     ): this is ReactionContextCore {
         return Context.has.reaction(reaction)(this);
     }
@@ -1179,9 +1253,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasCallbackQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is CallbackQueryContextCore<T> {
+    hasCallbackQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is CallbackQueryContextCore {
         return Context.has.callbackQuery(trigger)(this);
     }
     /**
@@ -1191,9 +1265,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasGameQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is GameQueryContextCore<T> {
+    hasGameQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is GameQueryContextCore {
         return Context.has.gameQuery(trigger)(this);
     }
     /**
@@ -1203,9 +1277,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasInlineQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is InlineQueryContextCore<T> {
+    hasInlineQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is InlineQueryContextCore {
         return Context.has.inlineQuery(trigger)(this);
     }
     /**
@@ -1216,9 +1290,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasChosenInlineResult<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is ChosenInlineResultContextCore<T> {
+    hasChosenInlineResult(
+        trigger: MaybeArray<Trigger>,
+    ): this is ChosenInlineResultContextCore {
         return Context.has.chosenInlineResult(trigger)(this);
     }
     /**
@@ -1229,9 +1303,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasPreCheckoutQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is PreCheckoutQueryContextCore<T> {
+    hasPreCheckoutQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is PreCheckoutQueryContextCore {
         return Context.has.preCheckoutQuery(trigger)(this);
     }
     /**
@@ -1242,9 +1316,9 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasShippingQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): this is ShippingQueryContextCore<T> {
+    hasShippingQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is ShippingQueryContextCore {
         return Context.has.shippingQuery(trigger)(this);
     }
 
@@ -6322,167 +6396,77 @@ export class Context implements CamelCaseUpdate {
 }
 
 // === Filtered context types
-type HearsContextCore<T extends Trigger> =
-    & FilterCore<":text" | ":caption">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.hears`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * `bot.hears` does it. This allows you to annotate context objects in
- * middleware that is not directly passed to `bot.hears`, hence not inferring
- * the correct type automatically. That way, handlers can be defined in separate
- * files and still have the correct types.
- */
-export type HearsContext<C extends Context, T extends Trigger> =
-    FilterQueryContext<NarrowMatchAndPayload<C, T>, ":text" | ":caption">;
-
-type CommandContextCore = FilterCore<"::bot_command"> & { args: string };
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.command`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * `bot.command` does it. This allows you to annotate context objects in
- * middleware that is not directly passed to `bot.command`, hence not inferring
- * the correct type automatically. That way, handlers can be defined in separate
- * files and still have the correct types.
- */
-export type CommandContext<C extends Context> = FilterQueryContext<
-    C & { args: string },
-    "::bot_command"
->;
-type NarrowMatchAndPayloadCore<T extends Trigger> = T extends unknown ? {
-        match: T extends RegExp ? RegExpMatchArray : unknown;
-        payload: T extends string ? T : unknown;
-    }
-    : never;
-
-type NarrowMatchAndPayload<C extends Context, T extends Trigger> =
+export type MatchContextCore = { match: Present };
+export type MatchContext<C extends Context> =
     & C
-    & NarrowMatchAndPayloadCore<T>;
+    & MatchContextCore;
+export type CommandMatchContextCore = { match: Present; args: Present };
+export type CommandMatchContext<C extends Context> =
+    & C
+    & CommandMatchContextCore;
 
-type CallbackQueryContextCore<T extends Trigger> =
-    & FilterCore<"callback_query:data">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.callbackQuery`.
- *
- * This helper type can be used to annotate narrow down context objects the same
- * way `bot.callbackQuery` does it. This allows you to how context objects in
- * middleware that is not directly passed to `bot.callbackQuery`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
-export type CallbackQueryContext<C extends Context, T extends Trigger> =
-    FilterQueryContext<NarrowMatchAndPayload<C, T>, "callback_query:data">;
+export type HearsContextCore =
+    & FilterQueryContextCore<":text" | ":caption">
+    & MatchContextCore;
+export type HearsContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, ":text" | ":caption">
+>;
 
-type GameQueryContextCore<T extends Trigger> =
-    & FilterCore<"callback_query:game_short_name">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.gameQuery`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * `bot.gameQuery` does it. This allows you to annotate context objects in
- * middleware that is not directly passed to `bot.gameQuery`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
-export type GameQueryContext<C extends Context, T extends Trigger> =
-    FilterQueryContext<
-        NarrowMatchAndPayload<C, T>,
-        "callback_query:game_short_name"
-    >;
+export type CommandContextCore =
+    & FilterQueryContextCore<"::bot_command">
+    & CommandMatchContextCore;
+export type CommandContext<C extends Context> = CommandMatchContext<
+    FilterQueryContext<C, "::bot_command">
+>;
 
-type InlineQueryContextCore<T extends Trigger> =
-    & FilterCore<"inline_query">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.inlineQuery`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * annotate `bot.inlineQuery` does it. This allows you to context objects in
- * middleware that is not directly passed to `bot.inlineQuery`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
-export type InlineQueryContext<C extends Context, T extends Trigger> =
-    FilterQueryContext<NarrowMatchAndPayload<C, T>, "inline_query">;
+export type CallbackQueryContextCore =
+    & FilterQueryContextCore<"callback_query:data">
+    & MatchContextCore;
+export type CallbackQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "callback_query:data">
+>;
 
-type ReactionContextCore = FilterCore<"message_reaction">;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.reaction`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * annotate `bot.reaction` does it. This allows you to context objects in
- * middleware that is not directly passed to `bot.reaction`, hence not inferring
- * the correct type automatically. That way, handlers can be defined in separate
- * files and still have the correct types.
- */
+export type GameQueryContextCore =
+    & FilterQueryContextCore<"callback_query:game_short_name">
+    & MatchContextCore;
+export type GameQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "callback_query:game_short_name">
+>;
+
+export type InlineQueryContextCore =
+    & FilterQueryContextCore<"inline_query">
+    & MatchContextCore;
+export type InlineQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "inline_query">
+>;
+
+export type ReactionContextCore = FilterQueryContextCore<"message_reaction">;
 export type ReactionContext<C extends Context> = FilterQueryContext<
     C,
     "message_reaction"
 >;
-
-type ChosenInlineResultContextCore<T extends Trigger> =
-    & FilterCore<"chosen_inline_result">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.chosenInlineResult`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * annotate `bot.chosenInlineResult` does it. This allows you to context objects in
- * middleware that is not directly passed to `bot.chosenInlineResult`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
-export type ChosenInlineResultContext<
-    C extends Context,
-    T extends Trigger,
-> = FilterQueryContext<NarrowMatchAndPayload<C, T>, "chosen_inline_result">;
-
-type PreCheckoutQueryContextCore<T extends Trigger> =
-    & FilterCore<"pre_checkout_query">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.preCheckoutQuery`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * annotate `bot.preCheckoutQuery` does it. This allows you to context objects in
- * middleware that is not directly passed to `bot.preCheckoutQuery`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
+export type ChosenInlineResultContextCore =
+    & FilterQueryContextCore<"chosen_inline_result">
+    & MatchContextCore;
+export type ChosenInlineResultContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "chosen_inline_result">
+>;
+export type PreCheckoutQueryContextCore =
+    & FilterQueryContextCore<"pre_checkout_query">
+    & MatchContextCore;
 export type PreCheckoutQueryContext<
     C extends Context,
-    T extends Trigger,
-> = FilterQueryContext<NarrowMatchAndPayload<C, T>, "pre_checkout_query">;
+> = MatchContext<FilterQueryContext<C, "pre_checkout_query">>;
 
-type ShippingQueryContextCore<T extends Trigger> =
-    & FilterCore<"shipping_query">
-    & NarrowMatchAndPayloadCore<T>;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.shippingQuery`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * annotate `bot.shippingQuery` does it. This allows you to context objects in
- * middleware that is not directly passed to `bot.shippingQuery`, hence not
- * inferring the correct type automatically. That way, handlers can be defined
- * in separate files and still have the correct types.
- */
-export type ShippingQueryContext<C extends Context, T extends Trigger> =
-    FilterQueryContext<NarrowMatchAndPayload<C, T>, "shipping_query">;
+export type ShippingQueryContextCore =
+    & FilterQueryContextCore<"shipping_query">
+    & MatchContextCore;
+export type ShippingQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "shipping_query">
+>;
 
-type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
+// TODO: sync
+export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
         & Record<"update", ChatTypeUpdate<T>> // ctx.update
         & ChatType<T> // ctx.chat
         & Record<"chatId", number> // ctx.chatId
@@ -6490,19 +6474,10 @@ type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
         & ChatTypeRecord<"msg", T> // ctx.msg
         & AliasProps<ChatTypeUpdate<T>> // ctx.message etc
     : never;
-/**
- * Type of the context object that is available inside the handlers for
- * `bot.chatType`.
- *
- * This helper type can be used to narrow down context objects the same way how
- * `bot.chatType` does it. This allows you to annotate context objects in
- * middleware that is not directly passed to `bot.chatType`, hence not inferring
- * the correct type automatically. That way, handlers can be defined in separate
- * files and still have the correct types.
- */
 export type ChatTypeContext<C extends Context, T extends Chat["type"]> =
     T extends unknown ? C & ChatTypeContextCore<T> : never;
 type ChatTypeUpdate<T extends Chat["type"]> =
+    // TODO: sync
     & ChatTypeRecord<
         | "message"
         | "edited_message"
@@ -6516,6 +6491,7 @@ type ChatTypeUpdate<T extends Chat["type"]> =
     & Partial<Record<"callback_query", ChatTypeRecord<"message", T>>>
     & ConstrainUpdatesByChatType<T>;
 type ConstrainUpdatesByChatType<T extends Chat["type"]> = Record<
+    // TODO: sync
     [T] extends ["channel"] ? "message" | "edited_message"
         : "channel_post" | "edited_channel_post",
     undefined
@@ -6528,8 +6504,7 @@ interface ChatType<T extends Chat["type"]> {
     chat: { type: T };
 }
 interface ChatFrom<T extends Chat["type"]> {
-    // deno-lint-ignore ban-types
-    from: [T] extends ["private"] ? {} : unknown;
+    from: [T] extends ["private"] ? Present : unknown;
 }
 
 // === Util functions
@@ -6952,31 +6927,237 @@ function fillConnectionThreadTopic<T extends Record<string, unknown>>(
     };
 }
 
-function triggerFn(trigger: MaybeArray<Trigger>) {
-    return toArray(trigger).map((t) =>
-        typeof t === "string"
-            ? (txt: string) => (txt === t ? t : null)
-            : (txt: string) => txt.match(t)
-    );
+function assignMatchResult(
+    ctx: Context,
+    result: MatchResult<Trigger>,
+): boolean {
+    if (result.hasMatch) ctx.match = result.match;
+    return result.hasMatch;
+}
+function assignCommandMatchResult(
+    ctx: Context,
+    result: CommandMatchResult<string>,
+): boolean {
+    if (result.hasMatch) {
+        ctx.match = result.match;
+        ctx.args = result.args;
+    }
+    return result.hasMatch;
 }
 
-function match<C extends Context>(
-    ctx: C,
-    content: string,
-    triggers: Array<(content: string) => string | RegExpMatchArray | null>,
-): boolean {
-    for (const t of triggers) {
-        const res = t(content);
-        if (typeof res === "string") {
-            ctx.payload = res;
-            return true;
-        } else if (res !== null) {
-            ctx.match = res;
-            return true;
+function noMatch(): Extract<
+    MatchResult<never>,
+    { hasMatch: false }
+> {
+    return {
+        hasMatch: false,
+        match: undefined,
+        stringMatch: undefined,
+        regexMatch: undefined,
+    };
+}
+function noCommandMatch(): Extract<
+    CommandMatchResult<never>,
+    { hasMatch: false }
+> {
+    return {
+        hasMatch: false,
+        match: undefined,
+        bareMatch: undefined,
+        args: undefined,
+    } as const;
+}
+function noReactionMatch(): Extract<
+    ReactionMatchResult<never>,
+    { hasMatch: false }
+> {
+    return {
+        hasMatch: false,
+        match: undefined,
+    };
+}
+
+function commandSet(
+    trigger?: MaybeArray<CommandTrigger>,
+): Set<string> | undefined {
+    if (trigger === undefined) return undefined;
+    const commands = new Set(toArray(trigger));
+    for (const command of commands) {
+        if (command.startsWith("/")) {
+            const better = command.substring(1);
+            throw new Error(
+                `Do not include '/' when registering command handlers (use '${better}' not '${command}')`,
+            );
         }
     }
-    return false;
+    return commands;
 }
+type ReactionSets = {
+    emoji: Set<ReactionTypeEmoji["emoji"]>;
+    customEmoji: Set<string>;
+    paid: boolean;
+};
+function reactionSets(
+    reactions?: MaybeArray<ReactionTrigger>,
+): ReactionSets | undefined {
+    if (reactions === undefined) return undefined;
+    const normalized: ReactionType[] = typeof reactions === "string"
+        ? [{ type: "emoji", emoji: reactions }]
+        : toArray(reactions).map((emoji) =>
+            typeof emoji === "string" ? { type: "emoji", emoji } : emoji
+        );
+    const emoji = new Set(
+        normalized.filter((r) => r.type === "emoji")
+            .map((r) => r.emoji),
+    );
+    const customEmoji = new Set(
+        normalized.filter((r) => r.type === "custom_emoji")
+            .map((r) => r.custom_emoji_id),
+    );
+    const paid = normalized.some((r) => r.type === "paid");
+    return { emoji, customEmoji, paid };
+}
+
+function matchTriggers<T extends Trigger>(
+    content: string,
+    triggers: readonly T[],
+): MatchResult<T>;
+function matchTriggers(
+    content: string,
+    triggers: readonly Trigger[],
+): MatchResult<Trigger> {
+    for (const trigger of triggers) {
+        if (typeof trigger === "string") {
+            if (content !== trigger) continue;
+            return {
+                hasMatch: true,
+                match: trigger,
+                stringMatch: trigger,
+                regexMatch: undefined,
+            };
+        } else {
+            const match = content.match(trigger);
+            if (match === null) continue;
+            return {
+                hasMatch: true,
+                match,
+                stringMatch: undefined,
+                regexMatch: match,
+            };
+        }
+    }
+    return noMatch();
+}
+
+function matchCommandTriggers(
+    ctx: FilterQueryContext<Context, "::bot_command">,
+    commands: Set<string> | undefined,
+): CommandMatchResult<string> {
+    const cmd = extractCommandMatch(ctx, commands);
+    if (cmd === undefined) return noCommandMatch();
+    const { bare, full, args } = cmd;
+    return { hasMatch: true, match: full, bareMatch: bare, args: args };
+}
+function extractCommandMatch(
+    ctx: FilterQueryContext<Context, "::bot_command">,
+    commands: Set<string> | undefined,
+): { bare: string; full: string; args: string } | undefined {
+    const msg = ctx.message ?? ctx.channelPost;
+    const txt = msg.text ?? msg.caption;
+    const entities = msg.entities ?? msg.caption_entities;
+    const entity = entities.find((entity) =>
+        entity.offset === 0 && entity.type === "bot_command"
+    );
+    if (entity === undefined) return undefined;
+    const length = entity.length;
+
+    const full = txt.slice(1, length);
+    const at = full.indexOf("@");
+    const bare = at === -1 ? full : full.slice(0, at);
+    const target = at === -1 ? undefined : full.slice(at + 1);
+    const args = txt.substring(length + 1).trimStart();
+    const result = { full, bare, args };
+
+    if (commands === undefined) {
+        // match any command
+        if (target === undefined) return result;
+        const me = ctx.me.username.toLowerCase();
+        if (target.toLowerCase() !== me) return undefined;
+        return result;
+    } else {
+        // match one of the given commands
+        if (commands.has(full)) return result;
+        if (target === undefined) return undefined;
+        if (!commands.has(bare)) return undefined;
+        const me = ctx.me.username.toLowerCase();
+        if (target.toLowerCase() !== me) return undefined;
+        return result;
+    }
+}
+
+function matchReactionTriggers(
+    ctx: FilterQueryContext<Context, "message_reaction">,
+    reactions: ReactionSets | undefined,
+): ReactionMatchResult<ReactionTrigger> {
+    const reaction = extractReactionMatch(ctx, reactions);
+    if (reaction === undefined) return noReactionMatch();
+    return { hasMatch: true, match: reaction };
+}
+function extractReactionMatch(
+    ctx: FilterQueryContext<Context, "message_reaction">,
+    reactions: ReactionSets | undefined,
+): ReactionType | undefined {
+    const { old_reaction, new_reaction } = ctx.messageReaction;
+    // try to find a wanted reaction that is new and not old
+    for (const reaction of new_reaction) {
+        // first check if the reaction existed previously
+        let isOld = false;
+        if (reaction.type === "emoji") {
+            for (const old of old_reaction) {
+                if (old.type !== "emoji") continue;
+                if (old.emoji === reaction.emoji) {
+                    isOld = true;
+                    break;
+                }
+            }
+        } else if (reaction.type === "custom_emoji") {
+            for (const old of old_reaction) {
+                if (old.type !== "custom_emoji") continue;
+                if (old.custom_emoji_id === reaction.custom_emoji_id) {
+                    isOld = true;
+                    break;
+                }
+            }
+        } else if (reaction.type === "paid") {
+            for (const old of old_reaction) {
+                if (old.type !== "paid") continue;
+                isOld = true;
+                break;
+            }
+        } else {
+            // always regard unsupported emoji types as new
+        }
+        // disregard reaction if it is not new
+        if (isOld) continue;
+        // always return true if all reactions are wanted
+        if (reactions === undefined) return reaction;
+        const { emoji, customEmoji, paid } = reactions;
+        // check if the new reaction is wanted and short-circuit
+        if (reaction.type === "emoji") {
+            if (emoji.has(reaction.emoji)) return reaction;
+        } else if (reaction.type === "custom_emoji") {
+            if (customEmoji.has(reaction.custom_emoji_id)) return reaction;
+        } else if (reaction.type === "paid") {
+            if (paid) return reaction;
+        } else {
+            // always regard unsupported emoji types as new
+            return reaction;
+        }
+        // new reaction not wanted, check next one
+    }
+    return undefined;
+}
+
 function toArray<E>(e: MaybeArray<E>): E[] {
     return Array.isArray(e) ? e : [e];
 }
