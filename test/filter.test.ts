@@ -1,25 +1,26 @@
-import { Context, type FilterQuery, matchFilter } from "../src/mod.ts";
+import { Context, matchFilter } from "../src/mod.ts";
 import {
     assert,
     assertEquals,
     assertThrows,
     assertType,
     describe,
+    type IsExact,
     type IsNullable,
     it,
 } from "./deps.test.ts";
 
 describe("matchFilter", () => {
     it("should reject empty filters", () => {
-        assertThrows(() => matchFilter("" as FilterQuery));
-        assertThrows(() => matchFilter(":" as FilterQuery));
-        assertThrows(() => matchFilter("::" as FilterQuery));
-        assertThrows(() => matchFilter("  " as FilterQuery));
+        assertThrows(() => matchFilter("" as ":text"));
+        assertThrows(() => matchFilter(":" as ":text"));
+        assertThrows(() => matchFilter("::" as ":text"));
+        assertThrows(() => matchFilter("  " as ":text"));
     });
 
     it("should reject invalid default omissions", () => {
-        assertThrows(() => matchFilter("message:" as FilterQuery));
-        assertThrows(() => matchFilter("::me" as FilterQuery));
+        assertThrows(() => matchFilter("message:" as ":text"));
+        assertThrows(() => matchFilter("::me" as ":text"));
     });
 
     it("should perform L1 filtering", () => {
@@ -135,7 +136,7 @@ describe("matchFilter", () => {
         assert(!matchFilter("subscription:state:canceled")(ctx));
         assert(!matchFilter("subscription:state:failed")(ctx));
         assertThrows(() =>
-            matchFilter("subscription:state:paused" as FilterQuery)
+            matchFilter("subscription:state:paused" as "subscription")
         );
     });
 
@@ -203,6 +204,16 @@ describe("matchFilter", () => {
         }
         if (matchFilter("message")(ctx)) {
             assertType<IsNullable<typeof ctx["from"]>>(false);
+        }
+        if (
+            matchFilter(["message:entities", "message:is_topic_message"])(ctx)
+        ) {
+            const msg = ctx.message;
+            const content = msg.text ?? msg.message_thread_id;
+            assertType<IsExact<typeof content, string | number>>(true);
+            if (msg.is_topic_message) {
+                assertType<IsExact<typeof msg.text, string | undefined>>(true);
+            }
         }
     });
 });
