@@ -1,6 +1,12 @@
 // deno-lint-ignore-file camelcase no-explicit-any
 import type { Context } from "./context.ts";
-import type { MaybeArray, Message, MessageEntity, Update } from "./types.ts";
+import type {
+    MaybeArray,
+    Message,
+    MessageEntity,
+    Present,
+    Update,
+} from "./types.ts";
 
 type FilterFunction<C extends Context, D extends C> = (ctx: C) => ctx is D;
 
@@ -531,13 +537,6 @@ export type FilterQuery = ComputeFilterQueryList;
 // Note: L3 filters are not represented in types
 
 /**
- * Any kind of value that appears in the Telegram Bot API. When intersected with
- * an optional field, it effectively removes `| undefined`.
- */
-// deno-lint-ignore ban-types
-type NotUndefined = {};
-
-/**
  * Given a FilterQuery, returns an object that, when intersected with an Update,
  * marks those properties as required that are guaranteed to exist.
  */
@@ -564,23 +563,51 @@ type L1Fragment<Q extends string, L1 extends string> = L1 extends unknown
     : never;
 
 // build up all combinations of all L2 fields
-type L2Discriminator<L1 extends string, L2 extends string> = [L2] extends
-    [never] ? L2ShallowFragment<L1> // short-circuit L1 queries (L2 is never), only add twins
-    : Combine<L2Fragment<L1, L2>, L2>;
+type L2Discriminator<
+    L1 extends string,
+    L2 extends string,
+> = [L2] extends [never] ? L2ShallowFragment<L1> // short-circuit L1 queries (L2 is never), only add twins
+    : [TwinsFromL2<L1, L2>] extends [L2] ? Combine<L2Fragment<L1, L2>, L2> // short-circuit if all twins are already queried
+    : L2CombinationFragment<L1, L2>; // split queried keys and twins into present and absent sets
+
+type L2CombinationFragment<L1 extends string, L2 extends string> =
+    & L2ShallowFragment<L1>
+    & NextL2Combinations<L1, never, L2 | TwinsFromL2<L1, L2>, L2>;
+
+type NextL2Combinations<
+    L1 extends string,
+    A extends string,
+    R extends string,
+    K extends R,
+> = K extends unknown ? L2Combinations<L1, A | K, Exclude<R, K>> : never;
+
+type L2Combinations<
+    L1 extends string,
+    A extends string,
+    R extends string,
+> =
+    | NextL2Combinations<L1, A, R, R>
+    | L2CombinationRecord<A, R, TwinsFromL2<L1, A>>;
+
+type L2CombinationRecord<A extends string, R extends string, I extends string> =
+    [Extract<I, R>] extends [never] ? AddAbsentFields<Record<A | I, Present>, R>
+        : never;
+
 // maps each L2 part of the filter query to an object and handles siblings
 type L2Fragment<L1 extends string, L2 extends string> = L2 extends unknown
-    ? Record<L2 | AddTwins<L1, L2>, NotUndefined>
+    ? Record<L2 | AddTwins<L1, L2>, Present>
     : never;
 // does the same as L1Fragment but without combining L2 properties
 type L2ShallowFragment<L1 extends string> = Record<
     AddTwins<L1, never>,
-    NotUndefined
+    Present
 >;
 
 // define additional fields on U with value `undefined`
 type Combine<U, K extends string> = U extends unknown
-    ? U & Partial<Record<Exclude<K, keyof U>, undefined>>
+    ? AddAbsentFields<U, Exclude<K, keyof U>>
     : never;
+type AddAbsentFields<U, K extends string> = U & Partial<Record<K, undefined>>;
 
 /**
  * This type infers which properties will be present on the given context object
@@ -801,13 +828,13 @@ type ExpandL2<S extends string> = S extends L2Shortcuts
 
 // merges twins based on L1 with those based on L1 and L2
 type AddTwins<L1 extends string, L2 extends string> =
-    | TwinsFromL1<L1, L2>
+    | TwinsFromL1<L1>
     | TwinsFromL2<L1, L2>;
 
 // yields twins based on a given L1 property
-type TwinsFromL1<L1 extends string, L2 extends string> = L1 extends
-    KeyOf<L1Equivalents> ? L1Equivalents[L1]
-    : L2;
+type TwinsFromL1<L1 extends string> = L1 extends KeyOf<L1Equivalents>
+    ? L1Equivalents[L1]
+    : never;
 type L1Equivalents = {
     message: "from";
     edited_message: "from" | "edit_date";
@@ -820,8 +847,8 @@ type L1Equivalents = {
 // yields twins based on given L1 and L2 properties
 type TwinsFromL2<L1 extends string, L2 extends string> = L1 extends
     KeyOf<L2Equivalents>
-    ? L2 extends KeyOf<L2Equivalents[L1]> ? L2Equivalents[L1][L2] : L2
-    : L2;
+    ? L2 extends KeyOf<L2Equivalents[L1]> ? L2Equivalents[L1][L2] : never
+    : never;
 type L2Equivalents = {
     message: MessageEquivalents;
     edited_message: MessageEquivalents;
