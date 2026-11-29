@@ -313,6 +313,7 @@ describe("Context", () => {
 
         assert(Context.has.callbackQuery("cb")(ctx));
         assert(ctx.hasCallbackQuery("cb"));
+        assertEquals(ctx.matchCallbackQuery("cb").stringMatch, "cb");
         assert(Context.has.callbackQuery(/^c./)(ctx));
         assertEquals(ctx.match, "cb".match(/^c./));
         assert(ctx.hasCallbackQuery(/^c./));
@@ -341,7 +342,10 @@ describe("Context", () => {
         };
         let ctx = new Context(up, api, me);
 
-        assert(Context.has.reaction("👍")(ctx));
+        assertEquals(Context.match.reaction("👍")(ctx), {
+            hasMatch: true,
+            match: { type: "emoji", emoji: "👍" },
+        });
         assert(ctx.hasReaction("👍"));
         assert(Context.has.reaction(["👍", "🏆"])(ctx));
         assert(ctx.hasReaction(["👍", "🏆"]));
@@ -349,7 +353,7 @@ describe("Context", () => {
         assert(ctx.hasReaction({ type: "emoji", emoji: "👍" }));
         assert(Context.has.reaction([{ type: "emoji", emoji: "👍" }])(ctx));
         assert(ctx.hasReaction([{ type: "emoji", emoji: "👍" }]));
-        assert(Context.has.reaction({ type: "paid" }));
+        assert(Context.has.reaction({ type: "paid" })(ctx));
         assert(ctx.hasReaction({ type: "paid" }));
         assertFalse(Context.has.reaction("👎")(ctx));
         assertFalse(ctx.hasReaction("👎"));
@@ -416,7 +420,7 @@ describe("Context", () => {
         assert(Context.has.command(["help", "start"])(ctx));
         assert(ctx.hasCommand(["help", "start"]));
         assertEquals(ctx.args, "args");
-        assertEquals(ctx.match, undefined);
+        assertEquals(ctx.match, "start");
         assertFalse(Context.has.command("help")(ctx));
         assertFalse(ctx.hasCommand("help"));
 
@@ -440,9 +444,9 @@ describe("Context", () => {
         assertFalse(ctx.hasCommand("start"));
 
         up = {
-            message: {
-                text: "/start@BoT args",
-                entities: [{
+            channel_post: {
+                caption: "/start@BoT args",
+                caption_entities: [{
                     type: "bot_command",
                     offset: 0,
                     length: "/start@BoT".length,
@@ -450,8 +454,17 @@ describe("Context", () => {
             },
         } as Update;
         ctx = new Context(up, api, me);
+        assertEquals(ctx.matchCommand(), {
+            hasMatch: true,
+            match: "start@BoT",
+            bareMatch: "start",
+            args: "args",
+        });
+        assertEquals(ctx.match, undefined);
+        assertEquals(ctx.args, undefined);
         assert(Context.has.command("start")(ctx));
         assert(ctx.hasCommand("start"));
+        assertEquals(ctx.match, "start@BoT");
 
         up = {
             message: {
@@ -466,6 +479,8 @@ describe("Context", () => {
         ctx = new Context(up, api, me);
         assertFalse(Context.has.command("start")(ctx));
         assertFalse(ctx.hasCommand("start"));
+        assertFalse(ctx.matchCommand().hasMatch);
+        assertEquals(ctx.matchCommand("start@not").match, "start@not");
 
         up = { message: { text: "/start" } } as Update;
         ctx = new Context(up, api, me);
@@ -549,6 +564,34 @@ describe("Context", () => {
         assert(ctx.hasText("a"));
         assertFalse(Context.has.text("b")(ctx));
         assertFalse(ctx.hasText("b"));
+        assertEquals(ctx.match, "a");
+    });
+
+    it("should extract text matches without changing the context", () => {
+        const ctx = new Context(update, api, me);
+        ctx.match = "saved";
+
+        assertEquals(Context.match.text("a")(ctx), {
+            hasMatch: true,
+            match: "a",
+            stringMatch: "a",
+            regexMatch: undefined,
+        });
+        const regexMatch = "a".match(/a/);
+        assert(regexMatch);
+        assertEquals(ctx.matchText(["b", /a/, "a"]), {
+            hasMatch: true,
+            match: regexMatch,
+            stringMatch: undefined,
+            regexMatch,
+        });
+        assertEquals(ctx.matchText("b"), {
+            hasMatch: false,
+            match: undefined,
+            stringMatch: undefined,
+            regexMatch: undefined,
+        });
+        assertEquals(ctx.match, "saved");
     });
 
     it("should be able to extract entity text", () => {

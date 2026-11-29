@@ -146,10 +146,11 @@ describe("Composer", () => {
     });
 
     describe(".command", () => {
+        const text = "/start very cool";
         const c = new Context(
             {
                 message: {
-                    text: "/start",
+                    text,
                     entities: [{ type: "bot_command", offset: 0, length: 6 }],
                 },
                 // deno-lint-ignore no-explicit-any
@@ -177,6 +178,15 @@ describe("Composer", () => {
             await exec(c);
             assertEquals(middleware.calls.length, 1);
             assertEquals(middleware.calls[0].args[0], c);
+        });
+        it("should keep command arguments after a text match", async () => {
+            const regex = /.*cool/;
+            const matched = new Context(c.update, c.api, c.me);
+            composer.command("start").hears(regex, middleware);
+            await exec(matched);
+            assertEquals(middleware.calls.length, 1);
+            assertEquals(matched.match, text.match(regex));
+            assertEquals(matched.args, "very cool");
         });
     });
 

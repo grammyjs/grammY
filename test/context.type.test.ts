@@ -1,4 +1,4 @@
-import { Composer, type Context } from "../src/mod.ts";
+import { Composer, Context } from "../src/mod.ts";
 import {
     assertType,
     describe,
@@ -7,6 +7,41 @@ import {
     type IsNullable,
     it,
 } from "./deps.test.ts";
+
+describe("ctx.match* checks", () => {
+    it("should narrow text, command, and reaction results", () => {
+        new Composer<Context>().use((ctx) => {
+            const { hasMatch, match, stringMatch, regexMatch } = ctx.matchText([
+                /regex/,
+                "hello",
+            ]);
+            assertType<IsExact<typeof stringMatch, "hello" | undefined>>(true);
+            assertType<
+                IsExact<typeof regexMatch, RegExpMatchArray | undefined>
+            >(true);
+            if (hasMatch) {
+                assertType<IsExact<typeof match, "hello" | RegExpMatchArray>>(
+                    true,
+                );
+            }
+
+            const command = Context.match.command(["start", "help@BoT"])(ctx);
+            if (command.hasMatch) {
+                type Matched = "start" | `start@${string}` | "help@BoT";
+                assertType<IsExact<typeof command.match, Matched>>(true);
+                assertType<IsExact<typeof command.bareMatch, "start" | "help">>(
+                    true,
+                );
+                assertType<IsExact<typeof command.args, string>>(true);
+            }
+
+            const reaction = Context.match.reaction("👍")(ctx);
+            if (reaction.hasMatch) {
+                assertType<IsExact<typeof reaction.match.emoji, "👍">>(true);
+            }
+        });
+    });
+});
 
 describe("ctx.has* checks", () => {
     it("should narrow down types", () => {
@@ -20,7 +55,10 @@ describe("ctx.has* checks", () => {
                 assertType<IsExact<typeof ctx.state, 1>>(true);
             }
             if (ctx.hasText("123")) {
-                assertType<IsExact<typeof ctx.payload, "123">>(true);
+                assertType<
+                    IsExact<typeof ctx.match, string | RegExpMatchArray>
+                >(true);
+                assertType<IsExact<typeof ctx.args, string | undefined>>(true);
             }
             if (ctx.hasCommand("123")) {
                 assertType<IsExact<typeof ctx.args, string>>(true);
@@ -41,9 +79,6 @@ describe("ctx.has* checks", () => {
                     true,
                 );
             }
-        });
-        c.command("c", (ctx) => {
-            assertType<IsExact<typeof ctx.args, string>>(true);
         });
     });
 });

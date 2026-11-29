@@ -10,6 +10,8 @@ import {
     it,
 } from "./deps.test.ts";
 
+type Match = string | RegExpMatchArray;
+
 // Compile-time type tests. No run-time assertion will actually run. Either compile fails or test passes.
 describe("Composer types", () => {
     let composer: Composer<Context>;
@@ -27,7 +29,7 @@ describe("Composer types", () => {
                 const messageText = ctx.message?.text;
                 const channelPostCaption = ctx.channelPost?.caption;
                 const channelPostText = ctx.channelPost?.text;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 assertType<IsExact<typeof msgCaption, string | undefined>>(
                     true,
                 );
@@ -46,19 +48,7 @@ describe("Composer types", () => {
                 assertType<IsExact<typeof channelPostText, string | undefined>>(
                     true,
                 );
-                assertType<IsExact<typeof payload, "test">>(true);
-            });
-            composer.hears(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.hears(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
+                assertType<IsExact<typeof match, Match>>(true);
             });
         });
     });
@@ -70,7 +60,7 @@ describe("Composer types", () => {
                 const message = ctx.message;
                 const callbackQueryMessage = ctx.callbackQuery.message;
                 const callbackQueryData = ctx.callbackQuery.data;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 const chatId = ctx.chatId;
                 assertType<
                     IsMutuallyAssignable<
@@ -104,20 +94,8 @@ describe("Composer types", () => {
                 >(
                     true,
                 );
-                assertType<IsExact<typeof payload, "test">>(true);
+                assertType<IsExact<typeof match, Match>>(true);
                 assertType<IsExact<typeof chatId, number | undefined>>(true);
-            });
-            composer.callbackQuery(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.callbackQuery(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
             });
         });
     });
@@ -131,7 +109,8 @@ describe("Composer types", () => {
                 const messageText = ctx.message?.text;
                 const channelPostCaption = ctx.channelPost?.caption;
                 const channelPostText = ctx.channelPost?.text;
-                const match = ctx.args;
+                const match = ctx.match;
+                const args = ctx.args;
                 assertType<IsExact<typeof msgText, string>>(true);
                 assertType<IsNullable<typeof msg>>(false);
                 assertType<IsExact<typeof messageCaption, string | undefined>>(
@@ -146,8 +125,18 @@ describe("Composer types", () => {
                 assertType<IsExact<typeof channelPostText, string | undefined>>(
                     true,
                 );
-                assertType<IsExact<typeof match, string>>(true);
+                assertType<IsExact<typeof match, Match>>(true);
+                assertType<IsExact<typeof args, string>>(true);
             });
+        });
+
+        it("should preserve command arguments and context types in chains", () => {
+            new Composer<Context & { state: 1 }>().on("message:text")
+                .command("start").hears(/very/, (ctx) => {
+                    assertType<IsExact<typeof ctx.args, string>>(true);
+                    assertType<IsExact<typeof ctx.state, 1>>(true);
+                    assertType<IsExact<typeof ctx.message.text, string>>(true);
+                });
         });
     });
 
@@ -315,7 +304,7 @@ describe("Composer types", () => {
                 const message = ctx.message;
                 const callbackQueryMessage = ctx.callbackQuery.message;
                 const gameShortName = ctx.callbackQuery.game_short_name;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 assertType<
                     IsMutuallyAssignable<
                         typeof msg,
@@ -344,19 +333,7 @@ describe("Composer types", () => {
                         string
                     >
                 >(true);
-                assertType<IsExact<typeof payload, "test">>(true);
-            });
-            composer.gameQuery(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.gameQuery(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
+                assertType<IsExact<typeof match, Match>>(true);
             });
         });
     });
@@ -365,21 +342,9 @@ describe("Composer types", () => {
         it("should have correct type for properties", () => {
             composer.inlineQuery("test", (ctx) => {
                 const query = ctx.inlineQuery.query;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 assertType<IsExact<typeof query, string>>(true);
-                assertType<IsExact<typeof payload, "test">>(true);
-            });
-            composer.inlineQuery(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.inlineQuery(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
+                assertType<IsExact<typeof match, Match>>(true);
             });
         });
     });
@@ -388,21 +353,9 @@ describe("Composer types", () => {
         it("should have correct type for properties", () => {
             composer.preCheckoutQuery("test", (ctx) => {
                 const invoicePayload = ctx.preCheckoutQuery.invoice_payload;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 assertType<IsExact<typeof invoicePayload, string>>(true);
-                assertType<IsExact<typeof payload, "test">>(true);
-            });
-            composer.preCheckoutQuery(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.preCheckoutQuery(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
+                assertType<IsExact<typeof match, Match>>(true);
             });
         });
     });
@@ -411,21 +364,9 @@ describe("Composer types", () => {
         it("should have correct type for properties", () => {
             composer.shippingQuery("test", (ctx) => {
                 const invoicePayload = ctx.shippingQuery.invoice_payload;
-                const payload = ctx.payload;
+                const match = ctx.match;
                 assertType<IsExact<typeof invoicePayload, string>>(true);
-                assertType<IsExact<typeof payload, "test">>(true);
-            });
-            composer.shippingQuery(/regex/, (ctx) => {
-                const match = ctx.match;
-                assertType<IsExact<typeof match, RegExpMatchArray>>(true);
-            });
-            composer.shippingQuery(["exact", /regex/], (ctx) => {
-                const payload = ctx.payload;
-                const match = ctx.match;
-                assertType<IsExact<typeof payload, string | undefined>>(true);
-                assertType<IsExact<typeof match, RegExpMatchArray | undefined>>(
-                    true,
-                );
+                assertType<IsExact<typeof match, Match>>(true);
             });
         });
     });
