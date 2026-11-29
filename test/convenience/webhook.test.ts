@@ -270,12 +270,14 @@ describe("webhook functionality", () => {
             });
 
             const unauthorizedSpy = spy(() => {});
-            await handler(testUpdate, () => {}, { header: "wrong-token" }, {
-                unauthorized: unauthorizedSpy,
-            });
+            for (const header of ["wrong-token", "correct-tokeN"]) {
+                await handler(testUpdate, () => {}, { header }, {
+                    unauthorized: unauthorizedSpy,
+                });
+            }
 
             // Verify unauthorized was called
-            assertEquals(unauthorizedSpy.calls.length, 1);
+            assertEquals(unauthorizedSpy.calls.length, 2);
             // Verify handleUpdate was NOT called
             assertEquals(
                 (bot.handleUpdate as ReturnType<typeof spy>).calls.length,
