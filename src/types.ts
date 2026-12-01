@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 // === HELPER TYPES ===
 /**
  * Object with no keys
@@ -452,12 +453,11 @@ export class ResponseError extends Error {
         this.error_code = response.status;
     }
 }
-let basename: typeof import("node:path").basename | undefined;
 function guessFilename(file: ReturnType<typeof preprocess>) {
-    // https://github.com/oven-sh/bun/issues/5980#issuecomment-2317024044
-    if ("name" in file) return file.name;
-    basename ??= globalThis.process.getBuiltinModule("node:path").basename;
-    if ("path" in file && typeof file.path === "string") {
+    if ("name" in file && file.name) { // (Bun)File
+        return basename(file.name);
+    }
+    if ("path" in file) {
         return basename(file.path);
     }
     if ("url" in file && file.url) {
