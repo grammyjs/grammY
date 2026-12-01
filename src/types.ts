@@ -453,14 +453,14 @@ export class ResponseError extends Error {
     }
 }
 // https://github.com/nodejs/node/blob/b212be08f62a48656c5befd8be0a82d691ea66e4/lib/path.js#L866-L885
-function basename(path: string) {
+function posixBasename(path: string) {
     let start = 0;
     let end = -1;
     let matchedSlash = true;
 
     for (let i = path.length - 1; i >= start; --i) {
         const code = path.charCodeAt(i);
-        if (code === 47 /*/*/ || code === 92 /*\*/) {
+        if (code === 47 /*/*/) {
             // If we reached a path separator that was not part of a set of path
             // separators at the end of the string, stop now
             if (!matchedSlash) {
@@ -480,16 +480,20 @@ function basename(path: string) {
     }
     return path.slice(start, end);
 }
+let basename: typeof import("node:path").basename;
 function guessFilename(file: ReturnType<typeof preprocess>) {
+    if ("url" in file && file.url) {
+        const url = new URL(file.url);
+        return posixBasename(decodeURIComponent(url.pathname)) || url.hostname;
+    }
+    basename ??= "process" in globalThis
+        ? process.getBuiltinModule("node:path").basename
+        : posixBasename;
     if ("name" in file && file.name) { // (Bun)File
         return basename(file.name);
     }
     if ("path" in file) {
         return basename(file.path);
-    }
-    if ("url" in file && file.url) {
-        const url = new URL(file.url);
-        return basename(url.pathname) || url.hostname;
     }
 }
 // === MAKING REQUESTS ===
