@@ -458,11 +458,8 @@ function guessFilename(file: ReturnType<typeof preprocess>) {
         const url = new URL(file.url);
         return url.pathname.slice(1) || url.hostname;
     }
-    if (typeof process === "undefined") {
-        return undefined;
-    }
-    path ??= process.getBuiltinModule("node:path");
     if ("path" in file) {
+        path ??= process.getBuiltinModule("node:path");
         return path.basename(file.path);
     }
 }
