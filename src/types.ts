@@ -454,20 +454,16 @@ export class ResponseError extends Error {
 }
 let path: typeof import("node:path");
 function guessFilename(file: ReturnType<typeof preprocess>) {
+    if ("url" in file && file.url) {
+        const url = new URL(file.url);
+        return url.pathname.slice(1) || url.hostname;
+    }
     if (typeof process === "undefined") {
         return undefined;
     }
     path ??= process.getBuiltinModule("node:path");
-    if ("name" in file && file.name) { // (Bun)File
-        return path.basename(file.name);
-    }
     if ("path" in file) {
         return path.basename(file.path);
-    }
-    if ("url" in file && file.url) {
-        const url = new URL(file.url);
-        const decoded = decodeURIComponent(url.pathname);
-        return path.posix.basename(decoded) || url.hostname;
     }
 }
 // === MAKING REQUESTS ===
