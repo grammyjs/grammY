@@ -1,4 +1,3 @@
-import { basename } from "node:path";
 // === HELPER TYPES ===
 /**
  * Object with no keys
@@ -452,6 +451,34 @@ export class ResponseError extends Error {
         this.name = ResponseError.name;
         this.error_code = response.status;
     }
+}
+// https://github.com/nodejs/node/blob/b212be08f62a48656c5befd8be0a82d691ea66e4/lib/path.js#L866-L885
+function basename(path: string) {
+    let start = 0;
+    let end = -1;
+    let matchedSlash = true;
+
+    for (let i = path.length - 1; i >= start; --i) {
+        const code = path.charCodeAt(i);
+        if (code === 47 /*/*/ || code === 92 /*\*/) {
+            // If we reached a path separator that was not part of a set of path
+            // separators at the end of the string, stop now
+            if (!matchedSlash) {
+                start = i + 1;
+                break;
+            }
+        } else if (end === -1) {
+            // We saw the first non-path separator, mark this as the end of our
+            // path component
+            matchedSlash = false;
+            end = i + 1;
+        }
+    }
+
+    if (end === -1) {
+        return "";
+    }
+    return path.slice(start, end);
 }
 function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("name" in file && file.name) { // (Bun)File
