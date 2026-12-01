@@ -452,48 +452,22 @@ export class ResponseError extends Error {
         this.error_code = response.status;
     }
 }
-// https://github.com/nodejs/node/blob/b212be08f62a48656c5befd8be0a82d691ea66e4/lib/path.js#L866-L885
-function posixBasename(path: string) {
-    let start = 0;
-    let end = -1;
-    let matchedSlash = true;
-
-    for (let i = path.length - 1; i >= start; --i) {
-        const code = path.charCodeAt(i);
-        if (code === 47 /*/*/) {
-            // If we reached a path separator that was not part of a set of path
-            // separators at the end of the string, stop now
-            if (!matchedSlash) {
-                start = i + 1;
-                break;
-            }
-        } else if (end === -1) {
-            // We saw the first non-path separator, mark this as the end of our
-            // path component
-            matchedSlash = false;
-            end = i + 1;
-        }
-    }
-
-    if (end === -1) {
-        return "";
-    }
-    return path.slice(start, end);
-}
-let basename: typeof import("node:path").basename;
+let path: typeof import("node:path");
 function guessFilename(file: ReturnType<typeof preprocess>) {
-    if ("url" in file && file.url) {
-        const url = new URL(file.url);
-        return posixBasename(decodeURIComponent(url.pathname)) || url.hostname;
+    if (typeof process === "undefined") {
+        return undefined;
     }
-    basename ??= "process" in globalThis
-        ? process.getBuiltinModule("node:path").basename
-        : posixBasename;
+    path ??= process.getBuiltinModule("node:path");
     if ("name" in file && file.name) { // (Bun)File
-        return basename(file.name);
+        return path.basename(file.name);
     }
     if ("path" in file) {
-        return basename(file.path);
+        return path.basename(file.path);
+    }
+    if ("url" in file && file.url) {
+        const url = new URL(file.url);
+        const decoded = decodeURIComponent(url.pathname);
+        return path.posix.basename(decoded) || url.hostname;
     }
 }
 // === MAKING REQUESTS ===

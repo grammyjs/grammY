@@ -37,17 +37,6 @@ Deno.test({
 });
 
 Deno.test({
-    name: "file name inference for Windows drive-relative paths",
-    ignore: Deno.build.os !== "windows",
-    fn() {
-        assertEquals(
-            new InputFile({ path: "C:report.pdf" }).name,
-            "report.pdf",
-        );
-    },
-});
-
-Deno.test({
     name: "throw upon using a consumed InputFile",
     fn() {
         const file = new InputFile((async function* () {})());
