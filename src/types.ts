@@ -452,8 +452,8 @@ export class ResponseError extends Error {
         this.error_code = response.status;
     }
 }
-const path = globalThis.process?.getBuiltinModule("node:path") ?? {};
 const basename = (path: string) => path.split("/").findLast(Boolean);
+const path = globalThis.process?.getBuiltinModule("node:path") ?? {};
 function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("url" in file && file.url) {
         const url = new URL(file.url);
