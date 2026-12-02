@@ -412,8 +412,7 @@ export type WebhookAdapterHttp = (req: {
     headers: Record<string, string | string[] | undefined>;
     method?: string;
     url?: string;
-    on: (event: string, listener: (chunk: unknown) => void) => typeof req;
-    once: (event: string, listener: () => void) => typeof req;
+    [Symbol.asyncIterator]: () => AsyncIterator<Uint8Array>;
 }, res: {
     writeHead: {
         (status: number): typeof res;
@@ -766,21 +765,9 @@ function makeAdapters(): WebhookAdapterMap {
     /** Node.js native 'http' and 'https' modules */
     const http: WebhookAdapterHttp = (req, res) => {
         const secretHeaderFromRequest = req.headers[SECRET_HEADER_LOWERCASE];
+        const { json } = process.getBuiltinModule("node:stream/consumers");
         return {
-            update: () =>
-                new Promise((resolve, reject) => {
-                    // deno-lint-ignore no-explicit-any
-                    type Chunk = any;
-                    const chunks: Chunk[] = [];
-                    req.on("data", (chunk: Chunk) => chunks.push(chunk))
-                        .once("end", () => {
-                            const raw = globalThis.process
-                                .getBuiltinModule("node:buffer")
-                                .Buffer.concat(chunks).toString("utf-8");
-                            resolve(JSON.parse(raw));
-                        })
-                        .once("error", reject);
-                }).catch(empty) as Promise<Update>,
+            update: () => json(req).catch(empty) as Promise<Update>,
             header: Array.isArray(secretHeaderFromRequest)
                 ? secretHeaderFromRequest[0]
                 : secretHeaderFromRequest,
