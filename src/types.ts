@@ -453,10 +453,11 @@ export class ResponseError extends Error {
     }
 }
 let path: typeof import("node:path");
+const basename = (path: string) => path.split("/").findLast((s) => s);
 function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("url" in file && file.url) {
         const url = new URL(file.url);
-        return url.pathname.slice(1) || url.hostname;
+        return basename(url.pathname) || url.hostname;
     }
     if ("path" in file) {
         path ??= process.getBuiltinModule("node:path");
