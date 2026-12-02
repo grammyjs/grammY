@@ -452,15 +452,14 @@ export class ResponseError extends Error {
         this.error_code = response.status;
     }
 }
-let path: typeof import("node:path");
-const basename = (path: string) => path.split("/").findLast((s) => s);
+const path = globalThis.process?.getBuiltinModule("node:path") ?? {};
+const basename = (path: string) => path.split("/").findLast(Boolean);
 function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("url" in file && file.url) {
         const url = new URL(file.url);
         return basename(url.pathname) || url.hostname;
     }
     if ("path" in file) {
-        path ??= process.getBuiltinModule("node:path");
         return path.basename(file.path);
     }
 }
