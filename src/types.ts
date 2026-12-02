@@ -459,6 +459,9 @@ function guessFilename(file: ReturnType<typeof preprocess>) {
         const url = new URL(file.url);
         return basename(url.pathname) || url.hostname;
     }
+    if ("name" in file && file.name) { // BunFile
+        return path.basename(file.name);
+    }
     if ("path" in file) {
         return path.basename(file.path);
     }
