@@ -453,8 +453,8 @@ export class ResponseError extends Error {
     }
 }
 /** Gets the last (non-empty) path segment, like `path.posix.basename`. */
-const basename = (path: string) => path.split("/").findLast(Boolean);
-const path = globalThis.process?.getBuiltinModule("node:path") ?? {};
+const basename = (path: string) => path.split("/").findLast(Boolean) ?? "";
+const path = globalThis.process?.getBuiltinModule("node:path") ?? { basename };
 function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("url" in file && file.url) {
         const url = new URL(file.url);
