@@ -466,6 +466,7 @@ function guessFilename(file: ReturnType<typeof preprocess>) {
     if ("path" in file) {
         return path.basename(file.path);
     }
+    return "";
 }
 // === MAKING REQUESTS ===
 /**
@@ -8358,13 +8359,13 @@ export class InputFile {
     private consumed = false;
     private readonly fileData: ReturnType<typeof preprocess>;
     /**
-     * Optional name of the constructed `InputFile` instance.
+     * Name of the constructed `InputFile` instance.
      *
-     * Check out the
-     * [documentation](https://grammy.dev/guide/files#uploading-your-own-files)
-     * on sending files with `InputFile`.
+     * Contains `filename` passed to the constructor.
+     * If one wasn't specified, it contains grammY's best guess.
+     * Do not rely on its value.
      */
-    public readonly name?: string;
+    public readonly name: string;
     /**
      * Constructs an `InputFile` that can be used in the API to send files. An
      * `InputFile` wraps a number of different sources for [sending
