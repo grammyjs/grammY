@@ -14,7 +14,7 @@ import type bodyParser from "npm:@types/koa-bodyparser";
 import type Koa from "npm:@types/koa";
 import type { FastifyInstance } from "npm:fastify";
 import type { NextApiRequest, NextApiResponse } from "npm:next";
-import { Bot, webhookCallback } from "../../src/mod.ts";
+import { Bot, BotError, type Context, webhookCallback } from "../../src/mod.ts";
 import type { BotFullInfo, Update } from "../../src/types.ts";
 import {
     assert,
@@ -446,6 +446,90 @@ describe("webhook functionality", () => {
                 "Update processing failed",
             );
             await time.runAllAsync();
+        });
+
+        it("should pass an error to bot.catch when the update fails after timeout", async () => {
+            for (const onTimeout of ["throw", "return", () => {}] as const) {
+                using time = new FakeTime();
+                const bot = createTestBot();
+                const error = new BotError(
+                    new Error("Late update failure"),
+                    {} as Context,
+                );
+                bot.handleUpdate = spy(async () => {
+                    await new Promise((resolve) => setTimeout(resolve, 150));
+                    throw error;
+                });
+                const errorHandler = spy(() => {});
+                bot.catch(errorHandler);
+
+                const handler = webhookCallback(bot, "callback", {
+                    onTimeout,
+                    timeoutMilliseconds: 50,
+                });
+
+                const unhandled: unknown[] = [];
+                const onUnhandled = (event: PromiseRejectionEvent) => {
+                    event.preventDefault();
+                    unhandled.push(event.reason);
+                };
+                globalThis.addEventListener("unhandledrejection", onUnhandled);
+                try {
+                    const promise = handler(testUpdate, () => {}, undefined);
+                    await time.nextAsync();
+                    if (onTimeout === "throw") {
+                        await assertRejects(
+                            () => promise,
+                            Error,
+                            "Request timed out after 50 ms",
+                        );
+                    } else {
+                        await promise;
+                    }
+                    assertEquals(errorHandler.calls.length, 0);
+                    // Let the update fail in the background
+                    await time.runAllAsync();
+                    await time.runMicrotasks();
+                } finally {
+                    globalThis.removeEventListener(
+                        "unhandledrejection",
+                        onUnhandled,
+                    );
+                }
+
+                assertEquals(errorHandler.calls.length, 1);
+                assertEquals(
+                    (errorHandler.calls[0] as { args: unknown[] }).args[0],
+                    error,
+                );
+                assertEquals(unhandled, []);
+            }
+        });
+
+        it("should not call bot.catch when the update fails before timeout", async () => {
+            using time = new FakeTime();
+            const bot = createTestBot();
+            bot.handleUpdate = spy(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+                throw new Error("Update processing failed");
+            });
+            const errorHandler = spy(() => {});
+            bot.catch(errorHandler);
+
+            const handler = webhookCallback(bot, "callback", {
+                onTimeout: "throw",
+                timeoutMilliseconds: 200,
+            });
+
+            const promise = handler(testUpdate, () => {}, undefined);
+            await time.nextAsync();
+            await assertRejects(
+                () => promise,
+                Error,
+                "Update processing failed",
+            );
+            await time.runAllAsync();
+            assertEquals(errorHandler.calls.length, 0);
         });
 
         it("should handle multiple concurrent updates with different outcomes", async () => {

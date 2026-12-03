@@ -532,7 +532,10 @@ a known bot info object.",
      * package to run your bot.
      *
      * Calling `bot.catch` when using other means of running your bot (or
-     * webhooks) has no effect.
+     * webhooks) has no effect, with one exception. If you use
+     * `webhookCallback` and an update fails after the webhook request has
+     * already timed out, then the error can no longer be passed to your web
+     * framework, so it is passed to this error handler instead.
      *
      * @param errorHandler A function that handles potential middleware errors
      */

@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
-import { type Bot } from "../bot.ts";
+import { type Bot, BotError } from "../bot.ts";
 import { type Context } from "../context.ts";
 import { type WebhookReplyEnvelope } from "../core/client.ts";
 import { debug as d, defaultAdapter } from "../platform.deno.ts";
@@ -182,6 +182,11 @@ export function webhookCallback<C extends Context = Context>(
             bot.handleUpdate(await handler.update, webhookReplyEnvelope),
             typeof timeout === "function" ? () => timeout(...args) : timeout,
             ms,
+            (err) => {
+                // should always be true, see `Bot.handleUpdate`
+                if (err instanceof BotError) return bot.errorHandler(err);
+                throw err;
+            },
         );
         if (!usedWebhookReply) handler.end?.();
         return handler.handlerReturn;
@@ -192,6 +197,7 @@ function timeoutIfNecessary(
     task: Promise<void>,
     onTimeout: "throw" | "return" | (() => unknown),
     timeout: number,
+    onLateError: (err: unknown) => unknown,
 ): Promise<void> {
     if (timeout === Infinity) return task;
     return new Promise((resolve, reject) => {
@@ -204,9 +210,15 @@ function timeoutIfNecessary(
                 resolve();
             }
             const now = Date.now();
-            task.finally(() => {
+            const logCompleted = () => {
                 const diff = Date.now() - now;
                 debugErr(`Request completed ${diff} ms after timeout!`);
+            };
+            // The caller is already gone, so a late error can no longer be
+            // propagated to it. Pass it to the error handler of the bot.
+            task.then(logCompleted, (err) => {
+                logCompleted();
+                return onLateError(err);
             });
         }, timeout);
         task.then(resolve)
