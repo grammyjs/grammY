@@ -1,4 +1,3 @@
-import { basename } from "node:path";
 // === HELPER TYPES ===
 /**
  * Object with no keys
@@ -453,17 +452,21 @@ export class ResponseError extends Error {
         this.error_code = response.status;
     }
 }
+/** Gets the last (non-empty) path segment, like `path.posix.basename`. */
+const basename = (path: string) => path.split("/").findLast(Boolean) ?? "";
+const path = globalThis.process?.getBuiltinModule("node:path") ?? { basename };
 function guessFilename(file: ReturnType<typeof preprocess>) {
-    if ("name" in file && file.name) { // (Bun)File
-        return basename(file.name);
-    }
-    if ("path" in file) {
-        return basename(file.path);
-    }
     if ("url" in file && file.url) {
         const url = new URL(file.url);
         return basename(url.pathname) || url.hostname;
     }
+    if ("name" in file && file.name) { // BunFile
+        return path.basename(file.name);
+    }
+    if ("path" in file) {
+        return path.basename(file.path);
+    }
+    return "";
 }
 // === MAKING REQUESTS ===
 /**
@@ -8356,13 +8359,13 @@ export class InputFile {
     private consumed = false;
     private readonly fileData: ReturnType<typeof preprocess>;
     /**
-     * Optional name of the constructed `InputFile` instance.
+     * Name of the `InputFile` instance.
      *
-     * Check out the
-     * [documentation](https://grammy.dev/guide/files#uploading-your-own-files)
-     * on sending files with `InputFile`.
+     * Contains `filename` passed to the constructor.
+     * If one wasn't specified, it contains grammY's best guess.
+     * Do not rely on its value.
      */
-    public readonly name?: string;
+    public readonly name: string;
     /**
      * Constructs an `InputFile` that can be used in the API to send files. An
      * `InputFile` wraps a number of different sources for [sending
