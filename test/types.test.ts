@@ -15,7 +15,7 @@ Deno.test({
         );
         assertEquals(
             new InputFile((async function* () {})()).name,
-            undefined,
+            "",
         );
         assertEquals(
             new InputFile({ url: "https://grammy.dev/file.txt" }).name,

@@ -8359,7 +8359,7 @@ export class InputFile {
     private consumed = false;
     private readonly fileData: ReturnType<typeof preprocess>;
     /**
-     * Name of the constructed `InputFile` instance.
+     * Name of the `InputFile` instance.
      *
      * Contains `filename` passed to the constructor.
      * If one wasn't specified, it contains grammY's best guess.
