@@ -417,7 +417,8 @@ function preprocess(data: ConstructorParameters<typeof InputFile>[0]) {
 const isDeno = typeof Deno !== "undefined";
 declare const Bun: { file(path: string): Blob } | undefined;
 const isBun = typeof Bun !== "undefined";
-let createReadStream: typeof import("node:fs").createReadStream | undefined;
+// `?? {}` improves error message
+const fs = globalThis.process?.getBuiltinModule("node:fs") ?? {};
 async function readFile(path: string): Promise<AsyncIterable<Uint8Array>> {
     if (isDeno) {
         const file = await Deno.open(path);
@@ -427,9 +428,7 @@ async function readFile(path: string): Promise<AsyncIterable<Uint8Array>> {
         const file = Bun.file(path);
         return file.stream();
     }
-    createReadStream ??=
-        globalThis.process.getBuiltinModule("node:fs").createReadStream;
-    return createReadStream(path);
+    return fs.createReadStream(path);
 }
 async function fetchFile(url: URL | string, init?: RequestInit) {
     const response = await fetch(url, init);
