@@ -239,10 +239,12 @@ const checker: StaticHas = {
                 }
                 const index = cmd.indexOf("@");
                 if (index === -1) return false;
-                const username = ctx.me.username?.toLowerCase();
-                if (username === undefined) return false;
                 const atTarget = cmd.substring(index + 1).toLowerCase();
-                if (atTarget !== username) return false;
+                const { username, active_usernames } = ctx.me;
+                if (
+                    atTarget !== username?.toLowerCase() &&
+                    !active_usernames?.some((u) => u.toLowerCase() === atTarget)
+                ) return false;
                 const atCommand = cmd.substring(0, index);
                 if (noAtCommands.has(atCommand)) {
                     ctx.match = txt.substring(cmd.length + 1).trimStart();
