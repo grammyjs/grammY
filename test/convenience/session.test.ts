@@ -937,6 +937,69 @@ describe("enhanceStorage", () => {
         assertEquals(await enhanced.read("key"), 25);
     });
 
+    it("should run fractional migration functions in order", async () => {
+        const storage = {
+            read: spy((_key: string) => ({ __d: [] as number[], v: 9 })),
+            write: spy((_key: string, _value: { __d: number[] }) => {}),
+            delete: spy((_key: string) => {}),
+        };
+        const enhanced = enhanceStorage({
+            storage,
+            migrations: {
+                11: (old: number[]) => [...old, 11],
+                10.1: (old: number[]) => [...old, 10.1],
+                10: (old: number[]) => [...old, 10],
+            },
+        });
+        assertEquals(await enhanced.read("key"), [10, 10.1, 11]);
+    });
+
+    it("should skip fractional migrations that already ran", async () => {
+        const cases: Array<[number, number[]]> = [
+            [10, [10.1, 11]],
+            [10.1, [11]],
+            [11, []],
+        ];
+        for (const [v, expected] of cases) {
+            const storage = {
+                read: spy((_key: string) => ({ __d: [] as number[], v })),
+                write: spy((_key: string, _value: { __d: number[] }) => {}),
+                delete: spy((_key: string) => {}),
+            };
+            const enhanced = enhanceStorage({
+                storage,
+                migrations: {
+                    10: (old: number[]) => [...old, 10],
+                    10.1: (old: number[]) => [...old, 10.1],
+                    11: (old: number[]) => [...old, 11],
+                },
+            });
+            assertEquals(await enhanced.read("key"), expected);
+        }
+    });
+
+    it("should stamp the fractional latest version on write", async () => {
+        const storage = {
+            read: spy((_key: string) => undefined),
+            write: spy(
+                (_key: string, _value: { __d: number; v?: number }) => {},
+            ),
+            delete: spy((_key: string) => {}),
+        };
+        const enhanced = enhanceStorage({
+            storage,
+            migrations: {
+                10: (old: number) => old,
+                10.1: (old: number) => old,
+            },
+        });
+        await enhanced.write("key", 42);
+        assertEquals(
+            storage.write.calls[0].args,
+            ["key", { __d: 42, v: 10.1 }],
+        );
+    });
+
     it("should be able to combine timeouts and migrations", async () => {
         using time = new FakeTime();
         const storage = new MemorySessionStorage<Enhance<number>>();

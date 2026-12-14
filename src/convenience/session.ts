@@ -602,7 +602,7 @@ function migrationStorage<T>(
     migrations: Migrations,
 ): StorageAdapter<Enhance<T>> {
     const versions = Object.keys(migrations)
-        .map((v) => parseInt(v))
+        .map((v) => Number(v))
         .sort((a, b) => a - b);
     const count = versions.length;
     if (count === 0) throw new Error("No migrations given!");
