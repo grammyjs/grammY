@@ -124,6 +124,12 @@ describe("Keyboard", () => {
             [[..."abcdefghij"]],
             [["a"], ["b", "c", "d"], ["e", "f", "g"], ["h", "i", "j"]],
         );
+        r(
+            3,
+            "bottom",
+            [[..."abcdef"]],
+            [["a", "b", "c"], ["d", "e", "f"]],
+        );
         const keyboard = Keyboard.from([["a", "b", "c"], ["d", "e"], ["f"]]);
         assertEquals(
             keyboard.toFlowed(3).toFlowed(3),
@@ -289,6 +295,12 @@ describe("InlineKeyboard", () => {
             "bottom",
             [[..."abcdefghij"]],
             [["a"], ["b", "c", "d"], ["e", "f", "g"], ["h", "i", "j"]],
+        );
+        r(
+            3,
+            "bottom",
+            [[..."abcdef"]],
+            [["a", "b", "c"], ["d", "e", "f"]],
         );
         const keyboard = new InlineKeyboard()
             .text("a").text("b").text("c").row()
