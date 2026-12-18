@@ -1373,7 +1373,9 @@ function reflow<T>(
         const buttonCount = grid
             .map((row) => row.length)
             .reduce((a, b) => a + b, 0);
-        first = buttonCount % columns;
+        const remainder = buttonCount % columns;
+        // An exact multiple fills every row, so the first row is full too
+        first = remainder === 0 ? columns : remainder;
     }
     const reflowed: T[][] = [];
     for (const row of grid) {
