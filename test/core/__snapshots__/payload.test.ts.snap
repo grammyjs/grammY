@@ -11,7 +11,7 @@ content-disposition:form-data;name="document"\\r
 \\r
 attach://mv50m88n6luur5ie\\r
 ------------vhx5wv89se7u2lhws1ql3ut4s602uxn2\\r
-content-disposition:form-data;name="mv50m88n6luur5ie";filename=my-file\\r
+content-disposition:form-data;name="mv50m88n6luur5ie";filename="my-file"\\r
 content-type:application/octet-stream\\r
 \\r
 abc\\r
@@ -35,7 +35,7 @@ content-disposition:form-data;name="document"\\r
 \\r
 attach://lvu849pj5l0dvrm0\\r
 ------------4qvsl001q0jnp0i43wr1wrdu7824j82y\\r
-content-disposition:form-data;name="lvu849pj5l0dvrm0";filename=my-file\\r
+content-disposition:form-data;name="lvu849pj5l0dvrm0";filename="my-file"\\r
 content-type:application/octet-stream\\r
 \\r
 abc\\r
@@ -59,7 +59,7 @@ content-disposition:form-data;name="document"\\r
 \\r
 attach://ehb6rv1ft96bdprd\\r
 ------------eozappglguzwxj1fvd8o1m3jgm2661ct\\r
-content-disposition:form-data;name="ehb6rv1ft96bdprd";filename=my-file\\r
+content-disposition:form-data;name="ehb6rv1ft96bdprd";filename="my-file"\\r
 content-type:application/octet-stream\\r
 \\r
 abc\\r
@@ -83,7 +83,7 @@ content-disposition:form-data;name="document"\\r
 \\r
 attach://l737ba67axsbk2kj\\r
 ------------ny047x6awv6r18dse1gxf4uhc3eztimx\\r
-content-disposition:form-data;name="l737ba67axsbk2kj";filename=my-file\\r
+content-disposition:form-data;name="l737ba67axsbk2kj";filename="my-file"\\r
 content-type:application/octet-stream\\r
 \\r
 abc\\r

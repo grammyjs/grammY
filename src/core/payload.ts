@@ -196,8 +196,10 @@ ${filename}
 """`,
         );
     }
+    // Backslash-escape `"` and `\`, which are special inside quotes
+    const escaped = filename.replace(/["\\]/g, (char) => "\\" + char);
     yield enc.encode(
-        `content-disposition:form-data;name="${id}";filename=${filename}\r\ncontent-type:application/octet-stream\r\n\r\n`,
+        `content-disposition:form-data;name="${id}";filename="${escaped}"\r\ncontent-type:application/octet-stream\r\n\r\n`,
     );
     const data = await input.toRaw();
     if (data instanceof Uint8Array) yield data;

@@ -7,6 +7,7 @@ import {
     assert,
     assertEquals,
     assertFalse,
+    assertStringIncludes,
     convertToUint8Array,
     describe,
     it,
@@ -81,6 +82,21 @@ describe("requiresFormDataUpload", () => {
             // testing seed, so they can be stored in a snapshot
             await t.assertSnapshot({ headers: payload.headers, body: actual });
         }
+    });
+
+    it("quotes and escapes filenames", async () => {
+        const filename = 'a; "b" \\c.pdf';
+        const document = new InputFile(new Uint8Array(), filename);
+        const payload = createFormDataPayload({ document }, (err) => {
+            // cannot happen
+            throw err;
+        });
+
+        const body = await convertToUint8Array(payload.body);
+        assertStringIncludes(
+            new TextDecoder().decode(body),
+            String.raw`;filename="a; \"b\" \\c.pdf"` + "\r\n",
+        );
     });
 });
 
