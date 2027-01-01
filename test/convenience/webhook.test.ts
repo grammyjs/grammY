@@ -331,6 +331,38 @@ describe("webhook functionality", () => {
             await time.runAllAsync();
         });
 
+        for (const onTimeout of ["throw", "return", () => {}] as const) {
+            const strategy = typeof onTimeout === "function"
+                ? "callback"
+                : onTimeout;
+            it(`should handle rejection after timeout with '${strategy}' strategy`, async () => {
+                const bot = createTestBot();
+                const update = Promise.withResolvers<void>();
+                bot.handleUpdate = () => update.promise;
+
+                const handler = webhookCallback(bot, "callback", {
+                    onTimeout,
+                    timeoutMilliseconds: 0,
+                });
+
+                const result = handler(testUpdate, () => {}, undefined);
+                if (onTimeout === "throw") {
+                    await assertRejects(
+                        () => result,
+                        Error,
+                        "Request timed out",
+                    );
+                } else {
+                    await result;
+                }
+
+                // Reject only after the webhook has settled. Allow the runtime
+                // to report any unhandled rejection before this test finishes.
+                update.reject(new Error("Late update failure"));
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        }
+
         it("should call custom function on timeout", async () => {
             using time = new FakeTime();
             const bot = createTestBot();
