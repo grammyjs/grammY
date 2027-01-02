@@ -213,6 +213,7 @@ export interface ApiClientOptions {
      * to the webhook request. As a benefit, this saves your bot from making up
      * to one HTTP request per update. However, there are a number of drawbacks
      * to using this:
+     *
      * 1) You will not be able to handle potential errors of the respective API
      *    call. This includes rate limiting errors, so sent messages can be
      *    swallowed by the Bot API server and there is no way to detect if a

@@ -347,7 +347,7 @@ export class Api<R extends RawApi = RawApi> {
      * > 1. You will not be able to receive updates using {@link getUpdates} for as long as an outgoing webhook is set up.
      * > 2. To use a self-signed certificate, you need to upload your {@link https://core.telegram.org/bots/self-signed | public key certificate} using _certificate_ parameter. Please upload as InputFile, sending a String will not work.
      * > 3. Ports currently supported _for webhooks_: **443, 80, 88, 8443**.
-     *
+     * >
      * > If you're having any trouble setting up webhooks, please check out this {@link https://core.telegram.org/bots/webhooks | amazing guide to webhooks}.
      *
      * @see {@link https://core.telegram.org/bots/api#setwebhook}

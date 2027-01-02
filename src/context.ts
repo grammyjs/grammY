@@ -523,6 +523,7 @@ const checker: StaticHas = {
  * When grammY receives an update, it wraps this update into a context object
  * for you. Context objects are commonly named `ctx`. A context object does two
  * things:
+ *
  * 1. **`ctx.update`** holds the update object that you can use to process the
  *    message. This includes providing useful shortcuts for the update, for
  *    instance, `ctx.msg` is a shortcut that gives you the message object from
@@ -842,6 +843,7 @@ export class Context implements CamelCaseUpdate {
     }
     /**
      * Gets the chat identifier from wherever possible. Sources are:
+     *
      * - {@link chatJoinRequest | ctx.chatJoinRequest}{@link ChatJoinRequest.user_chat_id | ?.user_chat_id}
      * - {@link chat | ctx.chat}{@link Chat.id | ?.id}
      * - {@link businessConnection | ctx.businessConnection}{@link BusinessConnection.user_chat_id | ?.user_chat_id}
@@ -914,6 +916,7 @@ export class Context implements CamelCaseUpdate {
     }
     /**
      * Get the business connection identifier from wherever possible. Sources are:
+     *
      * - {@link msg | ctx.msg}{@link Message.business_connection_id | ?.business_connection_id}
      * - {@link businessConnection | ctx.businessConnection}{@link BusinessConnection.id | ?.id}
      * - {@link deletedBusinessMessages | ctx.deletedBusinessMessages}{@link BusinessMessagesDeleted.business_connection_id | ?.business_connection_id}

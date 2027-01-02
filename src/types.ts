@@ -689,7 +689,7 @@ export interface ApiMethods {
      * > 1. You will not be able to receive updates using {@link ApiMethods.getUpdates | getUpdates} for as long as an outgoing webhook is set up.
      * > 2. To use a self-signed certificate, you need to upload your {@link https://core.telegram.org/bots/self-signed | public key certificate} using _certificate_ parameter. Please upload as InputFile, sending a String will not work.
      * > 3. Ports currently supported _for webhooks_: **443, 80, 88, 8443**.
-     *
+     * >
      * > If you're having any trouble setting up webhooks, please check out this {@link https://core.telegram.org/bots/webhooks | amazing guide to webhooks}.
      *
      * @see {@link https://core.telegram.org/bots/api#setwebhook}
@@ -5115,7 +5115,7 @@ export declare namespace KeyboardButton {
          */
         style?: "danger" | "success" | "primary";
         /**
-         * If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the {@link https://t.me/BotFather | @BotFather} Mini App. Available in private chats only.
+         * If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the {@link https://t.me/BotFather | \@BotFather} Mini App. Available in private chats only.
          */
         request_managed_bot: KeyboardButtonRequestManagedBot;
     }
@@ -5319,7 +5319,7 @@ export interface ReplyKeyboardRemove {
      */
     remove_keyboard: true;
     /**
-     * Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
+     * Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are \@mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
      *
      * _Example:_ A user votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
      */
@@ -5547,7 +5547,7 @@ export declare namespace InlineKeyboardButton {
  *
  * Telegram apps support these buttons as of {@link https://telegram.org/blog/privacy-discussions-web-bots#meet-seamless-web-bots | version 5.7}.
  *
- * > Sample bot: {@link https://t.me/discussbot | @discussbot}
+ * > Sample bot: {@link https://t.me/discussbot | \@discussbot}
  *
  * @see {@link https://core.telegram.org/bots/api#loginurl}
  */
@@ -5668,7 +5668,7 @@ export interface ForceReply {
      */
     input_field_placeholder?: string;
     /**
-     * Use this parameter if you want to force reply from specific users only. Targets: 1) users that are @mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
+     * Use this parameter if you want to force reply from specific users only. Targets: 1) users that are \@mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
      */
     selective?: boolean;
 }
@@ -8645,7 +8645,7 @@ export interface InputStoryContentVideo {
  * | 19               | 7757D6 F79610 FFDE8E | 9791FF F2731D FFDB59 |
  * | 20               | 1585CF F2AB1D FFFFFF | 3DA6EB EEA51D FFFFFF |
  *
- * @see {@link https://core.telegram.org/bots/api#accentcolorid}
+ * @see {@link https://core.telegram.org/bots/api#accent-colors}
  */
 export type AccentColorId =
     | 0
@@ -8693,7 +8693,7 @@ export type AccentColorId =
  * | 14               | B04F74 D1666D | 884160 A65259 |
  * | 15               | 637482 7B8A97 | 53606E 384654 |
  *
- * @see {@link https://core.telegram.org/bots/api#profileaccentcolorid}
+ * @see {@link https://core.telegram.org/bots/api#profile-accent-colors}
  */
 export type ProfileAccentColorId =
     | 0
@@ -8970,7 +8970,7 @@ export interface ApiMethods {
  * - To escape characters '_', '*', '`', '[' outside of an entity, prepend the character '\\' before them.
  * - Escaping inside entities is not allowed, so entity must be closed first and reopened again: use `_snake_\__case_` for italic `snake_case` and `*2*\**2=4*` for bold `2*2=4`.
  *
- * @see {@link https://core.telegram.org/bots/api#parsemode}
+ * @see {@link https://core.telegram.org/bots/api#formatting-options}
  */
 export type ParseMode = "MarkdownV2" | "HTML" | "Markdown";
 export interface ApiMethods {

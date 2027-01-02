@@ -402,10 +402,12 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * reactions.
      *
      * `bot.reaction` will trigger if:
+     *
      * - a new emoji reaction is added to a message
      * - a new custom emoji reaction is added a message
      *
      * `bot.reaction` will not trigger if:
+     *
      * - a reaction is removed
      * - an anonymous reaction count is updated, such as on channel posts
      * - `message_reaction` updates are not enabled for your bot
@@ -822,6 +824,7 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * This method is an alternative to the `router` plugin. It allows you to
      * branch between different middleware per context object. You can pass two
      * things to it:
+     *
      * 1. A routing function
      * 2. Different middleware identified by key
      *
