@@ -6975,7 +6975,6 @@ export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
         & Record<"update", ChatTypeUpdate<T>> // ctx.update
         & ChatType<T> // ctx.chat
         & Record<"chatId", number> // ctx.chatId
-        & ChatFrom<T> // ctx.from
         & ChatTypeRecord<"msg", T> // ctx.msg
         & AliasProps<ChatTypeUpdate<T>> // ctx.message etc
     : never;
@@ -7017,9 +7016,6 @@ type ChatTypeRecord<K extends string, T extends Chat["type"]> = Partial<
 >;
 interface ChatType<T extends Chat["type"]> {
     chat: { type: T };
-}
-interface ChatFrom<T extends Chat["type"]> {
-    from: [T] extends ["private"] ? Present : unknown;
 }
 
 // === Util functions

@@ -152,7 +152,7 @@ describe("Composer types", () => {
                     true,
                 );
                 assertType<IsExact<typeof chatId, number>>(true);
-                assertType<IsExact<typeof from, User>>(true);
+                assertType<IsExact<typeof from, User | undefined>>(true);
                 assertType<IsExact<typeof channelPost, undefined>>(true);
                 if (ctx.message) {
                     assertType<
@@ -180,6 +180,30 @@ describe("Composer types", () => {
                         >
                     >(true);
                 }
+            });
+        });
+        it("should support updates without a user in private chats", () => {
+            const pm = composer.chatType("private");
+            pm.on("deleted_business_messages", (ctx) => {
+                assertType<IsExact<typeof ctx.chatId, number>>(true);
+                assertType<IsExact<typeof ctx.from, undefined>>(true);
+            });
+            pm.on("stopped_message_generation", (ctx) => {
+                assertType<IsExact<typeof ctx.chatId, number>>(true);
+                assertType<IsExact<typeof ctx.from, undefined>>(true);
+            });
+            composer.on("stopped_message_generation")
+                .chatType("private", (ctx) => {
+                    assertType<IsExact<typeof ctx.chatId, number>>(true);
+                });
+            pm.on("message", (ctx) => {
+                assertType<IsExact<typeof ctx.from, User>>(true);
+            });
+            pm.command("start", (ctx) => {
+                assertType<IsExact<typeof ctx.from, User>>(true);
+            });
+            pm.callbackQuery("data", (ctx) => {
+                assertType<IsExact<typeof ctx.from, User>>(true);
             });
         });
         it("should have correct type for properties in group chats", () => {
