@@ -82,13 +82,14 @@ describe("Context", () => {
         shipping_query: { id: "d", from: u, invoice_payload: "sq" },
         pre_checkout_query: { id: "e", from: u, invoice_payload: "pcq" },
         poll: { id: "f" },
-        poll_answer: { poll_id: "g" },
+        poll_answer: { poll_id: "g", user: u },
         my_chat_member: { date: 1, from: u, chat: c },
         chat_member: { date: 2, from: u, chat: c },
         managed_bot: { bot: { id: 3 }, user: u },
         chat_join_request: { date: 3, from: u, chat: c },
         chat_boost: { chat: c, boost: { boost_id: 3, source: { user: u } } },
         removed_chat_boost: { chat: c, boost_id: 3, source: { user: u } },
+        purchased_paid_media: { from: u, paid_media_payload: "ppm" },
         subscription: s,
     } as unknown as Update;
     const api = new Api("dummy-token");
@@ -223,6 +224,12 @@ describe("Context", () => {
         up = { subscription: update.subscription } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.from, up.subscription?.user);
+        up = { poll_answer: update.poll_answer } as Update;
+        ctx = new Context(up, api, me);
+        assertEquals(ctx.from, u);
+        up = { poll_answer: { poll_id: "g", voter_chat: c } } as Update;
+        ctx = new Context(up, api, me);
+        assertEquals(ctx.from, undefined);
         up = { callback_query: update.callback_query } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.from, up.callback_query?.from);
@@ -250,6 +257,9 @@ describe("Context", () => {
         up = { chat_join_request: update.chat_join_request } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.from, up.chat_join_request?.from);
+        up = { purchased_paid_media: update.purchased_paid_media } as Update;
+        ctx = new Context(up, api, me);
+        assertEquals(ctx.from, u);
     });
 
     it(".msgId should aggregate message identifiers", () => {
