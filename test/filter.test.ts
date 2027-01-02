@@ -216,4 +216,21 @@ describe("matchFilter", () => {
             }
         }
     });
+
+    it("should combine implied fields with unrelated fields", () => {
+        const ctx = {} as Context;
+        const check = () => {
+            if (!matchFilter([":entities", ":photo"])(ctx)) return;
+            const msg = ctx.message ?? ctx.channelPost;
+            if (msg.entities !== undefined) {
+                assertType<IsExact<typeof msg.text, string>>(true);
+                assertType<IsNullable<typeof msg.photo>>(true);
+            }
+            if (msg.photo === undefined) {
+                assertType<IsExact<typeof msg.text, string>>(true);
+                assertType<IsNullable<typeof msg.entities>>(false);
+            }
+        };
+        assert(check);
+    });
 });
