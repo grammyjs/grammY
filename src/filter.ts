@@ -1007,7 +1007,8 @@ interface Shortcuts<U extends Update> {
         : undefined;
     txt: [Shortcuts<U>["msg"]] extends [{ text: string } | { caption: string }]
         ? string
-        : undefined;
+        : [Shortcuts<U>["msg"]] extends [undefined] ? undefined
+        : string | undefined;
     msgId: [U["callback_query"]] extends [object] ? number | undefined
         : [Shortcuts<U>["msg"]] extends [object] ? number
         : [U["widget_query"]] extends [object] ? number | undefined

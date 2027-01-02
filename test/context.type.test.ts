@@ -319,6 +319,21 @@ describe("ctx update shortcuts", () => {
                 assertType<IsNullable<typeof ctx.chat>>(false);
                 assertType<IsExact<typeof ctx.chatId, number>>(true);
             }
+            if (ctx.has("message")) {
+                assertType<IsExact<typeof ctx.txt, string | undefined>>(true);
+                if (ctx.hasText("text")) {
+                    assertType<IsExact<typeof ctx.txt, string>>(true);
+                }
+            }
+            if (ctx.has("message:photo")) {
+                assertType<IsExact<typeof ctx.txt, string | undefined>>(true);
+            }
+            if (ctx.has("callback_query:data")) {
+                assertType<IsExact<typeof ctx.txt, string | undefined>>(true);
+            }
+            if (ctx.has("inline_query")) {
+                assertType<IsExact<typeof ctx.txt, undefined>>(true);
+            }
             if (ctx.has("managed_bot")) {
                 assertType<IsNullable<typeof ctx.from>>(false);
                 assertType<IsExact<typeof ctx.fromId, number>>(true);
