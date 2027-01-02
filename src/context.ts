@@ -523,7 +523,7 @@ const checker: StaticHas = {
         return <C extends Context>(ctx: C): ctx is FilterQueryContext<C, Q> =>
             pred(ctx);
     },
-    text<T extends Trigger>(trigger: MaybeArray<Trigger>) {
+    text(trigger: MaybeArray<Trigger>) {
         const check = Context.match.text(trigger);
         return <C extends Context>(ctx: C): ctx is HearsContext<C> =>
             assignMatchResult(ctx, check(ctx));
