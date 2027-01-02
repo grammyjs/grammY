@@ -644,7 +644,7 @@ function makeAdapters(): WebhookAdapterMap {
         >;
         const ret = Promise.withResolvers<Res>();
         return {
-            update: () => request.json() as Promise<Update>,
+            update: () => request.json().catch(empty) as Promise<Update>,
             header: request.headers.get(SECRET_HEADER) || undefined,
             method: request.method,
             path: new URL(request.url).pathname,

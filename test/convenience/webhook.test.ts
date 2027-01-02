@@ -506,6 +506,16 @@ describe("webhook functionality", () => {
             });
         });
 
+        it("should reject malformed JSON via Azure Functions v4", async () => {
+            const res = await webhookAdapters.azureV4(createReplyingBot())({
+                headers: new Headers(),
+                json: () => Promise.reject(new SyntaxError("malformed")),
+                method,
+                url,
+            });
+            assertEquals(res.status, 400);
+        });
+
         it("should send JSON via Hono", async () => {
             const headers = new Headers();
             const res = await webhookAdapters.hono(createReplyingBot())({
