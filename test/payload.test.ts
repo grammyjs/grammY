@@ -4,6 +4,7 @@ import {
     assert,
     assertEquals,
     assertFalse,
+    assertStringIncludes,
     convertToUint8Array,
     describe,
     it,
@@ -87,7 +88,7 @@ content-disposition:form-data;name="document"\r
 \r
 attach://${attachId}\r
 --${boundary}\r
-content-disposition:form-data;name="${attachId}";filename=${document.name}\r
+content-disposition:form-data;name="${attachId}";filename="${document.name}"\r
 content-type:application/octet-stream\r
 \r
 ${fileContent}\r
@@ -135,7 +136,7 @@ content-disposition:form-data;name="document"\r
 \r
 attach://${attachId}\r
 --${boundary}\r
-content-disposition:form-data;name="${attachId}";filename=${document.name}\r
+content-disposition:form-data;name="${attachId}";filename="${document.name}"\r
 content-type:application/octet-stream\r
 \r
 ${fileContent}\r
@@ -169,7 +170,7 @@ content-disposition:form-data;name="document"\r
 \r
 attach://${attachId}\r
 --${boundary}\r
-content-disposition:form-data;name="${attachId}";filename=${document.name}\r
+content-disposition:form-data;name="${attachId}";filename="${document.name}"\r
 content-type:application/octet-stream\r
 \r
 ${fileContent}\r
@@ -203,13 +204,29 @@ content-disposition:form-data;name="document"\r
 \r
 attach://${attachId}\r
 --${boundary}\r
-content-disposition:form-data;name="${attachId}";filename=${document.name}\r
+content-disposition:form-data;name="${attachId}";filename="${document.name}"\r
 content-type:application/octet-stream\r
 \r
 ${fileContent}\r
 --${boundary}--\r
 `;
         assertEquals(actual, expected);
+    });
+
+    it("escapes filenames", async () => {
+        const filename = `50%20off; "new" \\o/\r\n ü\ud800.pdf`;
+        const document = new InputFile(new Uint8Array(), filename);
+        const prepared = preparePayload({ document });
+        assert(prepared.requiresFormDataUpload);
+        const payload = createFormDataPayload({}, prepared.files, (err) => {
+            // cannot happen
+            throw err;
+        });
+        const body = await convertToUint8Array(payload.body);
+        assertStringIncludes(
+            new TextDecoder().decode(body),
+            `;filename="50%2520off%3B%20%22new%22%20%5Co%2F%0D%0A%20%C3%BC%EF%BF%BD.pdf"\r\n`,
+        );
     });
 
     it("collects files with origin hints", () => {

@@ -188,17 +188,10 @@ async function* filePart(
     input: InputFile,
 ): AsyncIterableIterator<Uint8Array> {
     const filename = input.name || `${origin}.${getExt(origin)}`;
-    if (filename.includes("\r") || filename.includes("\n")) {
-        throw new Error(
-            `File paths cannot contain carriage-return (\\r) \
-or newline (\\n) characters! Filename for property '${origin}' was:
-"""
-${filename}
-"""`,
-        );
-    }
+    // The server decodes file names like URLs
+    const encoded = encodeURIComponent(filename.toWellFormed());
     yield enc.encode(
-        `content-disposition:form-data;name="${input._id}";filename=${filename}\r\ncontent-type:application/octet-stream\r\n\r\n`,
+        `content-disposition:form-data;name="${input._id}";filename="${encoded}"\r\ncontent-type:application/octet-stream\r\n\r\n`,
     );
     yield* input;
 }
