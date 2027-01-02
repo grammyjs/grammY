@@ -563,16 +563,12 @@ type L2Parts<
     : never;
 
 // build up all combinations of all L2 fields
-type L2Discriminator<
-    L1 extends string,
-    L2 extends string,
-> = [L2] extends [never] ? L2ShallowFragment<L1> // short-circuit L1 queries (L2 is never), only add twins
-    : [TwinsFromL2<L1, L2>] extends [L2] ? Combine<L2Fragment<L1, L2>, L2> // short-circuit if all twins are already queried
-    : L2CombinationFragment<L1, L2>; // split queried keys and twins into present and absent sets
-
-type L2CombinationFragment<L1 extends string, L2 extends string> =
+type L2Discriminator<L1 extends string, L2 extends string> =
     & L2ShallowFragment<L1>
-    & NextL2Combinations<L1, never, L2 | TwinsFromL2<L1, L2>, L2>;
+    & ([L2] extends [never] ? unknown // short-circuit L1 queries (L2 is never), only add twins
+        : [TwinsFromL2<L1, L2>] extends [never] ? AtLeastOne<L2> // unrelated fields can coexist
+        : [TwinsFromL2<L1, L2>] extends [L2] ? Combine<L2Fragment<L1, L2>, L2> // short-circuit if all twins are already queried
+        : NextL2Combinations<L1, never, L2 | TwinsFromL2<L1, L2>, L2>); // split queried keys and twins into present and absent sets
 
 type NextL2Combinations<
     L1 extends string,
@@ -602,6 +598,15 @@ type L2ShallowFragment<L1 extends string> = Record<
     AddTwins<L1, never>,
     Present
 >;
+
+type AtLeastOne<
+    K extends string,
+    F extends string = PickKey<K>,
+    G extends string = PickKey<Exclude<K, F>>,
+    R extends string = Exclude<K, F | G>,
+> =
+    | (AnyPresent<F | G> & Either<F> & Either<G> & Absent<R>)
+    | AnyPresent<R>;
 
 // === Define some helpers for when one property implies the existence of others
 
@@ -863,6 +868,16 @@ type ExpandL2<S extends string> = S extends L2Shortcuts
 type KeyOf<T> = string & keyof T; // Emulate `keyofStringsOnly`
 
 type Absent<K extends string> = Partial<Record<K, undefined>>;
+
+type AnyPresent<K extends string> = { [P in K]: Record<P, Present> }[K];
+
+type Either<K extends string> = [K] extends [never] ? unknown
+    : Record<K, Present> | Absent<K>;
+
+type PickKey<K extends string> =
+    (K extends unknown ? (x: () => K) => void : never) extends
+        (x: infer I) => void ? I extends () => infer P ? P & K : never
+        : never;
 
 // define additional fields on U with value `undefined`
 type Combine<U, K extends string> = U extends unknown
