@@ -87,7 +87,7 @@ export type ErrorHandler<C extends Context = Context> = (
 /**
  * Options to pass to the bot when creating it.
  */
-export interface BotConfig<C extends Context> {
+export interface BotConfig {
     /**
      * You can specify a number of advanced options under the `client` property.
      * The options will be passed to the grammY client—this is the part of
@@ -191,7 +191,7 @@ export class Bot<
      * @param token The bot's token as acquired from https://t.me/BotFather
      * @param config Optional configuration properties for the bot
      */
-    constructor(public readonly token: string, config?: BotConfig<C>) {
+    constructor(public readonly token: string, config?: BotConfig) {
         super();
         if (!token) throw new Error("Empty token!");
         this.botInfo = config?.me;
