@@ -972,7 +972,13 @@ export class Context implements CamelCaseUpdate {
      * - {@link callbackQuery | ctx.callbackQuery}{@link CallbackQuery.from | ?.from}
      * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.from | ?.from}
      * - {@link sharedWidgetQuery | ctx.sharedWidgetQuery}{@link SharedWidgetQuery.from | ?.from}
-     * - {@link msg | ctx.msg}{@link Message.from | ?.from}
+     * - {@link message | ctx.message}{@link Message.from | ?.from}
+     * - {@link editedMessage | ctx.editedMessage}{@link Message.from | ?.from}
+     * - {@link channelPost | ctx.channelPost}{@link Message.from | ?.from}
+     * - {@link editedChannelPost | ctx.editedChannelPost}{@link Message.from | ?.from}
+     * - {@link businessMessage | ctx.businessMessage}{@link Message.from | ?.from}
+     * - {@link editedBusinessMessage | ctx.editedBusinessMessage}{@link Message.from | ?.from}
+     * - {@link guestMessage | ctx.guestMessage}{@link Message.from | ?.from}
      * - {@link inlineQuery | ctx.inlineQuery}{@link InlineQuery.from | ?.from}
      * - {@link chosenInlineResult | ctx.chosenInlineResult}{@link ChosenInlineResult.from | ?.from}
      * - {@link shippingQuery | ctx.shippingQuery}{@link ShippingQuery.from | ?.from}
@@ -995,7 +1001,6 @@ export class Context implements CamelCaseUpdate {
                 this.callbackQuery ??
                     this.widgetQuery ??
                     this.sharedWidgetQuery ??
-                    // TODO: expand nested shortcuts in docs
                     this.msg ??
                     this.inlineQuery ??
                     this.chosenInlineResult ??
