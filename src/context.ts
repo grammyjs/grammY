@@ -5906,7 +5906,7 @@ export class Context implements CamelCaseUpdate {
      *
      * The following parameters are pre-supplied based on the current update:
      *
-     * - `chat_id` from {@link chatId | ctx.chatId}
+     * - `chat_id` from {@link chatId | ctx.chatId}, except for chat join requests, where the current chat from {@link chatJoinRequest | ctx.chatJoinRequest}{@link ChatJoinRequest.chat | .chat}{@link Chat.id | .id} is used instead of the newly opened DM with the user
      * - `user_id` from {@link fromId | ctx.fromId}
      *
      * @see {@link https://core.telegram.org/bots/api#deleteallmessagereactions}
@@ -5918,7 +5918,7 @@ export class Context implements CamelCaseUpdate {
         signal?: AbortSignal,
     ): Promise<true> {
         return await this.api.deleteAllMessageReactionsByUser(
-            ensureChatId("deleteAllMessageReactions", this, other),
+            ensureCurrentChatId("deleteAllMessageReactions", this, other),
             ensureUserId("deleteAllMessageReactions", this, other),
             other,
             signal,
