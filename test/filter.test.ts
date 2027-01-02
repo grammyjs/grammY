@@ -252,4 +252,26 @@ describe("matchFilter", () => {
         };
         assert(check);
     });
+
+    it("should let L2 matches coexist if implied fields are queried", () => {
+        const ctx = {} as Context;
+        const check = () => {
+            const query = matchFilter([
+                ":live_photo",
+                ":photo",
+                ":has_protected_content",
+            ]);
+            if (!query(ctx)) return;
+            const msg = ctx.message ?? ctx.channelPost;
+            if (msg.photo !== undefined) {
+                assertType<
+                    IsExact<typeof msg.has_protected_content, true | undefined>
+                >(true);
+            }
+            if (msg.live_photo !== undefined) {
+                assertType<IsNullable<typeof msg.photo>>(false);
+            }
+        };
+        assert(check);
+    });
 });
