@@ -4,6 +4,7 @@ import {
     assert,
     assertEquals,
     assertFalse,
+    assertMatch,
     assertStringIncludes,
     convertToUint8Array,
     describe,
@@ -12,6 +13,13 @@ import {
 
 const requiresFormDataUpload = (payload: unknown) =>
     preparePayload(payload).requiresFormDataUpload;
+
+function extractBoundary(payload: { headers: { "content-type": string } }) {
+    const [, boundary] = payload.headers["content-type"].split("boundary=");
+    // boundaries are random
+    assertMatch(boundary, /^-{10}[0-9a-f]{32}$/);
+    return boundary;
+}
 
 describe("preparePayload", () => {
     it("should ignore primitives", () => {
@@ -67,9 +75,8 @@ describe("preparePayload", () => {
             },
         );
 
-        // based on testing seed which generates stable randomness
-        const boundary = "----------f4c6da38cec27403ee00e1cd26c1cf80";
-        const attachId = "b12ae27a9a468237";
+        const boundary = extractBoundary(payload);
+        const attachId = document._id;
 
         assertEquals(payload.method, "POST");
         const headers = {
@@ -115,9 +122,8 @@ ${fileContent}\r
             },
         );
 
-        // based on testing seed which generates stable randomness
-        let boundary = "----------799cf44a254f6e15c3e2ef8c3f6e83a2";
-        const attachId = "e6611f9255fbb88b";
+        let boundary = extractBoundary(payload);
+        const attachId = document._id;
 
         assertEquals(payload.method, "POST");
         let headers = {
@@ -150,8 +156,7 @@ ${fileContent}\r
             throw err;
         });
 
-        // based on testing seed which generates stable randomness
-        boundary = "----------14c63d6f18224d3867384ff362904afa";
+        boundary = extractBoundary(payload);
 
         assertEquals(payload.method, "POST");
         headers = {
@@ -184,8 +189,7 @@ ${fileContent}\r
             throw err;
         });
 
-        // based on testing seed which generates stable randomness
-        boundary = "----------584a4627921e7bb8568dca7d832a0953";
+        boundary = extractBoundary(payload);
 
         assertEquals(payload.method, "POST");
         headers = {

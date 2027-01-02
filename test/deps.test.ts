@@ -4,6 +4,7 @@ export {
     assertFalse,
     assertInstanceOf,
     assertIsError,
+    assertMatch,
     assertNotStrictEquals,
     assertObjectMatch,
     assertRejects,

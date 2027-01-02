@@ -11,7 +11,7 @@
     },
     "tasks": {
         "check": "deno check ./src/",
-        "test": "deno test --parallel --seed=123456",
+        "test": "deno test --parallel --allow-read --allow-write --allow-env",
         "ok": "deno fmt --check && deno lint && deno task test && deno task check",
         "fix": "deno fmt && deno lint --fix",
         // TODO: bring back coverage reports
