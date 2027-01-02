@@ -11,9 +11,10 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: denoland/setup-deno@v2
-              with:
-                  deno-version: v2.x
-                  cache: true
             - uses: actions/checkout@v6
-            - run: deno publish
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: npm ci
+            - run: npx jsr publish

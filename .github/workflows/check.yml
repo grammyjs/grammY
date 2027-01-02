@@ -1,0 +1,48 @@
+name: Check
+
+on:
+    push:
+        branches: [main, v2]
+    pull_request:
+        branches: [main, v2]
+
+jobs:
+    format-lint-typecheck:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: npm ci
+            - run: npx vp check
+            - run: npx jsr publish --dry-run
+    test-node:
+        runs-on: ${{ matrix.os }} # runs a test on Ubuntu, Windows and macOS
+        strategy:
+            matrix:
+                os: [macOS-latest, windows-latest, ubuntu-latest]
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: npm ci
+            - run: npm test
+    test-deno:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 26
+                  cache: npm
+            - uses: denoland/setup-deno@v2
+              with:
+                  deno-version: v2.x
+            - run: npm ci
+            # Deno would use the built-in types of Node.js otherwise
+            - run: rm tsconfig.json && deno check src
+            - run: deno run -A node_modules/vitest/vitest.mjs run
