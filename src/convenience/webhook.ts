@@ -195,6 +195,7 @@ function timeoutIfNecessary(
 ): Promise<void> {
     if (timeout === Infinity) return task;
     return new Promise((resolve, reject) => {
+        let timedOutAt: number | undefined;
         const handle = setTimeout(() => {
             debugErr(`Request timed out after ${timeout} ms`);
             if (onTimeout === "throw") {
@@ -203,14 +204,16 @@ function timeoutIfNecessary(
                 if (typeof onTimeout === "function") onTimeout();
                 resolve();
             }
-            const now = Date.now();
-            task.finally(() => {
-                const diff = Date.now() - now;
-                debugErr(`Request completed ${diff} ms after timeout!`);
-            });
+            timedOutAt = Date.now();
         }, timeout);
         task.then(resolve)
             .catch(reject)
-            .finally(() => clearTimeout(handle));
+            .finally(() => {
+                clearTimeout(handle);
+                if (timedOutAt !== undefined) {
+                    const diff = Date.now() - timedOutAt;
+                    debugErr(`Request completed ${diff} ms after timeout!`);
+                }
+            });
     });
 }
