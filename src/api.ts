@@ -158,8 +158,9 @@ export class Api<R extends RawApi = RawApi> {
         data: SendData<R>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        const d = data as SendData<RawApi>;
-        const payload = typeof d === "string" ? { text: d } : d;
+        let d = data as SendData<RawApi>;
+        if (typeof d === "string") d = { text: d };
+        const payload = d;
         const to = typeof target === "number" || typeof target === "string"
             ? { chat_id: target }
             : ephemeralReply(
@@ -171,7 +172,7 @@ export class Api<R extends RawApi = RawApi> {
         }
         if ("live_photo" in payload) {
             return await this.raw.sendLivePhoto(
-                { ...payload, ...to } as ApiParameters<"sendLivePhoto">,
+                { ...payload, ...to },
                 signal,
             );
         }
@@ -253,8 +254,9 @@ export class Api<R extends RawApi = RawApi> {
         data: EditData<R>,
         signal?: AbortSignal,
     ): Promise<true | Message> {
-        const d = data as EditData<RawApi>;
-        const payload = typeof d === "string" ? { text: d } : d;
+        let d = data as EditData<RawApi>;
+        if (typeof d === "string") d = { text: d };
+        const payload = d;
         if ("text" in payload || "rich_message" in payload) {
             return await this.raw.editMessageText(
                 { ...payload, ...target },
