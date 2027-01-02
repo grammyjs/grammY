@@ -393,6 +393,29 @@ describe("webhook functionality", () => {
             await time.runAllAsync();
         });
 
+        it("should pass errors after the timeout to bot.catch", async () => {
+            using time = new FakeTime();
+            const bot = createTestBot();
+            const caught = Promise.withResolvers<BotError>();
+            bot.catch(caught.resolve);
+            bot.use(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                throw new Error("Update failed");
+            });
+
+            const handler = webhookAdapters.callback(bot, {
+                onTimeout: "ignore",
+                timeoutMilliseconds: 50,
+            });
+
+            const promise = handler(testUpdate, () => {});
+            await time.nextAsync();
+            await promise;
+            await time.runAllAsync();
+            const { error } = await caught.promise;
+            assertIsError(error, Error, "Update failed");
+        });
+
         it("should call custom function on timeout", async () => {
             using time = new FakeTime();
             const bot = createTestBot();

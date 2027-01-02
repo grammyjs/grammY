@@ -1068,7 +1068,10 @@ function timeoutIfNecessary(
                 resolve();
             }
             const now = Date.now();
-            task.finally(() => {
+            // Nobody is waiting for the result anymore, so if `bot.catch` is not
+            // set or throws an error itself, this deliberately leads to an
+            // unhandled rejection instead of hiding the error.
+            void task.finally(() => {
                 const diff = Date.now() - now;
                 debugErr(`Request completed ${diff} ms after timeout!`);
             });
