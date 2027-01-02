@@ -1,4 +1,4 @@
-import { Context, matchFilter } from "../src/mod.ts";
+import { Context, type FilterQuery, matchFilter } from "../src/mod.ts";
 import {
     assert,
     assertEquals,
@@ -270,6 +270,22 @@ describe("matchFilter", () => {
             }
             if (msg.live_photo !== undefined) {
                 assertType<IsNullable<typeof msg.photo>>(false);
+            }
+        };
+        assert(check);
+    });
+
+    it("should support very broad queries", () => {
+        const ctx = {} as Context;
+        const check = (
+            all: FilterQuery,
+            nested: Extract<FilterQuery, `${string}:${string}`>,
+        ) => {
+            matchFilter(all)(ctx);
+            if (!matchFilter(nested)(ctx)) return;
+            const msg = ctx.update.message ?? ctx.update.channel_post;
+            if (msg?.entities !== undefined) {
+                assertType<IsExact<typeof msg.text, string>>(true);
             }
         };
         assert(check);
