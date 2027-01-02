@@ -7597,6 +7597,11 @@ function matchCommandTriggers(
     const { bare, full, args } = cmd;
     return { hasMatch: true, match: full, bareMatch: bare, args: args };
 }
+function isOwnUsername(me: BotFullInfo, username: string): boolean {
+    const target = username.toLowerCase();
+    return me.username?.toLowerCase() === target ||
+        (me.active_usernames?.some((u) => u.toLowerCase() === target) ?? false);
+}
 function extractCommandMatch(
     ctx: FilterQueryContext<Context, "::bot_command">,
     commands: Set<string> | undefined,
@@ -7620,16 +7625,14 @@ function extractCommandMatch(
     if (commands === undefined) {
         // match any command
         if (target === undefined) return result;
-        const me = ctx.me.username?.toLowerCase();
-        if (target.toLowerCase() !== me) return undefined;
+        if (!isOwnUsername(ctx.me, target)) return undefined;
         return result;
     } else {
         // match one of the given commands
         if (commands.has(full)) return result;
         if (target === undefined) return undefined;
         if (!commands.has(bare)) return undefined;
-        const me = ctx.me.username?.toLowerCase();
-        if (target.toLowerCase() !== me) return undefined;
+        if (!isOwnUsername(ctx.me, target)) return undefined;
         return result;
     }
 }

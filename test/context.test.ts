@@ -540,6 +540,35 @@ describe("Context", () => {
         assert(ctx.hasCommand("start"));
         assertEquals(ctx.match, "start@BoT");
 
+        const meMulti = {
+            ...me,
+            active_usernames: ["bot", "Other_Bot"],
+        } as BotFullInfo;
+        up = {
+            message: {
+                text: "/start@other_bot args",
+                entities: [{
+                    type: "bot_command",
+                    offset: 0,
+                    length: "/start@other_bot".length,
+                }],
+            },
+        } as Update;
+        ctx = new Context(up, api, meMulti);
+        assert(Context.has.command("start")(ctx));
+        assert(ctx.matchCommand().hasMatch);
+        assertEquals(ctx.args, "args");
+        ctx = new Context(
+            up,
+            api,
+            { ...me, username: "other_bot" } as BotFullInfo,
+        );
+        assert(Context.has.command("start")(ctx));
+        ctx = new Context(up, api, me);
+        assertFalse(Context.has.command("start")(ctx));
+        ctx = new Context(up, api, { id: 42 } as BotFullInfo);
+        assertFalse(Context.has.command("start")(ctx));
+
         up = {
             message: {
                 text: "/start@not args",
