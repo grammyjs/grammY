@@ -471,8 +471,6 @@ const UPDATE_KEYS = {
 } as const satisfies Record<Exclude<keyof Update, "update_id">, NestedObj>;
 
 // === Build up all possible filter queries from the above validation structure
-type KeyOf<T> = string & keyof T; // Emulate `keyofStringsOnly`
-
 // Suggestion building base structure
 type S = typeof UPDATE_KEYS;
 
@@ -546,13 +544,6 @@ type RunQuery<Q extends string> = L1Discriminator<Q, L1Parts<Q>>;
 
 // gets all L1 query snippets
 type L1Parts<Q extends string> = Q extends `${infer L1}:${string}` ? L1 : Q;
-// gets all L2 query snippets for the given L1 part, or `never`
-type L2Parts<
-    Q extends string,
-    L1 extends string,
-> = Q extends `${L1}:${infer L2}:${string}` ? L2
-    : Q extends `${L1}:${infer L2}` ? L2
-    : never;
 
 // build up all combinations of all L1 fields
 type L1Discriminator<Q extends string, L1 extends string> = Combine<
@@ -562,6 +553,14 @@ type L1Discriminator<Q extends string, L1 extends string> = Combine<
 // maps each L1 part of the filter query to an object
 type L1Fragment<Q extends string, L1 extends string> = L1 extends unknown
     ? Record<L1, L2Discriminator<L1, L2Parts<Q, L1>>>
+    : never;
+
+// gets all L2 query snippets for the given L1 part, or `never`
+type L2Parts<
+    Q extends string,
+    L1 extends string,
+> = Q extends `${L1}:${infer L2}:${string}` ? L2
+    : Q extends `${L1}:${infer L2}` ? L2
     : never;
 
 // build up all combinations of all L2 fields
@@ -605,11 +604,47 @@ type L2ShallowFragment<L1 extends string> = Record<
     Present
 >;
 
-// define additional fields on U with value `undefined`
-type Combine<U, K extends string> = U extends unknown
-    ? AddAbsentFields<U, Exclude<K, keyof U>>
+// === Define some helpers for when one property implies the existence of others
+
+// merges twins based on L1 with those based on L1 and L2
+type AddTwins<L1 extends string, L2 extends string> =
+    | TwinsFromL1<L1>
+    | TwinsFromL2<L1, L2>;
+
+// yields twins based on a given L1 property
+type TwinsFromL1<L1 extends string> = L1 extends KeyOf<L1Equivalents>
+    ? L1Equivalents[L1]
     : never;
-type AddAbsentFields<U, K extends string> = U & Partial<Record<K, undefined>>;
+type L1Equivalents = {
+    message: "from";
+    edited_message: "from" | "edit_date";
+    channel_post: "sender_chat";
+    edited_channel_post: "sender_chat" | "edit_date";
+    business_message: "from";
+    edited_business_message: "from" | "edit_date";
+};
+
+// yields twins based on given L1 and L2 properties
+type TwinsFromL2<L1 extends string, L2 extends string> = L1 extends
+    KeyOf<L2Equivalents>
+    ? L2 extends KeyOf<L2Equivalents[L1]> ? L2Equivalents[L1][L2] : never
+    : never;
+type L2Equivalents = {
+    message: MessageEquivalents;
+    edited_message: MessageEquivalents;
+    channel_post: MessageEquivalents;
+    edited_channel_post: MessageEquivalents;
+    business_message: MessageEquivalents;
+    edited_business_message: MessageEquivalents;
+    guest_message: MessageEquivalents;
+};
+type MessageEquivalents = {
+    live_photo: "photo";
+    animation: "document";
+    entities: "text";
+    caption_entities: "caption";
+    is_topic_message: "message_thread_id";
+};
 
 /**
  * This type infers which properties will be present on the given context object
@@ -826,44 +861,10 @@ type ExpandL2<S extends string> = S extends L2Shortcuts
     ? typeof L2_SHORTCUTS[S][number]
     : S;
 
-// === Define some helpers for when one property implies the existence of others
+type KeyOf<T> = string & keyof T; // Emulate `keyofStringsOnly`
 
-// merges twins based on L1 with those based on L1 and L2
-type AddTwins<L1 extends string, L2 extends string> =
-    | TwinsFromL1<L1>
-    | TwinsFromL2<L1, L2>;
-
-// yields twins based on a given L1 property
-type TwinsFromL1<L1 extends string> = L1 extends KeyOf<L1Equivalents>
-    ? L1Equivalents[L1]
+// define additional fields on U with value `undefined`
+type Combine<U, K extends string> = U extends unknown
+    ? AddAbsentFields<U, Exclude<K, keyof U>>
     : never;
-type L1Equivalents = {
-    message: "from";
-    edited_message: "from" | "edit_date";
-    channel_post: "sender_chat";
-    edited_channel_post: "sender_chat" | "edit_date";
-    business_message: "from";
-    edited_business_message: "from" | "edit_date";
-};
-
-// yields twins based on given L1 and L2 properties
-type TwinsFromL2<L1 extends string, L2 extends string> = L1 extends
-    KeyOf<L2Equivalents>
-    ? L2 extends KeyOf<L2Equivalents[L1]> ? L2Equivalents[L1][L2] : never
-    : never;
-type L2Equivalents = {
-    message: MessageEquivalents;
-    edited_message: MessageEquivalents;
-    channel_post: MessageEquivalents;
-    edited_channel_post: MessageEquivalents;
-    business_message: MessageEquivalents;
-    edited_business_message: MessageEquivalents;
-    guest_message: MessageEquivalents;
-};
-type MessageEquivalents = {
-    live_photo: "photo";
-    animation: "document";
-    entities: "text";
-    caption_entities: "caption";
-    is_topic_message: "message_thread_id";
-};
+type AddAbsentFields<U, K extends string> = U & Partial<Record<K, undefined>>;
