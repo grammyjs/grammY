@@ -330,7 +330,9 @@ export type WebhookAdapterAzureV4 = (
         method: string;
         url: string;
     },
-) => ReqResHandler<{ status: number; body?: string } | { jsonBody: string }>;
+) => ReqResHandler<
+    { status: number; headers?: Record<string, string>; body?: string }
+>;
 
 export type WebhookAdapterBun = (request: {
     headers: Headers;
@@ -403,9 +405,9 @@ export type WebhookAdapterHono = (c: {
     };
     body(data: string): Response;
     body(data: null, status: 204): Response;
+    header: (name: string, value: string) => void;
     // deno-lint-ignore no-explicit-any
     status: (status: any) => void;
-    json: (json: string) => Response;
 }) => ReqResHandler<Response>;
 
 export type WebhookAdapterHttp = (req: {
@@ -444,9 +446,8 @@ export type WebhookAdapterNext = (req: {
     url?: string;
 }, res: {
     end: (cb?: () => void) => typeof res;
+    setHeader: (name: string, value: string) => unknown;
     status: (code: number) => typeof res;
-    // deno-lint-ignore no-explicit-any
-    json: (json: string) => any;
     // deno-lint-ignore no-explicit-any
     send: (json: string) => any;
 }) => ReqResHandler;
@@ -458,6 +459,7 @@ export type WebhookAdapterNHttp = (rev: {
     };
     response: {
         sendStatus: (status: number) => void;
+        setHeader: (name: string, value: string) => unknown;
         status: (status: number) => {
             send: (json: string) => void;
         };
@@ -508,7 +510,11 @@ export type WebhookAdapterWorktop = (req: {
     path: string;
 }, res: {
     end: (data: BodyInit | null) => void;
-    send: (status: number, json: string) => void;
+    send: (
+        status: number,
+        json: string,
+        headers?: Record<string, string>,
+    ) => void;
 }) => ReqResHandler;
 
 function makeAdapters(): WebhookAdapterMap {
@@ -614,19 +620,23 @@ function makeAdapters(): WebhookAdapterMap {
             status: 200,
             body: "",
         }),
-        respond: (json) => {
-            context.res?.set?.("Content-Type", "application/json");
-            context.res?.send?.(json);
-        },
-        unauthorized: () => {
-            context.res?.send?.(401, WRONG_TOKEN_ERROR);
-        },
-        badRequest: () => {
-            context.res?.send?.(400, BAD_REQUEST_ERROR);
-        },
-        notFound: () => {
-            context.res?.send?.(404, NOT_FOUND_ERROR);
-        },
+        respond: (json) => (context.res = {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+            body: json,
+        }),
+        unauthorized: () => (context.res = {
+            status: 401,
+            body: WRONG_TOKEN_ERROR,
+        }),
+        badRequest: () => (context.res = {
+            status: 400,
+            body: BAD_REQUEST_ERROR,
+        }),
+        notFound: () => (context.res = {
+            status: 404,
+            body: NOT_FOUND_ERROR,
+        }),
     });
     const azureV4: WebhookAdapterAzureV4 = (request) => {
         type Res = NonNullable<
@@ -639,7 +649,12 @@ function makeAdapters(): WebhookAdapterMap {
             method: request.method,
             path: new URL(request.url).pathname,
             end: () => ret.resolve({ status: 204 }),
-            respond: (json) => ret.resolve({ jsonBody: json }),
+            respond: (json) =>
+                ret.resolve({
+                    status: 200,
+                    headers: { "Content-Type": "application/json" },
+                    body: json,
+                }),
             unauthorized: () =>
                 ret.resolve({ status: 401, body: WRONG_TOKEN_ERROR }),
             badRequest: () =>
@@ -745,7 +760,10 @@ function makeAdapters(): WebhookAdapterMap {
             method: c.req.method,
             path: c.req.path,
             end: () => ret.resolve(c.body("")),
-            respond: (json) => ret.resolve(c.json(json)),
+            respond: (json) => {
+                c.header("Content-Type", "application/json");
+                ret.resolve(c.body(json));
+            },
             unauthorized: () => {
                 c.status(401);
                 ret.resolve(c.body(WRONG_TOKEN_ERROR));
@@ -814,7 +832,10 @@ function makeAdapters(): WebhookAdapterMap {
         method: request.method ?? "POST",
         path: request.url?.split("?")[0] ?? "/",
         end: () => response.end(),
-        respond: (json) => response.status(200).json(json),
+        respond: (json) => {
+            response.setHeader("Content-Type", "application/json");
+            response.status(200).send(json);
+        },
         unauthorized: () => response.status(401).send(WRONG_TOKEN_ERROR),
         badRequest: () => response.status(400).send(BAD_REQUEST_ERROR),
         notFound: () => response.status(404).send(NOT_FOUND_ERROR),
@@ -827,7 +848,10 @@ function makeAdapters(): WebhookAdapterMap {
         method: rev.method,
         path: rev.path,
         end: () => rev.response.sendStatus(200),
-        respond: (json) => rev.response.status(200).send(json),
+        respond: (json) => {
+            rev.response.setHeader("Content-Type", "application/json");
+            rev.response.status(200).send(json);
+        },
         unauthorized: () => rev.response.status(401).send(WRONG_TOKEN_ERROR),
         badRequest: () => rev.response.status(400).send(BAD_REQUEST_ERROR),
         notFound: () => rev.response.status(404).send(NOT_FOUND_ERROR),
@@ -912,7 +936,8 @@ function makeAdapters(): WebhookAdapterMap {
         method: req.method,
         path: req.path,
         end: () => res.end(null),
-        respond: (json) => res.send(200, json),
+        respond: (json) =>
+            res.send(200, json, { "Content-Type": "application/json" }),
         unauthorized: () => res.send(401, WRONG_TOKEN_ERROR),
         badRequest: () => res.send(400, BAD_REQUEST_ERROR),
         notFound: () => res.send(404, NOT_FOUND_ERROR),

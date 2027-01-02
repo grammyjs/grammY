@@ -454,6 +454,123 @@ describe("webhook functionality", () => {
         });
     });
 
+    describe("webhook reply format", () => {
+        const json = '{"method":"getMe"}';
+        const contentType = { "Content-Type": "application/json" };
+        const method = "POST";
+        const path = "/";
+        const url = "https://grammy.dev/";
+
+        function createReplyingBot() {
+            const bot = createTestBot();
+            bot.handleUpdate = async (_update, envelope) => {
+                await envelope?.send?.(json);
+            };
+            return bot;
+        }
+
+        it("should send JSON via Azure Functions v3", async () => {
+            const context: { res?: unknown } = {};
+            await webhookAdapters.azure(createReplyingBot())(
+                context as Record<string, never>,
+                { body: testUpdate, method, url },
+            );
+            assertEquals(context.res, {
+                status: 200,
+                headers: contentType,
+                body: json,
+            });
+        });
+
+        it("should reject wrong tokens via Azure Functions v3", async () => {
+            const context: { res?: { status?: number } } = {};
+            const secretToken = "secret";
+            await webhookAdapters.azure(createReplyingBot(), { secretToken })(
+                context,
+                { body: testUpdate, method, url },
+            );
+            assertEquals(context.res?.status, 401);
+        });
+
+        it("should send JSON via Azure Functions v4", async () => {
+            const res = await webhookAdapters.azureV4(createReplyingBot())({
+                headers: new Headers(),
+                json: () => Promise.resolve(testUpdate),
+                method,
+                url,
+            });
+            assertEquals(res, {
+                status: 200,
+                headers: contentType,
+                body: json,
+            });
+        });
+
+        it("should send JSON via Hono", async () => {
+            const headers = new Headers();
+            const res = await webhookAdapters.hono(createReplyingBot())({
+                req: {
+                    json: <T>() => Promise.resolve(testUpdate as T),
+                    header: () => undefined,
+                    method,
+                    path,
+                },
+                header: (name, value) => headers.set(name, value),
+                body: (data: string | null) => new Response(data, { headers }),
+                status: () => {},
+            });
+            assertEquals(await res.text(), json);
+            assertEquals(res.headers.get("Content-Type"), "application/json");
+        });
+
+        it("should send JSON via Next.js", async () => {
+            const setHeader = spy((_name: string, _value: string) => {});
+            const send = spy((_json: string) => {});
+            const res = { end: () => res, status: () => res, setHeader, send };
+            await webhookAdapters.nextJs(createReplyingBot())(
+                { body: testUpdate, headers: {} },
+                res,
+            );
+            assertEquals(setHeader.calls[0].args, [
+                "Content-Type",
+                "application/json",
+            ]);
+            assertEquals(send.calls[0].args, [json]);
+        });
+
+        it("should send JSON via NHttp", async () => {
+            const setHeader = spy((_name: string, _value: string) => {});
+            const send = spy((_json: string) => {});
+            await webhookAdapters.nhttp(createReplyingBot())({
+                body: testUpdate,
+                headers: new Headers(),
+                response: {
+                    sendStatus: () => {},
+                    setHeader,
+                    status: () => ({ send }),
+                },
+                method,
+                path,
+            });
+            assertEquals(setHeader.calls[0].args, [
+                "Content-Type",
+                "application/json",
+            ]);
+            assertEquals(send.calls[0].args, [json]);
+        });
+
+        it("should send JSON via Worktop", async () => {
+            const send = spy((..._args: unknown[]) => {});
+            await webhookAdapters.worktop(createReplyingBot())({
+                json: () => Promise.resolve(testUpdate),
+                headers: new Headers(),
+                method,
+                path,
+            }, { end: () => {}, send });
+            assertEquals(send.calls[0].args, [200, json, contentType]);
+        });
+    });
+
     describe("race conditions and ordering", () => {
         it("should handle webhook reply after timeout", async () => {
             using time = new FakeTime();
