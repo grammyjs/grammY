@@ -113,6 +113,32 @@ If you want to read or modify grammY's code, you can do the following.
 3. Use [`npm link`](https://docs.npmjs.com/cli/v7/commands/npm-link) to integrate grammY into your bot project.
 4. After changing the code, you can run `npm run backport` to compile the code.
 
+### Bot API Compatibility Updates
+
+We keep a copy of the supported specification as an HTML file in the repo at `test/types.spec.html`.
+The types at `src/types.ts` mirror it in exactly the same order and with the same wording.
+
+Documentation strings differ in a few ways worth mentioning.
+
+- Remarks about 32-bit, 52-bit, and 64-bit integers are removed.
+  JavaScript only has 64-bit floats, so they only make sense for libraries in other programming languages.
+- Remove `JSON-serialized`, as grammY handles serialisation internally.
+- Escape `@` and `<` with a backslash outside of code.
+  TSDoc gives them a special meaning.
+
+The types themselves can also differ, although this is more rare.
+This is mostly because the descriptions are often stricter than the type column, and we want to reflect this in the types.
+Here are some examples:
+
+- Fixed sets of values become literal types, including small ranges such as 1-6.
+- Chats that can only be of one type become e.g. `Chat.Private`.
+- Fields that are not supported in a certain place are omitted, e.g. `Omit<LoginUrl, "bot_username">`.
+  Messages that never contain a reply become `Omit<Message, "reply_to_message">`.
+- Use `ParseMode` and `LanguageCode` instead of `string` for parameters that accept them.
+
+Once the types perfectly match the specification, the changes for the rest of the library should follow immediately from them.
+Any place that leaves ambiguity should be discussed in [the group chat](https://t.me/grammyjs).
+
 ### Working on an Official Plugin of grammY
 
 This works analogously to the grammY core development.
