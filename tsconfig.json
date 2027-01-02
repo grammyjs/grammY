@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "nodenext",
+        "lib": ["esnext"],
+        "types": ["node"],
+        "strict": true,
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "noImplicitOverride": true,
+        "skipLibCheck": true
+    },
+    "include": ["src", "test", "vite.config.ts"]
+}

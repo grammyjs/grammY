@@ -7,7 +7,7 @@ import {
     type IsMutuallyAssignable,
     type IsNullable,
     it,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 describe("ctx.match* checks", () => {
     it("should narrow text, command, and reaction results", () => {

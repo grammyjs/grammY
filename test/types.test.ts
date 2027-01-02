@@ -9,7 +9,7 @@ import {
     describe,
     it,
     stub,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 describe("InputFile", () => {
     it("file name inference", () => {

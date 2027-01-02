@@ -16,7 +16,7 @@ import {
     assertThrows,
     describe,
     it,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 describe("Context", () => {
     const u = { id: 42, first_name: "bot", is_bot: true } as User;

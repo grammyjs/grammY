@@ -8,7 +8,7 @@ import {
     type IsMutuallyAssignable,
     type IsNullable,
     it,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 type Match = string | RegExpMatchArray;
 

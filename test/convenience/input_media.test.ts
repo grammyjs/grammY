@@ -1,6 +1,6 @@
 import { InputMediaBuilder } from "../../src/convenience/input_media.ts";
 import { InputFile } from "../../src/mod.ts";
-import { assertEquals, describe, it } from "../deps.test.ts";
+import { assertEquals, describe, it } from "../deps.ts";
 
 describe("InputMediaBuilder", () => {
     const file = new InputFile(new Uint8Array([65, 66, 67]));

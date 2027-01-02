@@ -8,7 +8,7 @@ import {
     type IsExact,
     type IsNullable,
     it,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 describe("matchFilter", () => {
     it("should reject empty filters", () => {
@@ -164,11 +164,11 @@ describe("matchFilter", () => {
     it("should work with correct type-inference", () => {
         const text = "I <3 grammY";
         const ctx = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { message: { text } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             undefined as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             undefined as any,
         );
         const pred = matchFilter([":text", "callback_query:data"]);
@@ -188,11 +188,11 @@ describe("matchFilter", () => {
 
     it("should narrow down context shortcut types", () => {
         const ctx = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             {} as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             undefined as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             undefined as any,
         );
         if (matchFilter([":text", ":caption"])(ctx)) {

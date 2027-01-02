@@ -1,4 +1,3 @@
-// deno-lint-ignore-file camelcase
 import { createDebug } from "@grammyjs/debug";
 import { Api } from "./api.ts";
 import type { ApiClientOptions, WebhookReplyEnvelope } from "./client.ts";

@@ -13,7 +13,7 @@ import {
     spy,
     type Stub,
     stub,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 const token = "secret-token";
 

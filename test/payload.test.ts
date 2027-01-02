@@ -9,7 +9,7 @@ import {
     convertToUint8Array,
     describe,
     it,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 const requiresFormDataUpload = (payload: unknown) =>
     preparePayload(payload).requiresFormDataUpload;

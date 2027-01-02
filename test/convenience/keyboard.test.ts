@@ -6,7 +6,7 @@ import {
     assertThrows,
     describe,
     it,
-} from "../deps.test.ts";
+} from "../deps.ts";
 
 describe("Keyboard", () => {
     it("should take initial buttons", () => {

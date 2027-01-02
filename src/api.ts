@@ -1,4 +1,3 @@
-// deno-lint-ignore-file camelcase
 import {
     type ApiCallResult,
     type ApiClientOptions,
@@ -18,7 +17,7 @@ import type { Transformer, TransformerComposer } from "./transform.ts";
 // unused types are in fact used in TSDoc strings, see https://github.com/denoland/deno_lint/issues/1472
 import type {
     AcceptedGiftTypes,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Audio,
     BotAccessSettings,
     BotCommand,
@@ -35,7 +34,7 @@ import type {
     ChatMemberOwner,
     ChatPermissions,
     ChatShareThemeBackdrops,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Document,
     EphemeralMessageParameters,
     File,
@@ -62,7 +61,7 @@ import type {
     LabeledPrice,
     MaskPosition,
     MenuButton,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     MenuButtonDefault,
     Message,
     MessageId,
@@ -83,7 +82,7 @@ import type {
     Story,
     UniqueGift,
     Update,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     User,
     UserChatBoosts,
     UserProfileAudios,

@@ -2,7 +2,7 @@ import {
     InlineQueryResultBuilder,
 } from "../../src/convenience/inline_query.ts";
 
-import { assertEquals, assertObjectMatch, describe, it } from "../deps.test.ts";
+import { assertEquals, assertObjectMatch, describe, it } from "../deps.ts";
 
 describe("InlineQueryResultBuilder", () => {
     describe("message content", () => {

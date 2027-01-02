@@ -1,4 +1,3 @@
-// deno-lint-ignore-file camelcase
 import type { Api } from "./api.ts";
 import type {
     ApiParameters,
@@ -19,48 +18,48 @@ import {
 import type {
     AcceptedGiftTypes,
     ApiMethods,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Audio,
     BotAccessSettings,
     BotFullInfo,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     BotSubscriptionUpdated,
     BusinessConnection,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     BusinessMessagesDeleted,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     CallbackQuery,
     Chat,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatBoost,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatBoostRemoved,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatBoostSource,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatBoostUpdated,
     ChatFullInfo,
     ChatInviteLink,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatJoinRequest,
     ChatMember,
     ChatMemberAdministrator,
     ChatMemberOwner,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChatMemberUpdated,
     ChatPermissions,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ChosenInlineResult,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     DirectMessagesTopic,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Document,
     EphemeralMessageParameters,
     File,
     ForumTopic,
     GameHighScore,
     InlineKeyboardMarkup,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     InlineQuery,
     InlineQueryResult,
     InputChecklist,
@@ -79,27 +78,27 @@ import type {
     InputStoryContent,
     KeyboardButton,
     LabeledPrice,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ManagedBotCreated,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ManagedBotUpdated,
     MaskPosition,
     MaybeArray,
     Message,
     MessageEntity,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     MessageGenerationStopped,
     MessageId,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     MessageReactionCountUpdated,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     MessageReactionUpdated,
     OwnedGifts,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     PaidMediaPurchased,
     PassportElementError,
     Poll,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     PreCheckoutQuery,
     PreparedInlineMessage,
     PreparedKeyboardButton,
@@ -107,13 +106,13 @@ import type {
     ReactionType,
     ReactionTypeEmoji,
     SentGuestMessage,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     SharedWidgetQuery,
     ShippingOption,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     ShippingQuery,
     StarAmount,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Sticker,
     StickerSet,
     Story,
@@ -122,9 +121,9 @@ import type {
     UserChatBoosts,
     UserProfileAudios,
     UserProfilePhotos,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     Widget,
-    // deno-lint-ignore no-unused-vars
+    // oxlint-disable-next-line no-unused-vars
     WidgetQuery,
 } from "./types.ts";
 export type {

@@ -1,18 +1,17 @@
-// deno-lint-ignore-file no-unversioned-import no-import-prefix
-import type { Hono } from "jsr:@hono/hono";
-import type { NHttp } from "jsr:@nhttp/nhttp";
-import type { Application } from "jsr:@oak/oak";
+import type { Hono } from "@hono/hono";
+import type { NHttp } from "@nhttp/nhttp";
+import type { Application } from "@oak/oak";
 import type { createServer } from "node:http";
 import type {
     APIGatewayProxyEventV2,
     Context as LambdaContext,
-} from "npm:@types/aws-lambda";
-import type { Express } from "npm:@types/express";
-import type Koa from "npm:@types/koa";
-import type bodyParser from "npm:@types/koa-bodyparser";
-import type { Elysia } from "npm:elysia";
-import type { FastifyInstance } from "npm:fastify";
-import type { NextApiRequest, NextApiResponse } from "npm:next";
+} from "aws-lambda";
+import type { Express } from "express";
+import type Koa from "koa";
+import type bodyParser from "koa-bodyparser";
+import type { Elysia } from "elysia";
+import type { FastifyInstance } from "fastify";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { webhookAdapters } from "../../src/convenience/webhook.ts";
 import type { BotFullInfo, Update } from "../../src/types.ts";
 import {
@@ -26,18 +25,18 @@ import {
     it,
     spy,
     stub,
-} from "../deps.test.ts";
+} from "../deps.ts";
 import { Bot, BotError } from "../../src/bot.ts";
 
 describe("webhook", () => {
     const bot = new Bot("dummy", { me: {} as unknown as BotFullInfo });
 
     it("AWS Lambda should be compatible with grammY adapter", () => {
-        ((event: APIGatewayProxyEventV2, context: LambdaContext) =>
+        const _handler = (event: APIGatewayProxyEventV2, context: LambdaContext) =>
             webhookAdapters.awsLambdaAsync(bot)(
                 event,
                 context,
-            ));
+            );
     });
 
     it("Bun.serve should be compatible with grammY adapter", () => {

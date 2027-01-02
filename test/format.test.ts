@@ -1,6 +1,6 @@
 import { EntityString } from "../src/format.ts";
 import type { MessageEntity, User } from "../src/types.ts";
-import { assertEquals, describe, it } from "./deps.test.ts";
+import { assertEquals, describe, it } from "./deps.ts";
 
 describe("EntityString", () => {
     const user: User = { id: 42, is_bot: false, first_name: "Ada" };

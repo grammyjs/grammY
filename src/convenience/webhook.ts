@@ -124,7 +124,7 @@ export interface WebhookOptions {
     /** An optional HTTP path to check, such as /bot/webhook/endpoint */
     path?: string;
     /** An optional strategy to handle timeouts (default: 'throw') */
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     onTimeout?: "throw" | "ignore" | ((...args: any[]) => unknown);
     /** An optional number of timeout milliseconds (default: 10_000) */
     timeoutMilliseconds?: number;
@@ -153,7 +153,7 @@ function createWebhookAdapter<A extends keyof WebhookAdapterMap>(
 }
 function webhookCallback<C extends Context>(
     bot: Bot<C>,
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     adapter: (...args: any[]) => ReqResHandler<any>,
     options?: WebhookOptions,
 ) {
@@ -178,7 +178,7 @@ function webhookCallback<C extends Context>(
 
     let initialized = false;
 
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     return async (...args: any[]) => {
         const handler = adapter(...args);
         if (!initialized) {
@@ -313,7 +313,7 @@ export type WebhookAdapterLambdaAsync = (
 
 export type WebhookAdapterAzure = (context: {
     res?: {
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         [key: string]: any;
     };
 }, request: {
@@ -374,7 +374,7 @@ export type WebhookAdapterExpress = (req: {
 
 export type WebhookAdapterFastify = (request: {
     body: unknown;
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     headers: any;
     method: string;
     url: string;
@@ -398,7 +398,7 @@ export type WebhookAdapterHono = (c: {
     body(data: string): Response;
     body(data: null, status: 204): Response;
     header: (name: string, value: string) => void;
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     status: (status: any) => void;
 }) => ReqResHandler<Response>;
 
@@ -440,7 +440,7 @@ export type WebhookAdapterNext = (req: {
     end: (cb?: () => void) => typeof res;
     setHeader: (name: string, value: string) => unknown;
     status: (code: number) => typeof res;
-    // deno-lint-ignore no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     send: (json: string) => any;
 }) => ReqResHandler;
 
@@ -536,7 +536,7 @@ function makeAdapters(): WebhookAdapterMap {
             badRequest?(): unknown;
             notFound?(): unknown;
         },
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
     ): ReqResHandler<any> => {
         const { header, method = "POST", path = "/" } = request ?? {};
         const {
@@ -578,7 +578,7 @@ function makeAdapters(): WebhookAdapterMap {
 
     /** AWS lambda async/await serverless functions */
     const awsLambdaAsync: WebhookAdapterLambdaAsync = (event, _context) => {
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         const ret = Promise.withResolvers<any>();
 
         return {

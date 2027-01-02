@@ -4,7 +4,7 @@ import type {
     DEFAULT_UPDATE_TYPES,
 } from "../../src/convenience/constants.ts";
 import type { ChatPermissions, Update } from "../../src/types.ts";
-import { assertType, describe, type IsExact, it } from "../deps.test.ts";
+import { assertType, describe, type IsExact, it } from "../deps.ts";
 
 type UpdateType = Exclude<keyof Update, "update_id">;
 

@@ -1,5 +1,5 @@
 import { HttpError, toHttpError } from "../src/error.ts";
-import { assertIsError, describe, it } from "./deps.test.ts";
+import { assertIsError, describe, it } from "./deps.ts";
 
 describe("toHttpError", () => {
     it("should wrap errors", () => {

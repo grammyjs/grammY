@@ -1,4 +1,4 @@
-// deno-lint-ignore-file camelcase no-explicit-any
+/* oxlint-disable typescript/no-explicit-any */
 import type { Context } from "./context.ts";
 import type {
     MaybeArray,

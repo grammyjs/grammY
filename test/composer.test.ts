@@ -11,7 +11,7 @@ import {
     it,
     type Spy,
     spy,
-} from "./deps.test.ts";
+} from "./deps.ts";
 
 describe("BotError", () => {
     // @ts-expect-error this message is missing many properties
@@ -36,11 +36,11 @@ describe("BotError", () => {
 describe("Composer", () => {
     let composer: Composer<Context>;
     const ctx = new Context(
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         { message: { text: "test" } } as any,
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         0 as any,
-        // deno-lint-ignore no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         0 as any,
     );
     const next = () => Promise.resolve();
@@ -153,11 +153,11 @@ describe("Composer", () => {
                     text,
                     entities: [{ type: "bot_command", offset: 0, length: 6 }],
                 },
-                // deno-lint-ignore no-explicit-any
+                // oxlint-disable-next-line typescript/no-explicit-any
             } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for commands", async () => {
@@ -192,11 +192,11 @@ describe("Composer", () => {
 
     describe(".chatType", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { message: { chat: { type: "group" } } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for chat types", async () => {
@@ -221,11 +221,11 @@ describe("Composer", () => {
 
     describe(".callbackQuery", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { callback_query: { data: "test" } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for callback query data", async () => {
@@ -250,11 +250,11 @@ describe("Composer", () => {
 
     describe(".gameQuery", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { callback_query: { game_short_name: "test" } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for game query data", async () => {
@@ -279,11 +279,11 @@ describe("Composer", () => {
 
     describe(".inlineQuery", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { inline_query: { query: "test" } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for inline query data", async () => {
@@ -308,11 +308,11 @@ describe("Composer", () => {
 
     describe(".preCheckoutQuery", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { pre_checkout_query: { invoice_payload: "test" } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for pre-checkout query data", async () => {
@@ -337,11 +337,11 @@ describe("Composer", () => {
 
     describe(".shippingQuery", () => {
         const c = new Context(
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             { shipping_query: { invoice_payload: "test" } } as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
-            // deno-lint-ignore no-explicit-any
+            // oxlint-disable-next-line typescript/no-explicit-any
             0 as any,
         );
         it("should check for shipping query data", async () => {
