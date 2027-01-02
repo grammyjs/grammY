@@ -242,6 +242,12 @@ describe("ctx update shortcuts", () => {
                         typeof ctx.update.poll_answer
                     >
                 >(true);
+                assertType<
+                    IsMutuallyAssignable<
+                        typeof ctx.from,
+                        typeof ctx.update.poll_answer.user
+                    >
+                >(true);
             }
             if (ctx.has("my_chat_member")) {
                 assertType<

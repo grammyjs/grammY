@@ -76,7 +76,7 @@ describe("Context", () => {
         shipping_query: { id: "d", from: u, invoice_payload: "sq" },
         pre_checkout_query: { id: "e", from: u, invoice_payload: "pcq" },
         poll: { id: "f" },
-        poll_answer: { poll_id: "g" },
+        poll_answer: { poll_id: "g", user: u },
         my_chat_member: { date: 1, from: u, chat: c },
         chat_member: { date: 2, from: u, chat: c },
         chat_join_request: { date: 3, from: u, chat: c },
@@ -216,6 +216,12 @@ describe("Context", () => {
         up = { removed_chat_boost: update.removed_chat_boost } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.from, up.removed_chat_boost?.source?.user);
+        up = { poll_answer: update.poll_answer } as Update;
+        ctx = new Context(up, api, me);
+        assertEquals(ctx.from, up.poll_answer?.user);
+        up = { poll_answer: { poll_id: "g", voter_chat: c } } as Update;
+        ctx = new Context(up, api, me);
+        assertEquals(ctx.from, undefined);
         up = { callback_query: update.callback_query } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.from, up.callback_query?.from);

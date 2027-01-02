@@ -969,6 +969,7 @@ export class Context implements CamelCaseUpdate {
      * - {@link chatBoost | ctx.chatBoost}{@link ChatBoostUpdated.boost | ?.boost}{@link ChatBoost.source | ?.source}{@link ChatBoostSource.user | ?.user}
      * - {@link removedChatBoost | ctx.removedChatBoost}{@link ChatBoostRemoved.source | ?.source}{@link ChatBoostSource.user | ?.user}
      * - {@link subscription | ctx.subscription}{@link BotSubscriptionUpdated.user | ?.user}
+     * - {@link pollAnswer | ctx.pollAnswer}{@link PollAnswer.user | ?.user}
      * - {@link callbackQuery | ctx.callbackQuery}{@link CallbackQuery.from | ?.from}
      * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.from | ?.from}
      * - {@link sharedWidgetQuery | ctx.sharedWidgetQuery}{@link SharedWidgetQuery.from | ?.from}
@@ -995,7 +996,8 @@ export class Context implements CamelCaseUpdate {
                 this.messageReaction ??
                 this.managedBot ??
                 (this.chatBoost?.boost ?? this.removedChatBoost)?.source ??
-                this.subscription
+                this.subscription ??
+                this.pollAnswer
         )?.user ??
             (
                 this.callbackQuery ??
