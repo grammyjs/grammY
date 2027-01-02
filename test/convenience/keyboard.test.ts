@@ -3,6 +3,7 @@ import type { LoginUrl } from "../../src/types.ts";
 import {
     assertEquals,
     assertNotStrictEquals,
+    assertThrows,
     describe,
     it,
 } from "../deps.test.ts";
@@ -139,6 +140,93 @@ describe("Keyboard", () => {
             initial.clone().append(initial).append(initial).keyboard,
             [...initial.keyboard, ...initial.keyboard, ...initial.keyboard],
         );
+    });
+
+    it("can force replies", () => {
+        const keyboard = new Keyboard().text("a").text("b").forceReply();
+        assertEquals(keyboard.force_reply, true);
+        assertEquals(keyboard.clone().force_reply, true);
+        assertEquals(keyboard.toFlowed(1).force_reply, true);
+        assertEquals(keyboard.forceReply(false).force_reply, false);
+    });
+
+    it("can style buttons", () => {
+        const keyboard = new Keyboard()
+            .text("a").danger().text("b").success().row()
+            .text("c").primary().icon("id").text("d").style("danger").style(
+                undefined,
+            );
+        assertEquals(JSON.parse(JSON.stringify(keyboard.keyboard)), [
+            [
+                { text: "a", style: "danger" },
+                { text: "b", style: "success" },
+            ],
+            [
+                { text: "c", style: "primary", icon_custom_emoji_id: "id" },
+                { text: "d" },
+            ],
+        ]);
+    });
+
+    it("cannot style missing buttons", () => {
+        assertThrows(() => new Keyboard().danger(), Error, "button");
+        assertThrows(
+            () => new Keyboard().text("a").row().icon("id"),
+            Error,
+            "button",
+        );
+        assertThrows(() => new Keyboard([]).primary(), Error, "button");
+    });
+
+    it("does not modify objects passed as button texts", () => {
+        const text = { text: "a" };
+        const keyboard = new Keyboard().text(text).danger().text(text);
+        assertEquals(text, { text: "a" });
+        assertEquals(keyboard.keyboard, [[
+            { text: "a", style: "danger" },
+            { text: "a" },
+        ]]);
+    });
+
+    it("can style string buttons", () => {
+        const keyboard = new Keyboard([["a"]]).danger();
+        assertEquals(keyboard.keyboard, [[{ text: "a", style: "danger" }]]);
+    });
+
+    it("accepts objects as button texts", () => {
+        const text = {
+            text: "a",
+            style: "danger",
+            icon_custom_emoji_id: "id",
+        } as const;
+        const keyboard = new Keyboard().text(text).requestUsers(text, 1)
+            .requestChat(text, 2).requestContact(text).requestLocation(text)
+            .requestPoll(text, "quiz").webApp(text, "url");
+        assertEquals(keyboard.keyboard, [[
+            text,
+            { ...text, request_users: { request_id: 1 } },
+            {
+                ...text,
+                request_chat: { request_id: 2, chat_is_channel: false },
+            },
+            { ...text, request_contact: true },
+            { ...text, request_location: true },
+            { ...text, request_poll: { type: "quiz" } },
+            { ...text, web_app: { url: "url" } },
+        ]]);
+    });
+
+    it("can request managed bots", () => {
+        const text = { text: "b", style: "primary" } as const;
+        const keyboard = new Keyboard().requestManagedBot("a", 1)
+            .requestManagedBot(text, 2, { suggested_name: "name" });
+        assertEquals(keyboard.keyboard, [[
+            { text: "a", request_managed_bot: { request_id: 1 } },
+            {
+                ...text,
+                request_managed_bot: { request_id: 2, suggested_name: "name" },
+            },
+        ]]);
     });
 });
 
@@ -323,5 +411,90 @@ describe("InlineKeyboard", () => {
                 ...initial.inline_keyboard,
             ],
         );
+    });
+
+    it("can disable buttons", () => {
+        const keyboard = new InlineKeyboard().disabled("button");
+        assertEquals(keyboard.inline_keyboard, [[
+            { text: "button", disabled: {} },
+        ]]);
+    });
+
+    it("can force replies", () => {
+        const keyboard = new InlineKeyboard().disabled("a").disabled("b")
+            .forceReply();
+        assertEquals(JSON.parse(JSON.stringify(keyboard)), {
+            force_reply: true,
+            inline_keyboard: [[
+                { text: "a", disabled: {} },
+                { text: "b", disabled: {} },
+            ]],
+        });
+        assertEquals(keyboard.clone().force_reply, true);
+        assertEquals(keyboard.toFlowed(1).force_reply, true);
+        assertEquals(keyboard.toTransposed().force_reply, true);
+        assertEquals(InlineKeyboard.from(keyboard).force_reply, true);
+        assertEquals(keyboard.forceReply(false).force_reply, false);
+    });
+
+    it("can style buttons", () => {
+        const keyboard = new InlineKeyboard()
+            .text("a", "x").danger().text("b", "x").success().row()
+            .text("c", "x").primary().icon("id").text("d", "x").style("danger")
+            .style(undefined);
+        assertEquals(JSON.parse(JSON.stringify(keyboard.inline_keyboard)), [
+            [
+                { text: "a", callback_data: "x", style: "danger" },
+                { text: "b", callback_data: "x", style: "success" },
+            ],
+            [
+                {
+                    text: "c",
+                    callback_data: "x",
+                    style: "primary",
+                    icon_custom_emoji_id: "id",
+                },
+                { text: "d", callback_data: "x" },
+            ],
+        ]);
+    });
+
+    it("cannot style missing buttons", () => {
+        assertThrows(() => new InlineKeyboard().danger(), Error, "button");
+        assertThrows(
+            () => new InlineKeyboard().text("a", "x").row().icon("id"),
+            Error,
+            "button",
+        );
+        assertThrows(() => new InlineKeyboard([]).primary(), Error, "button");
+    });
+
+    it("accepts objects as button texts", () => {
+        const text = {
+            text: "a",
+            style: "danger",
+            icon_custom_emoji_id: "id",
+        } as const;
+        const keyboard = new InlineKeyboard().url(text, "url").text(
+            text,
+            "data",
+        )
+            .webApp(text, "url").login(text, "url").disabled(text)
+            .switchInline(text, "q").switchInlineCurrent(text, "q")
+            .switchInlineChosen(text, { query: "q" }).copyText(text, "copy")
+            .game(text).pay(text);
+        assertEquals(keyboard.inline_keyboard, [[
+            { ...text, url: "url" },
+            { ...text, callback_data: "data" },
+            { ...text, web_app: { url: "url" } },
+            { ...text, login_url: { url: "url" } },
+            { ...text, disabled: {} },
+            { ...text, switch_inline_query: "q" },
+            { ...text, switch_inline_query_current_chat: "q" },
+            { ...text, switch_inline_query_chosen_chat: { query: "q" } },
+            { ...text, copy_text: { text: "copy" } },
+            { ...text, callback_game: {} },
+            { ...text, pay: true },
+        ]]);
     });
 });

@@ -65,6 +65,18 @@ export class EntityString {
             { type: "phone_number", offset: 0, length: text.length },
         );
     }
+    bankCardNumber(text: string | EntityString): this {
+        return this.append(
+            text,
+            { type: "bank_card_number", offset: 0, length: text.length },
+        );
+    }
+    tonAddress(text: string | EntityString): this {
+        return this.append(
+            text,
+            { type: "ton_address", offset: 0, length: text.length },
+        );
+    }
     bold(text: string | EntityString): this {
         return this.append(
             text,

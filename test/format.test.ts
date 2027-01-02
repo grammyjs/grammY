@@ -95,6 +95,22 @@ describe("EntityString", () => {
         });
     });
 
+    it("should append a bank card number", () => {
+        const text = new EntityString().bankCardNumber("4111 1111 1111 1111");
+        assertEquals(text.build(), {
+            text: "4111 1111 1111 1111",
+            entities: [{ type: "bank_card_number", offset: 0, length: 19 }],
+        });
+    });
+
+    it("should append a TON address", () => {
+        const text = new EntityString().tonAddress("UQabc");
+        assertEquals(text.build(), {
+            text: "UQabc",
+            entities: [{ type: "ton_address", offset: 0, length: 5 }],
+        });
+    });
+
     it("should append bold text", () => {
         const text = new EntityString().bold("bold");
         assertEquals(text.build(), {

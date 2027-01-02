@@ -4,12 +4,18 @@ import type {
     KeyboardButton,
     KeyboardButtonPollType,
     KeyboardButtonRequestChat,
+    KeyboardButtonRequestManagedBot,
     KeyboardButtonRequestUsers,
     LoginUrl,
     SwitchInlineQueryChosenChat,
     WebAppInfo,
 } from "../types.ts";
 
+/**
+ * The text of a button, or an object that contains the text along with a style
+ * and the identifier of a custom emoji icon.
+ */
+export type ButtonText = string | KeyboardButton.WithText;
 export type KeyboardButtonSource = string | KeyboardButton;
 export type KeyboardSource = KeyboardButtonSource[][] | Keyboard;
 /**
@@ -78,6 +84,11 @@ export class Keyboard {
     public input_field_placeholder?: string;
 
     /**
+     * Shows the reply interface to the user, as if they had manually selected
+     * the message and tapped 'Reply'.
+     */
+    public force_reply?: boolean;
+    /**
      * Initialize a new `Keyboard` with an optional two-dimensional array of
      * `KeyboardButton` objects. This is the nested array that holds the custom
      * keyboard. It will be extended every time you call one of the provided
@@ -115,19 +126,19 @@ export class Keyboard {
      * Adds a new text button. This button will simply send the given text as a
      * text message back to your bot if a user clicks on it.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    text(text: string): this {
+    text(text: ButtonText): this {
         return this.add(Keyboard.text(text));
     }
     /**
      * Creates a new text button. This button will simply send the given text as
      * a text message back to your bot if a user clicks on it.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    static text(text: string): KeyboardButton.WithText {
-        return { text };
+    static text(text: ButtonText): KeyboardButton.WithText {
+        return { ...toButton(text) };
     }
     /**
      * Adds a new request users button. When the user presses the button, a list
@@ -135,12 +146,12 @@ export class Keyboard {
      * send their identifiers to the bot in a “users_shared” service message.
      * Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param requestId A signed 32-bit identifier of the request
      * @param options Options object for further requirements
      */
     requestUsers(
-        text: string,
+        text: ButtonText,
         requestId: number,
         options: Omit<KeyboardButtonRequestUsers, "request_id"> = {},
     ): this {
@@ -152,16 +163,19 @@ export class Keyboard {
      * will send their identifiers to the bot in a “users_shared” service
      * message. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param requestId A signed 32-bit identifier of the request
      * @param options Options object for further requirements
      */
     static requestUsers(
-        text: string,
+        text: ButtonText,
         requestId: number,
         options: Omit<KeyboardButtonRequestUsers, "request_id"> = {},
     ): KeyboardButton.WithRequestUsers {
-        return { text, request_users: { request_id: requestId, ...options } };
+        return {
+            ...toButton(text),
+            request_users: { request_id: requestId, ...options },
+        };
     }
     /**
      * Adds a new request chat button. When the user presses the button, a list
@@ -169,12 +183,12 @@ export class Keyboard {
      * identifier to the bot in a “chat_shared” service message. Available in
      * private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param requestId A signed 32-bit identifier of the request
      * @param options Options object for further requirements
      */
     requestChat(
-        text: string,
+        text: ButtonText,
         requestId: number,
         options: Omit<KeyboardButtonRequestChat, "request_id"> = {
             chat_is_channel: false,
@@ -188,26 +202,74 @@ export class Keyboard {
      * identifier to the bot in a “chat_shared” service message. Available in
      * private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param requestId A signed 32-bit identifier of the request
      * @param options Options object for further requirements
      */
     static requestChat(
-        text: string,
+        text: ButtonText,
         requestId: number,
         options: Omit<KeyboardButtonRequestChat, "request_id"> = {
             chat_is_channel: false,
         },
     ): KeyboardButton.WithRequestChat {
-        return { text, request_chat: { request_id: requestId, ...options } };
+        return {
+            ...toButton(text),
+            request_chat: { request_id: requestId, ...options },
+        };
+    }
+    /**
+     * Adds a new request managed bot button. When the user presses the button,
+     * they will be asked to create a bot that is managed by your bot. Its
+     * identifier will be sent to your bot in a “managed_bot_created” service
+     * message. Available in private chats only.
+     *
+     * Requires that management of other bots is enabled for your bot, either in
+     * the \@BotFather Mini App or via `can_manage_bots` in
+     * {@link Api.setMySettings | api.setMySettings}.
+     *
+     * @param text The text to display, or an object that also contains the style and icon of the button
+     * @param requestId A signed 32-bit identifier of the request
+     * @param options Options object for a suggested name and username
+     */
+    requestManagedBot(
+        text: ButtonText,
+        requestId: number,
+        options: Omit<KeyboardButtonRequestManagedBot, "request_id"> = {},
+    ): this {
+        return this.add(Keyboard.requestManagedBot(text, requestId, options));
+    }
+    /**
+     * Creates a new request managed bot button. When the user presses the button,
+     * they will be asked to create a bot that is managed by your bot. Its
+     * identifier will be sent to your bot in a “managed_bot_created” service
+     * message. Available in private chats only.
+     *
+     * Requires that management of other bots is enabled for your bot, either in
+     * the \@BotFather Mini App or via `can_manage_bots` in
+     * {@link Api.setMySettings | api.setMySettings}.
+     *
+     * @param text The text to display, or an object that also contains the style and icon of the button
+     * @param requestId A signed 32-bit identifier of the request
+     * @param options Options object for a suggested name and username
+     */
+    static requestManagedBot(
+        text: ButtonText,
+        requestId: number,
+        options: Omit<KeyboardButtonRequestManagedBot, "request_id"> = {},
+    ): KeyboardButton.WithRequestManagedBot {
+        return {
+            ...toButton(text),
+            request_managed_bot: { request_id: requestId, ...options },
+        };
     }
     /**
      * Adds a new contact request button. The user's phone number will be sent
      * as a contact when the button is pressed. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    requestContact(text: string): this {
+    requestContact(text: ButtonText): this {
         return this.add(Keyboard.requestContact(text));
     }
     /**
@@ -215,39 +277,41 @@ export class Keyboard {
      * sent as a contact when the button is pressed. Available in private chats
      * only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    static requestContact(text: string): KeyboardButton.WithRequestContact {
-        return { text, request_contact: true };
+    static requestContact(text: ButtonText): KeyboardButton.WithRequestContact {
+        return { ...toButton(text), request_contact: true };
     }
     /**
      * Adds a new location request button. The user's current location will be
      * sent when the button is pressed. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    requestLocation(text: string): this {
+    requestLocation(text: ButtonText): this {
         return this.add(Keyboard.requestLocation(text));
     }
     /**
      * Creates a new location request button. The user's current location will
      * be sent when the button is pressed. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    static requestLocation(text: string): KeyboardButton.WithRequestLocation {
-        return { text, request_location: true };
+    static requestLocation(
+        text: ButtonText,
+    ): KeyboardButton.WithRequestLocation {
+        return { ...toButton(text), request_location: true };
     }
     /**
      * Adds a new poll request button. The user will be asked to create a poll
      * and send it to the bot when the button is pressed. Available in private
      * chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param type The type of permitted polls to create, omit if the user may
      * send a poll of any type
      */
-    requestPoll(text: string, type?: KeyboardButtonPollType["type"]): this {
+    requestPoll(text: ButtonText, type?: KeyboardButtonPollType["type"]): this {
         return this.add(Keyboard.requestPoll(text, type));
     }
     /**
@@ -255,25 +319,25 @@ export class Keyboard {
      * poll and send it to the bot when the button is pressed. Available in
      * private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param type The type of permitted polls to create, omit if the user may
      * send a poll of any type
      */
     static requestPoll(
-        text: string,
+        text: ButtonText,
         type?: KeyboardButtonPollType["type"],
     ): KeyboardButton.WithRequestPoll {
-        return { text, request_poll: { type } };
+        return { ...toButton(text), request_poll: { type } };
     }
     /**
      * Adds a new web app button. The Web App that will be launched when the
      * user presses the button. The Web App will be able to send a
      * “web_app_data” service message. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url An HTTPS URL of a Web App to be opened with additional data
      */
-    webApp(text: string, url: string): this {
+    webApp(text: ButtonText, url: string): this {
         return this.add(Keyboard.webApp(text, url));
     }
     /**
@@ -281,11 +345,61 @@ export class Keyboard {
      * user presses the button. The Web App will be able to send a
      * “web_app_data” service message. Available in private chats only.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url An HTTPS URL of a Web App to be opened with additional data
      */
-    static webApp(text: string, url: string): KeyboardButton.WithWebApp {
-        return { text, web_app: { url } };
+    static webApp(text: ButtonText, url: string): KeyboardButton.WithWebApp {
+        return { ...toButton(text), web_app: { url } };
+    }
+    /**
+     * Sets the style of the last added button of the keyboard.
+     *
+     * ```ts
+     * const keyboard = new Keyboard()
+     *   .text("Yes").style("primary")
+     * ```
+     *
+     * @param style The style of the button, or `undefined` to use the default
+     */
+    style(style: KeyboardButton.WithText["style"]): this {
+        updateLast(this.keyboard, "style", { style });
+        return this;
+    }
+    /**
+     * Makes the last added button of the keyboard red. Alias for
+     * `.style("danger")`.
+     */
+    danger(): this {
+        return this.style("danger");
+    }
+    /**
+     * Makes the last added button of the keyboard green. Alias for
+     * `.style("success")`.
+     */
+    success(): this {
+        return this.style("success");
+    }
+    /**
+     * Makes the last added button of the keyboard blue. Alias for
+     * `.style("primary")`.
+     */
+    primary(): this {
+        return this.style("primary");
+    }
+    /**
+     * Shows a custom emoji before the text of the last added button of the
+     * keyboard.
+     *
+     * ```ts
+     * const keyboard = new Keyboard()
+     *   .text("Yes").icon(customEmojiId)
+     * ```
+     *
+     * @param icon The identifier of the custom emoji, or `undefined` to remove it
+     */
+    icon(icon: string | undefined): this {
+        updateLast(this.keyboard, "icon", { icon_custom_emoji_id: icon });
+        return this;
     }
     /**
      * Make the current keyboard persistent. See
@@ -356,6 +470,17 @@ export class Keyboard {
      */
     placeholder(value: string): this {
         this.input_field_placeholder = value;
+        return this;
+    }
+    /**
+     * Shows the reply interface to the user when this keyboard is sent, as if
+     * they had selected the message and tapped 'Reply'. See
+     * https://grammy.dev/guide/basics#force-reply for more details.
+     *
+     * @param isEnabled `true` if the reply interface should be shown, and `false` otherwise
+     */
+    forceReply(isEnabled = true): this {
+        this.force_reply = isEnabled;
         return this;
     }
     /**
@@ -446,6 +571,7 @@ export class Keyboard {
         clone.one_time_keyboard = this.one_time_keyboard;
         clone.resize_keyboard = this.resize_keyboard;
         clone.input_field_placeholder = this.input_field_placeholder;
+        clone.force_reply = this.force_reply;
         return clone;
     }
     /**
@@ -470,9 +596,6 @@ export class Keyboard {
      */
     static from(source: KeyboardSource): Keyboard {
         if (source instanceof Keyboard) return source.clone();
-        function toButton(btn: KeyboardButtonSource) {
-            return typeof btn === "string" ? Keyboard.text(btn) : btn;
-        }
         return new Keyboard(source.map((row) => row.map(toButton)));
     }
 }
@@ -511,6 +634,11 @@ export type InlineKeyboardSource = InlineKeyboardButton[][] | InlineKeyboard;
  * inline keyboards in grammY.
  */
 export class InlineKeyboard {
+    /**
+     * Shows the reply interface to the user, as if they had manually selected
+     * the message and tapped 'Reply'.
+     */
+    public force_reply?: boolean;
     /**
      * Initialize a new `InlineKeyboard` with an optional two-dimensional array
      * of `InlineKeyboardButton` objects. This is the nested array that holds
@@ -551,21 +679,21 @@ export class InlineKeyboard {
      * Adds a new URL button. Telegram clients will open the provided URL when
      * the button is pressed.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url HTTP or tg:// url to be opened when the button is pressed. Links tg://user?id=<user_id> can be used to mention a user by their ID without using a username, if this is allowed by their privacy settings.
      */
-    url(text: string, url: string): this {
+    url(text: ButtonText, url: string): this {
         return this.add(InlineKeyboard.url(text, url));
     }
     /**
      * Creates a new URL button. Telegram clients will open the provided URL
      * when the button is pressed.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url HTTP or tg:// url to be opened when the button is pressed. Links tg://user?id=<user_id> can be used to mention a user by their ID without using a username, if this is allowed by their privacy settings.
      */
-    static url(text: string, url: string): InlineKeyboardButton.WithUrl {
-        return { text, url };
+    static url(text: ButtonText, url: string): InlineKeyboardButton.WithUrl {
+        return { ...toButton(text), url };
     }
     /**
      * Adds a new callback query button. The button contains a text and a custom
@@ -581,10 +709,10 @@ export class InlineKeyboard {
      * bot.on('callback_query:data',    ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param data The callback data to send back to your bot
      */
-    text(text: string, data: string): this {
+    text(text: ButtonText, data: string): this {
         return this.add(InlineKeyboard.text(text, data));
     }
     /**
@@ -601,45 +729,48 @@ export class InlineKeyboard {
      * bot.on('callback_query:data',    ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param data The callback data to send back to your bot
      */
     static text(
-        text: string,
+        text: ButtonText,
         data: string,
     ): InlineKeyboardButton.WithCallbackData {
-        return { text, callback_data: data };
+        return { ...toButton(text), callback_data: data };
     }
     /**
      * Adds a new web app button, confer https://core.telegram.org/bots/webapps
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url An HTTPS URL of a Web App to be opened with additional data
      */
-    webApp(text: string, url: string | WebAppInfo): this {
+    webApp(text: ButtonText, url: string | WebAppInfo): this {
         return this.add(InlineKeyboard.webApp(text, url));
     }
     /**
      * Creates a new web app button, confer https://core.telegram.org/bots/webapps
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param url An HTTPS URL of a Web App to be opened with additional data
      */
     static webApp(
-        text: string,
+        text: ButtonText,
         url: string | WebAppInfo,
     ): InlineKeyboardButton.WithWebApp {
-        return { text, web_app: typeof url === "string" ? { url } : url };
+        return {
+            ...toButton(text),
+            web_app: typeof url === "string" ? { url } : url,
+        };
     }
     /**
      * Adds a new login button. This can be used as a replacement for the
      * Telegram Login Widget. You must specify an HTTPS URL used to
      * automatically authorize the user.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param loginUrl The login URL as string or `LoginUrl` object
      */
-    login(text: string, loginUrl: string | LoginUrl): this {
+    login(text: ButtonText, loginUrl: string | LoginUrl): this {
         return this.add(InlineKeyboard.login(text, loginUrl));
     }
     /**
@@ -647,19 +778,35 @@ export class InlineKeyboard {
      * Telegram Login Widget. You must specify an HTTPS URL used to
      * automatically authorize the user.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param loginUrl The login URL as string or `LoginUrl` object
      */
     static login(
-        text: string,
+        text: ButtonText,
         loginUrl: string | LoginUrl,
     ): InlineKeyboardButton.WithLoginUrl {
         return {
-            text,
+            ...toButton(text),
             login_url: typeof loginUrl === "string"
                 ? { url: loginUrl }
                 : loginUrl,
         };
+    }
+    /**
+     * Adds a new disabled button. Nothing happens when it is pressed.
+     *
+     * @param text The text to display, or an object that also contains the style and icon of the button
+     */
+    disabled(text: ButtonText): this {
+        return this.add(InlineKeyboard.disabled(text));
+    }
+    /**
+     * Creates a new disabled button. Nothing happens when it is pressed.
+     *
+     * @param text The text to display, or an object that also contains the style and icon of the button
+     */
+    static disabled(text: ButtonText): InlineKeyboardButton.WithDisabled {
+        return { ...toButton(text), disabled: {} };
     }
     /**
      * Adds a new inline query button. Telegram clients will let the user pick a
@@ -673,10 +820,10 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The (optional) inline query string to prefill
      */
-    switchInline(text: string, query = ""): this {
+    switchInline(text: ButtonText, query = ""): this {
         return this.add(InlineKeyboard.switchInline(text, query));
     }
     /**
@@ -691,14 +838,14 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The (optional) inline query string to prefill
      */
     static switchInline(
-        text: string,
+        text: ButtonText,
         query = "",
     ): InlineKeyboardButton.WithSwitchInlineQuery {
-        return { text, switch_inline_query: query };
+        return { ...toButton(text), switch_inline_query: query };
     }
     /**
      * Adds a new inline query button that acts on the current chat. The
@@ -712,10 +859,10 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The (optional) inline query string to prefill
      */
-    switchInlineCurrent(text: string, query = ""): this {
+    switchInlineCurrent(text: ButtonText, query = ""): this {
         return this.add(InlineKeyboard.switchInlineCurrent(text, query));
     }
     /**
@@ -730,14 +877,14 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The (optional) inline query string to prefill
      */
     static switchInlineCurrent(
-        text: string,
+        text: ButtonText,
         query = "",
     ): InlineKeyboardButton.WithSwitchInlineQueryCurrentChat {
-        return { text, switch_inline_query_current_chat: query };
+        return { ...toButton(text), switch_inline_query_current_chat: query };
     }
     /**
      * Adds a new inline query button. Telegram clients will let the user pick a
@@ -751,11 +898,11 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The query object describing which chats can be picked
      */
     switchInlineChosen(
-        text: string,
+        text: ButtonText,
         query: SwitchInlineQueryChosenChat = {},
     ): this {
         return this.add(InlineKeyboard.switchInlineChosen(text, query));
@@ -772,38 +919,38 @@ export class InlineKeyboard {
      * bot.on('inline_query', ctx => { ... })
      * ```
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param query The query object describing which chats can be picked
      */
     static switchInlineChosen(
-        text: string,
+        text: ButtonText,
         query: SwitchInlineQueryChosenChat = {},
     ): InlineKeyboardButton.WithSwitchInlineQueryChosenChat {
-        return { text, switch_inline_query_chosen_chat: query };
+        return { ...toButton(text), switch_inline_query_chosen_chat: query };
     }
     /**
      * Adds a new copy text button. When clicked, the specified text will be
      * copied to the clipboard.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param copyText The text to be copied to the clipboard
      */
-    copyText(text: string, copyText: string | CopyTextButton): this {
+    copyText(text: ButtonText, copyText: string | CopyTextButton): this {
         return this.add(InlineKeyboard.copyText(text, copyText));
     }
     /**
      * Creates a new copy text button. When clicked, the specified text will be
      * copied to the clipboard.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      * @param copyText The text to be copied to the clipboard
      */
     static copyText(
-        text: string,
+        text: ButtonText,
         copyText: string | CopyTextButton,
     ): InlineKeyboardButton.WithCopyText {
         return {
-            text,
+            ...toButton(text),
             copy_text: typeof copyText === "string"
                 ? { text: copyText }
                 : copyText,
@@ -815,9 +962,9 @@ export class InlineKeyboard {
      *
      * This type of button must always be the first button in the first row.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    game(text: string): this {
+    game(text: ButtonText): this {
         return this.add(InlineKeyboard.game(text));
     }
     /**
@@ -826,10 +973,10 @@ export class InlineKeyboard {
      *
      * This type of button must always be the first button in the first row.
      *
-     * @param text The text to display
+     * @param text The text to display, or an object that also contains the style and icon of the button
      */
-    static game(text: string): InlineKeyboardButton.WithCallbackGame {
-        return { text, callback_game: {} };
+    static game(text: ButtonText): InlineKeyboardButton.WithCallbackGame {
+        return { ...toButton(text), callback_game: {} };
     }
     /**
      * Adds a new payment button, confer
@@ -838,9 +985,9 @@ export class InlineKeyboard {
      * This type of button must always be the first button in the first row and
      * can only be used in invoice messages.
      *
-     * @param text The text to display. Substrings “⭐” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.
+     * @param text The text to display, or an object that also contains the style and icon of the button. Substrings “⭐” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.
      */
-    pay(text: string): this {
+    pay(text: ButtonText): this {
         return this.add(InlineKeyboard.pay(text));
     }
     /**
@@ -850,10 +997,73 @@ export class InlineKeyboard {
      * This type of button must always be the first button in the first row and
      * can only be used in invoice messages.
      *
-     * @param text The text to display. Substrings “⭐” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.
+     * @param text The text to display, or an object that also contains the style and icon of the button. Substrings “⭐” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.
      */
-    static pay(text: string): InlineKeyboardButton.WithPay {
-        return { text, pay: true };
+    static pay(text: ButtonText): InlineKeyboardButton.WithPay {
+        return { ...toButton(text), pay: true };
+    }
+    /**
+     * Sets the style of the last added button of the inline keyboard.
+     *
+     * ```ts
+     * const keyboard = new InlineKeyboard()
+     *   .text("Yes", "yes").style("primary")
+     * ```
+     *
+     * @param style The style of the button, or `undefined` to use the default
+     */
+    style(style: KeyboardButton.WithText["style"]): this {
+        updateLast(this.inline_keyboard, "style", { style });
+        return this;
+    }
+    /**
+     * Makes the last added button of the inline keyboard red. Alias for
+     * `.style("danger")`.
+     */
+    danger(): this {
+        return this.style("danger");
+    }
+    /**
+     * Makes the last added button of the inline keyboard green. Alias for
+     * `.style("success")`.
+     */
+    success(): this {
+        return this.style("success");
+    }
+    /**
+     * Makes the last added button of the inline keyboard blue. Alias for
+     * `.style("primary")`.
+     */
+    primary(): this {
+        return this.style("primary");
+    }
+    /**
+     * Shows a custom emoji before the text of the last added button of the
+     * inline keyboard.
+     *
+     * ```ts
+     * const keyboard = new InlineKeyboard()
+     *   .text("Yes", "yes").icon(customEmojiId)
+     * ```
+     *
+     * @param icon The identifier of the custom emoji, or `undefined` to remove it
+     */
+    icon(icon: string | undefined): this {
+        updateLast(this.inline_keyboard, "icon", {
+            icon_custom_emoji_id: icon,
+        });
+        return this;
+    }
+    /**
+     * Shows the reply interface to the user when this inline keyboard is sent, as if
+     * they had selected the message and tapped 'Reply'. See
+     * https://grammy.dev/guide/basics#force-reply for more details.
+     *
+     * @param isEnabled `true` if the reply interface should be shown, and `false` otherwise
+     */
+    forceReply(isEnabled = true): this {
+        this.force_reply = isEnabled;
+        return this;
     }
     /**
      * Creates a new inline keyboard that contains the transposed grid of
@@ -888,7 +1098,7 @@ export class InlineKeyboard {
     toTransposed(): InlineKeyboard {
         const original = this.inline_keyboard;
         const transposed = transpose(original);
-        return new InlineKeyboard(transposed);
+        return this.clone(transposed);
     }
     /**
      * Creates a new inline keyboard with the same buttons but reflowed into a
@@ -928,15 +1138,23 @@ export class InlineKeyboard {
     toFlowed(columns: number, options: FlowOptions = {}): InlineKeyboard {
         const original = this.inline_keyboard;
         const flowed = reflow(original, columns, options);
-        return new InlineKeyboard(flowed);
+        return this.clone(flowed);
     }
     /**
      * Creates and returns a deep copy of this inline keyboard.
+     *
+     * Optionally takes a new grid of buttons to replace the current buttons. If
+     * specified, only the options will be cloned, and the given buttons will be
+     * used instead.
      */
-    clone(): InlineKeyboard {
-        return new InlineKeyboard(
-            this.inline_keyboard.map((row) => row.slice()),
+    clone(
+        inline_keyboard: InlineKeyboardButton[][] = this.inline_keyboard,
+    ): InlineKeyboard {
+        const clone = new InlineKeyboard(
+            inline_keyboard.map((row) => row.slice()),
         );
+        clone.force_reply = this.force_reply;
+        return clone;
     }
     /**
      * Appends the buttons of the given inline keyboards to this keyboard.
@@ -965,6 +1183,24 @@ export class InlineKeyboard {
     }
 }
 
+function toButton<B extends object>(button: string | B) {
+    return typeof button === "string" ? { text: button } : button;
+}
+/** Assigns additional properties to the last button of the grid */
+function updateLast<B extends object>(
+    grid: (string | B)[][],
+    method: string,
+    properties: Partial<KeyboardButton.WithText>,
+) {
+    const row = grid[grid.length - 1];
+    if (row === undefined || row.length === 0) {
+        throw new Error(
+            `Cannot call '${method}' because the last row of the keyboard does not contain a button yet`,
+        );
+    }
+    const button = toButton(row[row.length - 1]);
+    row[row.length - 1] = Object.assign(button, properties) as B;
+}
 function transpose<T>(grid: T[][]): T[][] {
     const transposed: T[][] = [];
     for (let i = 0; i < grid.length; i++) {

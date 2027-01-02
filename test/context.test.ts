@@ -1,13 +1,13 @@
 import { Context } from "../src/context.ts";
 import { Api } from "../src/mod.ts";
 import type {
+    BotFullInfo,
     BusinessConnection,
     BusinessMessagesDeleted,
     Chat,
     Message,
     Update,
     User,
-    UserFromGetMe,
 } from "../src/types.ts";
 import {
     assert,
@@ -84,7 +84,7 @@ describe("Context", () => {
         removed_chat_boost: { chat: c, boost_id: 3, source: { user: u } },
     } as unknown as Update;
     const api = new Api("dummy-token");
-    const me = { id: 42, username: "bot" } as UserFromGetMe;
+    const me = { id: 42, username: "bot" } as BotFullInfo;
 
     it("provide basic properties", () => {
         const ctx = new Context(update, api, me);
@@ -319,6 +319,80 @@ describe("Context", () => {
         assert(ctx.hasCallbackQuery(/^c./));
         assertFalse(Context.has.callbackQuery("bb")(ctx));
         assertFalse(ctx.hasCallbackQuery("bb"));
+    });
+
+    describe("widget queries", () => {
+        const widgetQuery = {
+            id: "w",
+            from: u,
+            chat: c,
+            message_id: 7,
+            inline_message_id: "z",
+            type: { type: "data" },
+            data: "wq",
+            widget_id: "shared",
+        };
+        const create = (up: unknown) => new Context(up as Update, api, me);
+
+        it("should aggregate properties of widget queries", () => {
+            const ctx = create({ widget_query: widgetQuery });
+            assertEquals<unknown>(ctx.widgetQuery, widgetQuery);
+            assertEquals(ctx.chat, c);
+            assertEquals(ctx.chatId, c.id);
+            assertEquals(ctx.from, u);
+            assertEquals(ctx.msgId, 7);
+            assertEquals(ctx.inlineMessageId, "z");
+        });
+        it("should aggregate properties of shared widget queries", () => {
+            const ctx = create({ shared_widget_query: widgetQuery });
+            assertEquals<unknown>(ctx.sharedWidgetQuery, widgetQuery);
+            assertEquals(ctx.from, u);
+            assertEquals(ctx.chat, undefined);
+        });
+        it("should be able to check for widget queries", () => {
+            const ctx = create({ widget_query: widgetQuery });
+            assert(Context.has.widgetQuery("wq")(ctx));
+            assert(ctx.hasWidgetQuery(/^w(.)$/));
+            assertEquals(ctx.match?.[1], "q");
+            assertFalse(ctx.hasWidgetQuery("other"));
+            assertFalse(ctx.hasSharedWidgetQuery("wq"));
+            assertEquals(ctx.matchWidgetQuery("wq").match, "wq");
+        });
+        it("should be able to check for shared widget queries", () => {
+            const ctx = create({ shared_widget_query: widgetQuery });
+            assert(Context.has.sharedWidgetQuery("wq")(ctx));
+            assert(ctx.hasSharedWidgetQuery(/^w(.)$/));
+            assertFalse(ctx.hasWidgetQuery("wq"));
+            assertEquals(ctx.matchSharedWidgetQuery("wq").match, "wq");
+        });
+        it("should be able to filter by query type", () => {
+            const ctx = create({ widget_query: widgetQuery });
+            assert(ctx.has("widget_query:type:data"));
+            assert(ctx.has("widget_query:widget_id"));
+            assertFalse(ctx.has("widget_query:type:sign_data"));
+        });
+    });
+
+    it("should aggregate properties of stopped message generations", () => {
+        const stopped_message_generation = { chat: c, draft_id: 1 };
+        const ctx = new Context(
+            { stopped_message_generation } as Update,
+            api,
+            me,
+        );
+        assertEquals<unknown>(
+            ctx.stoppedMessageGeneration,
+            stopped_message_generation,
+        );
+        assertEquals(ctx.chat, c);
+        assertEquals(ctx.chatId, c.id);
+    });
+
+    it("should be able to filter by kind of write access", () => {
+        const message = { ...m, write_access_allowed: { inviter: u } };
+        const ctx = new Context({ message } as unknown as Update, api, me);
+        assert(ctx.has("message:write_access_allowed:inviter"));
+        assertFalse(ctx.has("message:write_access_allowed:web_app_name"));
     });
 
     it("should be able to check for new reactions", () => {

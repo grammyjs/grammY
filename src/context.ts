@@ -14,6 +14,7 @@ import type {
     // deno-lint-ignore no-unused-vars
     Audio,
     BotAccessSettings,
+    BotFullInfo,
     // deno-lint-ignore no-unused-vars
     BotSubscriptionUpdated,
     BusinessConnection,
@@ -46,6 +47,7 @@ import type {
     DirectMessagesTopic,
     // deno-lint-ignore no-unused-vars
     Document,
+    EphemeralMessageParameters,
     File,
     ForumTopic,
     GameHighScore,
@@ -77,6 +79,8 @@ import type {
     MaybeArray,
     Message,
     MessageEntity,
+    // deno-lint-ignore no-unused-vars
+    MessageGenerationStopped,
     MessageId,
     // deno-lint-ignore no-unused-vars
     MessageReactionCountUpdated,
@@ -95,6 +99,8 @@ import type {
     ReactionType,
     ReactionTypeEmoji,
     SentGuestMessage,
+    // deno-lint-ignore no-unused-vars
+    SharedWidgetQuery,
     ShippingOption,
     // deno-lint-ignore no-unused-vars
     ShippingQuery,
@@ -106,9 +112,12 @@ import type {
     Update,
     User,
     UserChatBoosts,
-    UserFromGetMe,
     UserProfileAudios,
     UserProfilePhotos,
+    // deno-lint-ignore no-unused-vars
+    Widget,
+    // deno-lint-ignore no-unused-vars
+    WidgetQuery,
 } from "./types.ts";
 export type { EditData, SendData };
 
@@ -224,6 +233,10 @@ export interface StaticMatch {
         reaction?: MaybeArray<ReactionTrigger>,
     ): ReactionMatchExtractor<ReactionTrigger>;
     callbackQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    widgetQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
+    sharedWidgetQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchExtractor<T>;
     gameQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
     inlineQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchExtractor<T>;
     chosenInlineResult<T extends Trigger>(
@@ -272,6 +285,22 @@ const matcher: StaticMatch = {
         return (ctx) => {
             if (!has(ctx)) return noMatch();
             return matchTriggers(ctx.callbackQuery.data, triggers);
+        };
+    },
+    widgetQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("widget_query");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.widgetQuery.data, triggers);
+        };
+    },
+    sharedWidgetQuery(trigger) {
+        const triggers = [...toArray(trigger)];
+        const has = matchFilter("shared_widget_query");
+        return (ctx) => {
+            if (!has(ctx)) return noMatch();
+            return matchTriggers(ctx.sharedWidgetQuery.data, triggers);
         };
     },
     gameQuery(trigger) {
@@ -400,6 +429,28 @@ export interface StaticHas {
     ): <C extends Context>(ctx: C) => ctx is CallbackQueryContext<C>;
     /**
      * Generates a predicate function that can test context objects for
+     * containing the given widget query, or for the widget query data to match
+     * the given regular expression. This uses the same logic as
+     * `bot.widgetQuery`.
+     *
+     * @param trigger The string or regex to match
+     */
+    widgetQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is WidgetQueryContext<C>;
+    /**
+     * Generates a predicate function that can test context objects for
+     * containing the given shared widget query, or for the shared widget query
+     * data to match the given regular expression. This uses the same logic as
+     * `bot.sharedWidgetQuery`.
+     *
+     * @param trigger The string or regex to match
+     */
+    sharedWidgetQuery(
+        trigger: MaybeArray<Trigger>,
+    ): <C extends Context>(ctx: C) => ctx is SharedWidgetQueryContext<C>;
+    /**
+     * Generates a predicate function that can test context objects for
      * containing the given game query, or for the game name to match the given
      * regular expression. This uses the same logic as `bot.gameQuery`.
      *
@@ -480,6 +531,18 @@ const checker: StaticHas = {
     callbackQuery(trigger: MaybeArray<Trigger>) {
         const check = Context.match.callbackQuery(trigger);
         return <C extends Context>(ctx: C): ctx is CallbackQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
+    },
+    widgetQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.widgetQuery(trigger);
+        return <C extends Context>(ctx: C): ctx is WidgetQueryContext<C> =>
+            assignMatchResult(ctx, check(ctx));
+    },
+    sharedWidgetQuery(trigger: MaybeArray<Trigger>) {
+        const check = Context.match.sharedWidgetQuery(trigger);
+        return <C extends Context>(
+            ctx: C,
+        ): ctx is SharedWidgetQueryContext<C> =>
             assignMatchResult(ctx, check(ctx));
     },
     gameQuery(trigger: MaybeArray<Trigger>) {
@@ -589,7 +652,7 @@ export class Context implements CamelCaseUpdate {
         /**
          * Information about the bot itself.
          */
-        public readonly me: UserFromGetMe,
+        public readonly me: BotFullInfo,
     ) {}
 
     // UPDATE SHORTCUTS
@@ -650,6 +713,12 @@ export class Context implements CamelCaseUpdate {
         return this.update.guest_message;
     }
     /**
+     * Alias for {@link update | ctx.update}{@link Update.stopped_message_generation | .stopped_message_generation}. A user asked the bot to stop the generation of a message
+     */
+    get stoppedMessageGeneration(): Update["stopped_message_generation"] {
+        return this.update.stopped_message_generation;
+    }
+    /**
      * Alias for {@link update | ctx.update}{@link Update.message_reaction | .message_reaction}. A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify `"message_reaction"` in the list of _allowed_updates_ to receive these updates. The update isn't received for reactions set by bots.
      */
     get messageReaction(): Update["message_reaction"] {
@@ -678,6 +747,18 @@ export class Context implements CamelCaseUpdate {
      */
     get callbackQuery(): Update["callback_query"] {
         return this.update.callback_query;
+    }
+    /**
+     * Alias for {@link update | ctx.update}{@link Update.widget_query | .widget_query}. New incoming query from a widget in a message sent by the bot or via the bot
+     */
+    get widgetQuery(): Update["widget_query"] {
+        return this.update.widget_query;
+    }
+    /**
+     * Alias for {@link update | ctx.update}{@link Update.shared_widget_query | .shared_widget_query}. New incoming query from a forwarded message with a shared widget
+     */
+    get sharedWidgetQuery(): Update["shared_widget_query"] {
+        return this.update.shared_widget_query;
     }
     /**
      * Alias for {@link update | ctx.update}{@link Update.shipping_query | .shipping_query}. New incoming shipping query. Only for invoices with flexible price.
@@ -794,31 +875,40 @@ export class Context implements CamelCaseUpdate {
      * Get the message identifier from wherever possible. Sources are:
      *
      * - {@link msg | ctx.msg}{@link Message.message_id | ?.message_id}
+     * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.message_id | ?.message_id}
      * - {@link messageReaction | ctx.messageReaction}{@link MessageReactionUpdated.message_id | ?.message_id}
      * - {@link messageReactionCount | ctx.messageReactionCount}{@link MessageReactionCountUpdated.message_id | ?.message_id}
      */
     get msgId(): number | undefined {
         // Keep in sync with types in `filter.ts`.
-        return this.msg?.message_id ?? this.messageReaction?.message_id ??
-            this.messageReactionCount?.message_id;
+        return (
+            this.msg ??
+                this.widgetQuery ??
+                this.messageReaction ??
+                this.messageReactionCount
+        )?.message_id;
     }
     /**
      * Get the inline message identifier from wherever possible. Sources are:
      *
      * - {@link callbackQuery | ctx.callbackQuery}{@link CallbackQuery.inline_message_id | ?.inline_message_id}
+     * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.inline_message_id | ?.inline_message_id}
      * - {@link chosenInlineResult | ctx.chosenInlineResult}{@link ChosenInlineResult.inline_message_id | ?.inline_message_id}
      */
     get inlineMessageId(): string | undefined {
         return (
-            this.callbackQuery?.inline_message_id ??
-                this.chosenInlineResult?.inline_message_id
-        );
+            this.callbackQuery ??
+                this.widgetQuery ??
+                this.chosenInlineResult
+        )?.inline_message_id;
     }
     /**
      * Get the chat object from wherever possible. Sources are:
      *
      * - {@link msg | ctx.msg}{@link Message.chat | ?.chat}
+     * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.chat | ?.chat}
      * - {@link deletedBusinessMessages | ctx.deletedBusinessMessages}{@link BusinessMessagesDeleted.chat | ?.chat}
+     * - {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.chat | ?.chat}
      * - {@link messageReaction | ctx.messageReaction}{@link MessageReactionUpdated.chat | ?.chat}
      * - {@link messageReactionCount | ctx.messageReactionCount}{@link MessageReactionCountUpdated.chat | ?.chat}
      * - {@link myChatMember | ctx.myChatMember}{@link ChatMemberUpdated.chat | ?.chat}
@@ -831,7 +921,9 @@ export class Context implements CamelCaseUpdate {
         // Keep in sync with types in `filter.ts`.
         return (
             this.msg ??
+                this.widgetQuery ??
                 this.deletedBusinessMessages ??
+                this.stoppedMessageGeneration ??
                 this.messageReaction ??
                 this.messageReactionCount ??
                 this.myChatMember ??
@@ -863,6 +955,8 @@ export class Context implements CamelCaseUpdate {
      * - {@link removedChatBoost | ctx.removedChatBoost}{@link ChatBoostRemoved.source | ?.source}{@link ChatBoostSource.user | ?.user}
      * - {@link subscription | ctx.subscription}{@link BotSubscriptionUpdated.user | ?.user}
      * - {@link callbackQuery | ctx.callbackQuery}{@link CallbackQuery.from | ?.from}
+     * - {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.from | ?.from}
+     * - {@link sharedWidgetQuery | ctx.sharedWidgetQuery}{@link SharedWidgetQuery.from | ?.from}
      * - {@link msg | ctx.msg}{@link Message.from | ?.from}
      * - {@link inlineQuery | ctx.inlineQuery}{@link InlineQuery.from | ?.from}
      * - {@link chosenInlineResult | ctx.chosenInlineResult}{@link ChosenInlineResult.from | ?.from}
@@ -884,6 +978,8 @@ export class Context implements CamelCaseUpdate {
         )?.user ??
             (
                 this.callbackQuery ??
+                    this.widgetQuery ??
+                    this.sharedWidgetQuery ??
                     // TODO: expand nested shortcuts in docs
                     this.msg ??
                     this.inlineQuery ??
@@ -1152,6 +1248,16 @@ export class Context implements CamelCaseUpdate {
     ): MatchResult<T> {
         return Context.match.callbackQuery(trigger)(this);
     }
+    matchWidgetQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.widgetQuery(trigger)(this);
+    }
+    matchSharedWidgetQuery<T extends Trigger>(
+        trigger: MaybeArray<T>,
+    ): MatchResult<T> {
+        return Context.match.sharedWidgetQuery(trigger)(this);
+    }
     matchGameQuery<T extends Trigger>(
         trigger: MaybeArray<T>,
     ): MatchResult<T> {
@@ -1260,6 +1366,32 @@ export class Context implements CamelCaseUpdate {
         trigger: MaybeArray<Trigger>,
     ): this is CallbackQueryContextCore {
         return Context.has.callbackQuery(trigger)(this);
+    }
+    /**
+     * Returns `true` if this context object contains the given widget query, or
+     * if the contained widget query data matches the given regular expression.
+     * It returns `false` otherwise. This uses the same logic as
+     * `bot.widgetQuery`.
+     *
+     * @param trigger The string or regex to match
+     */
+    hasWidgetQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is WidgetQueryContextCore {
+        return Context.has.widgetQuery(trigger)(this);
+    }
+    /**
+     * Returns `true` if this context object contains the given shared widget
+     * query, or if the contained shared widget query data matches the given
+     * regular expression. It returns `false` otherwise. This uses the same
+     * logic as `bot.sharedWidgetQuery`.
+     *
+     * @param trigger The string or regex to match
+     */
+    hasSharedWidgetQuery(
+        trigger: MaybeArray<Trigger>,
+    ): this is SharedWidgetQueryContextCore {
+        return Context.has.sharedWidgetQuery(trigger)(this);
     }
     /**
      * Returns `true` if this context object contains the given game query, or
@@ -1372,7 +1504,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendmessage}
@@ -1385,12 +1517,22 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendMessage">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendMessage(
-            ensureChatId("sendMessage", this, other),
-            text,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendMessage(
+                ensureChatId("sendMessage", this, other),
+                text,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendMessageEphemeralForCallback(
+                cbQueryId,
+                text,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.forwardMessage | ctx.api.forwardMessage}.
@@ -1403,7 +1545,7 @@ export class Context implements CamelCaseUpdate {
      * - `message_id` from {@link msgId | ctx.msgId}
      *
      * @see {@link https://core.telegram.org/bots/api#forwardmessage}
-     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -1430,7 +1572,7 @@ export class Context implements CamelCaseUpdate {
      * - `from_chat_id` from {@link chatId | ctx.chatId}
      *
      * @see {@link https://core.telegram.org/bots/api#forwardmessages}
-     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
      * @param message_ids A list of 1-100 identifiers of messages in the chat _from_chat_id_ to forward. The identifiers must be specified in a strictly increasing order.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
@@ -1452,7 +1594,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.copyMessage | ctx.api.copyMessage}.
      *
-     * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessage}, but the copied message doesn't have a link to the original message. Returns the {@link MessageId} of the sent message on success.
+     * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessage}, but the copied message doesn't have a link to the original message. Returns the {@link MessageId} of the sent message on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1460,7 +1602,7 @@ export class Context implements CamelCaseUpdate {
      * - `message_id` from {@link msgId | ctx.msgId}
      *
      * @see {@link https://core.telegram.org/bots/api#copymessage}
-     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -1480,14 +1622,14 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.copyMessages | ctx.api.copyMessages}.
      *
-     * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessages}, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of {@link MessageId} of the sent messages is returned.
+     * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessages}, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of {@link MessageId} of the sent messages is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `from_chat_id` from {@link chatId | ctx.chatId}
      *
      * @see {@link https://core.telegram.org/bots/api#copymessages}
-     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+     * @param chat_id Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
      * @param message_ids A list of 1-100 identifiers of messages in the chat _from_chat_id_ to copy. The identifiers must be specified in a strictly increasing order.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
@@ -1518,7 +1660,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendphoto}
@@ -1531,12 +1673,22 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendPhoto">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendPhoto(
-            ensureChatId("sendPhoto", this, other),
-            photo,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendPhoto(
+                ensureChatId("sendPhoto", this, other),
+                photo,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendPhotoEphemeralForCallback(
+                cbQueryId,
+                photo,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendLivePhoto | ctx.api.sendLivePhoto}.
@@ -1550,12 +1702,12 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendlivephoto}
      * @param live_photo Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
-     * @param photo The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
+     * @param photo The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new photo using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -1565,18 +1717,29 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendLivePhoto">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendLivePhoto(
-            ensureChatId("sendLivePhoto", this, other),
-            live_photo,
-            photo,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendLivePhoto(
+                ensureChatId("sendLivePhoto", this, other),
+                live_photo,
+                photo,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendLivePhotoEphemeralForCallback(
+                cbQueryId,
+                live_photo,
+                photo,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendAudio | ctx.api.sendAudio}.
      *
-     * Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size; this limit may be changed in the future.
      *
      * For sending voice messages, use the {@link sendVoice} method instead.
      *
@@ -1587,7 +1750,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendaudio}
@@ -1600,17 +1763,27 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendAudio">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendAudio(
-            ensureChatId("sendAudio", this, other),
-            audio,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendAudio(
+                ensureChatId("sendAudio", this, other),
+                audio,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendAudioEphemeralForCallback(
+                cbQueryId,
+                audio,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendDocument | ctx.api.sendDocument}.
      *
-     * Use this method to send general files. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send general files. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size; this limit may be changed in the future.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1619,7 +1792,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#senddocument}
@@ -1632,17 +1805,27 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendDocument">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendDocument(
-            ensureChatId("sendDocument", this, other),
-            document,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendDocument(
+                ensureChatId("sendDocument", this, other),
+                document,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendDocumentEphemeralForCallback(
+                cbQueryId,
+                document,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendVideo | ctx.api.sendVideo}.
      *
-     * Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size; this limit may be changed in the future.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1651,7 +1834,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendvideo}
@@ -1664,17 +1847,27 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendVideo">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendVideo(
-            ensureChatId("sendVideo", this, other),
-            video,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendVideo(
+                ensureChatId("sendVideo", this, other),
+                video,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendVideoEphemeralForCallback(
+                cbQueryId,
+                video,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendAnimation | ctx.api.sendAnimation}.
      *
-     * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed in the future.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1683,7 +1876,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendanimation}
@@ -1696,17 +1889,27 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendAnimation">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendAnimation(
-            ensureChatId("sendAnimation", this, other),
-            animation,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendAnimation(
+                ensureChatId("sendAnimation", this, other),
+                animation,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendAnimationEphemeralForCallback(
+                cbQueryId,
+                animation,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendVoice | ctx.api.sendVoice}.
      *
-     * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size; this limit may be changed in the future.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1715,7 +1918,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendvoice}
@@ -1728,17 +1931,27 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendVoice">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendVoice(
-            ensureChatId("sendVoice", this, other),
-            voice,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendVoice(
+                ensureChatId("sendVoice", this, other),
+                voice,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendVoiceEphemeralForCallback(
+                cbQueryId,
+                voice,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendVideoNote | ctx.api.sendVideoNote}.
      *
-     * As of {@link https://telegram.org/blog/video-messages-and-telescope | v.4.0}, Telegram clients support rounded square MPEG4 videos of up to 1 minute long. Use this method to send video messages. On success, the sent {@link Message} is returned.
+     * Use this method to send a rounded square MPEG4 video up to 1 minute long. On success, the sent {@link Message} is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1747,7 +1960,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendvideonote}
@@ -1760,10 +1973,80 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendVideoNote">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendVideoNote(
-            ensureChatId("sendVideoNote", this, other),
-            video_note,
-            fillConnectionThreadTopic(this, other),
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendVideoNote(
+                ensureChatId("sendVideoNote", this, other),
+                video_note,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendVideoNoteEphemeralForCallback(
+                cbQueryId,
+                video_note,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
+    }
+    /**
+     * Context-aware alias for {@link Api.sendWidget | ctx.api.sendWidget}.
+     *
+     * Use this method to send a message with an {@link https://core.telegram.org/bots/widgets | HTML widget}. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `chat_id` from {@link chatId | ctx.chatId}
+     *
+     * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
+     *
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
+     *
+     * @see {@link https://core.telegram.org/bots/api#sendwidget}
+     * @param html HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+     * @param other Options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async sendWidget(
+        html: string,
+        other?: Partial<ApiParameters<"sendWidget">>,
+        signal?: AbortSignal,
+    ): Promise<Message> {
+        return await this.api.sendWidget(
+            ensureChatId("sendWidget", this, other),
+            html,
+            fillThread(this, other),
+            signal,
+        );
+    }
+    /**
+     * Context-aware alias for {@link Api.sendSharedWidget | ctx.api.sendSharedWidget}.
+     *
+     * Use this method to resend a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `chat_id` from {@link chatId | ctx.chatId}
+     *
+     * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
+     *
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
+     *
+     * @see {@link https://core.telegram.org/bots/api#sendsharedwidget}
+     * @param widget_id Unique identifier of the shared widget
+     * @param other Options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async sendSharedWidget(
+        widget_id: string,
+        other?: Partial<ApiParameters<"sendSharedWidget">>,
+        signal?: AbortSignal,
+    ): Promise<Message> {
+        return await this.api.sendSharedWidget(
+            ensureChatId("sendSharedWidget", this, other),
+            widget_id,
+            fillThread(this, other),
             signal,
         );
     }
@@ -1779,7 +2062,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendpaidmedia}
@@ -1805,7 +2088,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.sendMediaGroup | ctx.api.sendMediaGroup}.
      *
-     * Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an Array of {@link Message} objects that were sent is returned.
+     * Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can only be grouped in an album with messages of the same type. On success, an Array of {@link Message} objects that were sent is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1814,7 +2097,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendmediagroup}
@@ -1840,7 +2123,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.sendLocation | ctx.api.sendLocation}.
      *
-     * Use this method to send point on the map. On success, the sent {@link Message} is returned.
+     * Use this method to send a point on the map. On success, the sent {@link Message} is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -1849,7 +2132,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendlocation}
@@ -1864,13 +2147,24 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendLocation">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendLocation(
-            ensureChatId("sendLocation", this, other),
-            latitude,
-            longitude,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendLocation(
+                ensureChatId("sendLocation", this, other),
+                latitude,
+                longitude,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendLocationEphemeralForCallback(
+                cbQueryId,
+                latitude,
+                longitude,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendVenue | ctx.api.sendVenue}.
@@ -1884,7 +2178,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendvenue}
@@ -1903,15 +2197,28 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendVenue">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendVenue(
-            ensureChatId("sendVenue", this, other),
-            latitude,
-            longitude,
-            title,
-            address,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendVenue(
+                ensureChatId("sendVenue", this, other),
+                latitude,
+                longitude,
+                title,
+                address,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendVenueEphemeralForCallback(
+                cbQueryId,
+                latitude,
+                longitude,
+                title,
+                address,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendContact | ctx.api.sendContact}.
@@ -1925,7 +2232,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendcontact}
@@ -1940,13 +2247,24 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendContact">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendContact(
-            ensureChatId("sendContact", this, other),
-            phone_number,
-            first_name,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendContact(
+                ensureChatId("sendContact", this, other),
+                phone_number,
+                first_name,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendContactEphemeralForCallback(
+                cbQueryId,
+                phone_number,
+                first_name,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendPoll | ctx.api.sendPoll}.
@@ -1960,7 +2278,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendpoll}
      * @param question Poll question, 1-300 characters
@@ -2022,7 +2340,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#senddice}
@@ -2053,10 +2371,10 @@ export class Context implements CamelCaseUpdate {
      *
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendmessagedraft}
-     * @param draft_id Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
+     * @param draft_id Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.
      * @param text Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
@@ -2091,7 +2409,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendchataction}
      * @param action Type of action to broadcast. Choose one, depending on what the user is about to receive: _typing_ for {@link sendMessage | text messages}, _upload_photo_ for {@link sendPhoto | photos}, _record_video_ or _upload_video_ for {@link sendVideo | videos}, _record_voice_ or _upload_voice_ for {@link sendVoice | voice notes}, _upload_document_ for {@link sendDocument | general files}, _choose_sticker_ for {@link sendSticker | stickers}, _find_location_ for {@link sendLocation | location data}, _record_video_note_ or _upload_video_note_ for {@link sendVideoNote | video notes}.
@@ -2701,7 +3019,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setChatPermissions | ctx.api.setChatPermissions}.
      *
-     * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the _can_restrict_members_ administrator rights. Returns `true` on success.
+     * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the _can_restrict_members_ administrator right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -2754,7 +3072,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.createChatInviteLink | ctx.api.createChatInviteLink}.
      *
-     * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as {@link ChatInviteLink} object.
+     * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -2803,7 +3121,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.createChatSubscriptionInviteLink | ctx.api.createChatSubscriptionInviteLink}.
      *
-     * Use this method to create a {@link https://telegram.org/blog/superchannels-star-reactions-subscriptions#star-subscriptions | subscription invite link} for a channel chat. The bot must have the _can_invite_users_ administrator rights. The link can be edited using the method {@link editChatSubscriptionInviteLink} or revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
+     * Use this method to create a {@link https://telegram.org/blog/superchannels-star-reactions-subscriptions#star-subscriptions | subscription invite link} for a channel chat. The bot must have the _can_invite_users_ administrator right. The link can be edited using the method {@link editChatSubscriptionInviteLink} or revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -2832,7 +3150,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editChatSubscriptionInviteLink | ctx.api.editChatSubscriptionInviteLink}.
      *
-     * Use this method to edit a subscription invite link created by the bot. The bot must have the _can_invite_users_ administrator rights. Returns the edited invite link as a {@link ChatInviteLink} object.
+     * Use this method to edit a subscription invite link created by the bot. The bot must have the _can_invite_users_ administrator right. Returns the edited invite link as a {@link ChatInviteLink} object.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -2858,7 +3176,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.revokeChatInviteLink | ctx.api.revokeChatInviteLink}.
      *
-     * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as {@link ChatInviteLink} object.
+     * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as a {@link ChatInviteLink} object.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3396,7 +3714,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.createForumTopic | ctx.api.createForumTopic}.
      *
-     * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns information about the created topic as a {@link ForumTopic} object.
+     * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. In the case of a private chat, a link to the topic can be created in the format `https://t.me/<bot_username>/<message_thread_id>`; the link opens the topic only for the user. Returns information about the created topic as a {@link ForumTopic} object.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3422,12 +3740,12 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editForumTopic | ctx.api.editForumTopic}.
      *
-     * Use this method to edit name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to edit the name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `chat_id` from {@link chatId | ctx.chatId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#editforumtopic}
      * @param other Options object with all optional parameters
@@ -3447,12 +3765,12 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.closeForumTopic | ctx.api.closeForumTopic}.
      *
-     * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `chat_id` from {@link chatId | ctx.chatId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#closeforumtopic}
      * @param other Options object with all optional parameters
@@ -3472,12 +3790,12 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.reopenForumTopic | ctx.api.reopenForumTopic}.
      *
-     * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `chat_id` from {@link chatId | ctx.chatId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#reopenforumtopic}
      * @param other Options object with all optional parameters
@@ -3497,12 +3815,12 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.deleteForumTopic | ctx.api.deleteForumTopic}.
      *
-     * Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_delete_messages_ administrator rights. Returns `true` on success.
+     * Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_delete_messages_ administrator right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `chat_id` from {@link chatId | ctx.chatId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#deleteforumtopic}
      * @param other Options object with all optional parameters
@@ -3527,7 +3845,7 @@ export class Context implements CamelCaseUpdate {
      * The following parameters are pre-supplied based on the current update:
      *
      * - `chat_id` from {@link chatId | ctx.chatId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#unpinallforumtopicmessages}
      * @param other Options object with all optional parameters
@@ -3547,7 +3865,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editGeneralForumTopic | ctx.api.editGeneralForumTopic}.
      *
-     * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3573,7 +3891,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.closeGeneralForumTopic | ctx.api.closeGeneralForumTopic}.
      *
-     * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3596,7 +3914,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.reopenGeneralForumTopic | ctx.api.reopenGeneralForumTopic}.
      *
-     * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. The topic will be automatically unhidden if it was hidden. Returns `true` on success.
+     * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically unhidden if it was hidden. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3619,7 +3937,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.hideGeneralForumTopic | ctx.api.hideGeneralForumTopic}.
      *
-     * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. The topic will be automatically closed if it was open. Returns `true` on success.
+     * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically closed if it was open. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3642,7 +3960,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.unhideGeneralForumTopic | ctx.api.unhideGeneralForumTopic}.
      *
-     * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -3688,7 +4006,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.answerCallbackQuery | ctx.api.answerCallbackQuery}.
      *
-     * Use this method to send answers to callback queries sent from {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboards}. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, `true` is returned.
+     * Use this method to send answers to callback queries sent from {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboards} or {@link RichMessage | rich messages}. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, `true` is returned.
      *
      * > Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via {@link https://t.me/botfather | \@BotFather} and accept the terms. Otherwise, you may use links like `t.me/your_bot?start=XXXX` that open your bot with a parameter.
      *
@@ -3708,6 +4026,32 @@ export class Context implements CamelCaseUpdate {
             : textOrOther;
         return await this.api.answerCallbackQuery(
             ensureCallbackQueryId("answerCallbackQuery", this, other),
+            other,
+            signal,
+        );
+    }
+    /**
+     * Context-aware alias for {@link Api.answerWidgetQuery | ctx.api.answerWidgetQuery}.
+     *
+     * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use {@link editMessageWidgetData} or {@link editSharedWidgetData} to change it. On success, `true` is returned.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `widget_query_id` from {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.id | .id} or {@link sharedWidgetQuery | ctx.sharedWidgetQuery}{@link SharedWidgetQuery.id | .id}
+     *
+     * @see {@link https://core.telegram.org/bots/api#answerwidgetquery}
+     * @param dataOrOther Data to be returned to the widget, 0-1024 bytes; or options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async answerWidgetQuery(
+        dataOrOther?: string | Partial<ApiParameters<"answerWidgetQuery">>,
+        signal?: AbortSignal,
+    ): Promise<true> {
+        const other = typeof dataOrOther === "string"
+            ? { data: dataOrOther }
+            : dataOrOther;
+        return await this.api.answerWidgetQuery(
+            ensureWidgetQueryId("answerWidgetQuery", this, other),
             other,
             signal,
         );
@@ -4103,7 +4447,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.readBusinessMessage | ctx.api.readBusinessMessage}.
      *
-     * Marks incoming message as read on behalf of a business account. Requires the _can_read_messages_ business bot right. Returns `true` on success.
+     * Marks an incoming message as read on behalf of a business account. Requires the _can_read_messages_ business bot right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4130,7 +4474,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.deleteBusinessMessages | ctx.api.deleteBusinessMessages}.
      *
-     * Delete messages on behalf of a business account. Requires the _can_delete_sent_messages_ business bot right to delete messages sent by the bot itself, or the _can_delete_all_messages_ business bot right to delete any message. Returns `true` on success.
+     * Deletes messages on behalf of a business account. Requires the _can_delete_sent_messages_ business bot right to delete messages sent by the bot itself, or the _can_delete_all_messages_ business bot right to delete any message. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4156,7 +4500,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setBusinessAccountName | ctx.api.setBusinessAccountName}.
      *
-     * Changes the first and last name of a managed business account. Requires the _can_change_name_ business bot right. Returns `true` on success.
+     * Changes the first and last name of a managed business account. Requires the _can_edit_name_ business bot right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4182,7 +4526,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setBusinessAccountUsername | ctx.api.setBusinessAccountUsername}.
      *
-     * Changes the username of a managed business account. Requires the _can_change_username_ business bot right. Returns `true` on success.
+     * Changes the username of a managed business account. Requires the _can_edit_username_ business bot right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4212,7 +4556,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setBusinessAccountBio | ctx.api.setBusinessAccountBio}.
      *
-     * Changes the bio of a managed business account. Requires the _can_change_bio_ business bot right. Returns `true` on success.
+     * Changes the bio of a managed business account. Requires the _can_edit_bio_ business bot right. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4537,15 +4881,15 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.transferGift | ctx.api.transferGift}.
      *
-     * Transfers an owned unique gift to another user. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Requires _can_transfer_stars_ business bot right if the transfer is paid. Returns `true` on success.
+     * Transfers an owned unique gift to another user. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Requires the _can_transfer_stars_ business bot right if the transfer is paid. Returns `true` on success.
      *
      * The following parameters are pre-supplied based on the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
      *
      * @see {@link https://core.telegram.org/bots/api#transfergift}
-     * @param owned_gift_id Unique identifier of the regular gift that should be transferred
-     * @param new_owner_chat_id Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.
+     * @param owned_gift_id Unique identifier of the unique gift that should be transferred
+     * @param new_owner_chat_id Unique identifier of the chat which will own the gift. The chat must have been active in the last 24 hours.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -4559,6 +4903,36 @@ export class Context implements CamelCaseUpdate {
             ensureBusinessConnectionId("transferGift", this, other),
             owned_gift_id,
             new_owner_chat_id,
+            other,
+            signal,
+        );
+    }
+    /**
+     * Context-aware alias for {@link Api.deleteBusinessAccountGift | ctx.api.deleteBusinessAccountGift}.
+     *
+     * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the _can_convert_gifts_to_stars_ business bot right. The gift can be deleted only if it isn't limited (the field _total_count_ of the {@link Gift} is omitted) and wasn't refunded. Returns `true` on success.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
+     *
+     * @see {@link https://core.telegram.org/bots/api#deletebusinessaccountgift}
+     * @param owned_gift_id Unique identifier of the regular gift that should be deleted
+     * @param other Options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async deleteBusinessAccountGift(
+        owned_gift_id: string,
+        other?: Partial<ApiParameters<"deleteBusinessAccountGift">>,
+        signal?: AbortSignal,
+    ): Promise<true> {
+        return await this.api.deleteBusinessAccountGift(
+            ensureBusinessConnectionId(
+                "deleteBusinessAccountGift",
+                this,
+                other,
+            ),
+            owned_gift_id,
             other,
             signal,
         );
@@ -4733,7 +5107,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editMessageText | ctx.api.editMessageText}.
      *
-     * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4779,7 +5153,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editMessageCaption | ctx.api.editMessageCaption}.
      *
-     * Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4825,7 +5199,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editMessageMedia | ctx.api.editMessageMedia}.
      *
-     * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with a media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4872,7 +5246,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editMessageLiveLocation | ctx.api.editMessageLiveLocation}.
      *
-     * Use this method to edit live location messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link stopMessageLiveLocation}. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned.
+     * Use this method to edit live location messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link stopMessageLiveLocation}. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4922,7 +5296,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.stopMessageLiveLocation | ctx.api.stopMessageLiveLocation}.
      *
-     * Use this method to stop updating a live location message before _live_period_ expires. On success, if the message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned.
+     * Use this method to stop updating a live location message before _live_period_ expires. On success, if the message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -4992,9 +5366,73 @@ export class Context implements CamelCaseUpdate {
         );
     }
     /**
+     * Context-aware alias for {@link Api.editMessageWidgetData | ctx.api.editMessageWidgetData}.
+     *
+     * Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, `true` is returned.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `inline_message_id` from {@link inlineMessageId | ctx.inlineMessageId}
+     * - `chat_id` from {@link chatId | ctx.chatId} (if no value for `inline_message_id` exists)
+     * - `message_id` from {@link msgId | ctx.msgId} (if no value for `inline_message_id` exists)
+     *
+     * @see {@link https://core.telegram.org/bots/api#editmessagewidgetdata}
+     * @param other Options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async editMessageWidgetData(
+        other?: Partial<ApiParameters<"editMessageWidgetData">>,
+        signal?: AbortSignal,
+    ): Promise<true> {
+        const ilMsgId = other?.inline_message_id ?? this.inlineMessageId;
+        if (
+            ilMsgId === undefined ||
+            (other?.chat_id !== undefined && other.message_id !== undefined)
+        ) {
+            return await this.api.editMessageWidgetData(
+                ensureChatId("editMessageWidgetData", this, other),
+                ensureMessageId("editMessageWidgetData", this, other),
+                other,
+                signal,
+            );
+        } else {
+            return await this.api.editMessageWidgetDataInline(
+                ilMsgId,
+                other,
+                signal,
+            );
+        }
+    }
+    /**
+     * Context-aware alias for {@link Api.editSharedWidgetData | ctx.api.editSharedWidgetData}.
+     *
+     * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, `true` is returned.
+     *
+     * The following parameters are pre-supplied based on the current update:
+     *
+     * - `widget_id` from {@link widgetQuery | ctx.widgetQuery}{@link WidgetQuery.widget_id | .widget_id}, {@link sharedWidgetQuery | ctx.sharedWidgetQuery}{@link SharedWidgetQuery.widget_id | .widget_id}, or {@link msg | ctx.msg}{@link Message.widget | .widget}{@link Widget.id | .id}
+     *
+     * @see {@link https://core.telegram.org/bots/api#editsharedwidgetdata}
+     * @param public_data New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+     * @param other Options object with all optional parameters
+     * @param signal Optional {@link AbortSignal} to cancel the request
+     */
+    async editSharedWidgetData(
+        public_data: string,
+        other?: Partial<ApiParameters<"editSharedWidgetData">>,
+        signal?: AbortSignal,
+    ): Promise<true> {
+        return await this.api.editSharedWidgetData(
+            ensureWidgetId("editSharedWidgetData", this, other),
+            public_data,
+            other,
+            signal,
+        );
+    }
+    /**
      * Context-aware alias for {@link Api.editMessageReplyMarkup | ctx.api.editMessageReplyMarkup}.
      *
-     * Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -5069,7 +5507,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.editEphemeralMessageText | ctx.api.editEphemeralMessageText}.
      *
-     * Use this method to edit an ephemeral text message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
+     * Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -5078,12 +5516,12 @@ export class Context implements CamelCaseUpdate {
      * - `ephemeral_message_id` from {@link msg | ctx.msg}{@link Message.ephemeral_message_id | .ephemeral_message_id}
      *
      * @see {@link https://core.telegram.org/bots/api#editephemeralmessagetext}
-     * @param text New text of the message, 1-4096 characters after entity parsing
+     * @param text_or_rich_message New text of the message, 1-4096 characters after entity parsing; or new rich content of the message
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
     async editEphemeralMessageText(
-        text: string,
+        text_or_rich_message: string | InputRichMessage,
         other?: Partial<ApiParameters<"editEphemeralMessageText">>,
         signal?: AbortSignal,
     ): Promise<true> {
@@ -5091,7 +5529,7 @@ export class Context implements CamelCaseUpdate {
             ensureChatId("editEphemeralMessageText", this, other),
             ensureReceiverUserId("editEphemeralMessageText", this, other),
             ensureEphemeralMessageId("editEphemeralMessageText", this, other),
-            text,
+            text_or_rich_message,
             other,
             signal,
         );
@@ -5108,7 +5546,7 @@ export class Context implements CamelCaseUpdate {
      * - `ephemeral_message_id` from {@link msg | ctx.msg}{@link Message.ephemeral_message_id | .ephemeral_message_id}
      *
      * @see {@link https://core.telegram.org/bots/api#editephemeralmessagemedia}
-     * @param media An object for the new media content of the message. A new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL.
+     * @param media An object for the new media content of the message
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -5257,8 +5695,8 @@ export class Context implements CamelCaseUpdate {
      * - Bots can delete incoming messages in private chats.
      * - Bots granted _can_post_messages_ permissions can delete outgoing messages in channels.
      * - If the bot is an administrator of a group, it can delete any message there.
-     * - If the bot has _can_delete_messages_ administrator right in a supergroup or a channel, it can delete any message there.
-     * - If the bot has _can_manage_direct_messages_ administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+     * - If the bot has the _can_delete_messages_ administrator right in a supergroup or a channel, it can delete any message there.
+     * - If the bot has the _can_manage_direct_messages_ administrator right in a channel, it can delete any message in the corresponding direct messages chat.
      *
      * Returns `true` on success.
      *
@@ -5559,7 +5997,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendsticker}
@@ -5572,12 +6010,22 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendSticker">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendSticker(
-            ensureChatId("sendSticker", this, other),
-            sticker,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendSticker(
+                ensureChatId("sendSticker", this, other),
+                sticker,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendStickerEphemeralForCallback(
+                cbQueryId,
+                sticker,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.getStickerSet | ctx.api.getStickerSet}.
@@ -5806,7 +6254,7 @@ export class Context implements CamelCaseUpdate {
      * - `sticker` from {@link msg | ctx.msg}{@link Message.sticker | .sticker}{@link Sticker.file_id | .file_id}
      *
      * @see {@link https://core.telegram.org/bots/api#setstickerkeywords}
-     * @param keywords A list of 0-20 search keywords for the sticker with total length of up to 64 characters
+     * @param keywords A list of 0-20 search keywords for the sticker with a total length of up to 64 characters
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -5970,7 +6418,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendrichmessage}
@@ -5983,12 +6431,22 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"sendRichMessage">>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.api.sendRichMessage(
-            ensureChatId("sendRichMessage", this, other),
-            rich_message,
-            fillConnectionThreadTopic(this, other),
-            signal,
-        );
+        const cbQueryId = ephemeralCallbackQueryId(other);
+        if (cbQueryId === undefined) {
+            return await this.api.sendRichMessage(
+                ensureChatId("sendRichMessage", this, other),
+                rich_message,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        } else {
+            return await this.api.sendRichMessageEphemeralForCallback(
+                cbQueryId,
+                rich_message,
+                fillConnectionThreadTopic(this, other),
+                signal,
+            );
+        }
     }
     /**
      * Context-aware alias for {@link Api.sendRichMessageDraft | ctx.api.sendRichMessageDraft}.
@@ -6001,11 +6459,11 @@ export class Context implements CamelCaseUpdate {
      *
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendrichmessagedraft}
-     * @param draft_id Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
-     * @param rich_message The partial message to be streamed. Direct upload of new files isn't supported.
+     * @param draft_id Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.
+     * @param rich_message The partial message to be streamed. Direct upload of new files and explicit upload of files by a URL aren't supported.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -6062,13 +6520,13 @@ export class Context implements CamelCaseUpdate {
      *
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      * - `direct_messages_topic_id` from {@link msg | ctx.msg}{@link Message.direct_messages_topic | .direct_messages_topic}{@link DirectMessagesTopic.topic_id | .topic_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendinvoice}
      * @param title Product name, 1-32 characters
      * @param description Product description, 1-255 characters
-     * @param payload Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.
+     * @param payload Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
      * @param currency Three-letter ISO 4217 currency code, see {@link https://core.telegram.org/bots/payments#supported-currencies | more on currencies}. Pass “XTR” for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
      * @param prices Price breakdown, a list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
      * @param other Options object with all optional parameters
@@ -6130,7 +6588,7 @@ export class Context implements CamelCaseUpdate {
      * - `shipping_query_id` from {@link shippingQuery | ctx.shippingQuery}{@link ShippingQuery.id | .id}
      *
      * @see {@link https://core.telegram.org/bots/api#answershippingquery}
-     * @param error_message Error message in human readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.
+     * @param error_message Error message in human-readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -6179,7 +6637,7 @@ export class Context implements CamelCaseUpdate {
      * - `pre_checkout_query_id` from {@link preCheckoutQuery | ctx.preCheckoutQuery}{@link PreCheckoutQuery.id | .id}
      *
      * @see {@link https://core.telegram.org/bots/api#answerprecheckoutquery}
-     * @param error_message Error message in human readable form that explains the reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!"). Telegram will display this message to the user.
+     * @param error_message Error message in human-readable form that explains the reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!"). Telegram will display this message to the user.
      * @param other Options object with all optional parameters
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
@@ -6253,7 +6711,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setPassportDataErrors | ctx.api.setPassportDataErrors}.
      *
-     * Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns `true` on success.
+     * Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns `true` on success.
      *
      * Use this if the data submitted by the user doesn't satisfy the standards your service requires for any reason. For example, if a birthday date seems invalid, a submitted document is blurry, a scan shows evidence of tampering, etc. Supply some details in the error message to make sure the user knows how to correct the issues.
      *
@@ -6290,7 +6748,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set)
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendgame}
      * @param game_short_name Short name of the game, serves as the unique identifier for the game. Set up your games via {@link https://t.me/botfather | \@BotFather}.
@@ -6312,7 +6770,7 @@ export class Context implements CamelCaseUpdate {
     /**
      * Context-aware alias for {@link Api.setGameScore | ctx.api.setGameScore}.
      *
-     * Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the {@link Message} is returned, otherwise `true` is returned. Returns an error, if the new score is not greater than the user's current score in the chat and _force_ is `false`.
+     * Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the {@link Message} is returned; otherwise, `true` is returned. Returns an error if the new score is not greater than the user's current score in the chat and _force_ is `false`.
      *
      * The following parameters are pre-supplied based on the current update:
      *
@@ -6432,6 +6890,20 @@ export type CallbackQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "callback_query:data">
 >;
 
+export type WidgetQueryContextCore =
+    & FilterQueryContextCore<"widget_query">
+    & MatchContextCore;
+export type WidgetQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "widget_query">
+>;
+
+export type SharedWidgetQueryContextCore =
+    & FilterQueryContextCore<"shared_widget_query">
+    & MatchContextCore;
+export type SharedWidgetQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "shared_widget_query">
+>;
+
 export type GameQueryContextCore =
     & FilterQueryContextCore<"callback_query:game_short_name">
     & MatchContextCore;
@@ -6526,6 +6998,19 @@ function ensureChatId<T extends number | string>(
         );
     }
     return chatId;
+}
+/**
+ * Returns the callback query if the message is an ephemeral reply to it. Such
+ * messages are not addressed by a chat, because callback queries from inline
+ * messages do not contain it.
+ */
+function ephemeralCallbackQueryId(
+    other?: { ephemeral_message_parameters?: EphemeralMessageParameters },
+): string | undefined {
+    const params = other?.ephemeral_message_parameters;
+    return params?.receiver_user_id === undefined
+        ? params?.callback_query_id
+        : undefined;
 }
 function ensureCurrentChatId<T extends number | string>(
     method: keyof ApiMethods,
@@ -6680,11 +7165,14 @@ function ensureActorChatId(
 }
 function ensureMessageThreadId(
     method: keyof ApiMethods,
-    ctx: { msg?: { message_thread_id?: number } },
+    ctx: {
+        msg?: { message_thread_id?: number };
+        stoppedMessageGeneration?: { message_thread_id?: number };
+    },
     other?: { message_thread_id?: number },
 ) {
     const messageThreadId = other?.message_thread_id ??
-        ctx.msg?.message_thread_id;
+        (ctx.msg ?? ctx.stoppedMessageGeneration)?.message_thread_id;
     if (messageThreadId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a message inside a thread, so there is no known value for the parameter 'message_thread_id'`,
@@ -6704,6 +7192,38 @@ function ensureCallbackQueryId(
         );
     }
     return callbackQueryId;
+}
+function ensureWidgetQueryId(
+    method: keyof ApiMethods,
+    ctx: { widgetQuery?: { id: string }; sharedWidgetQuery?: { id: string } },
+    other?: { widget_query_id?: string },
+) {
+    const widgetQueryId = other?.widget_query_id ?? ctx.widgetQuery?.id ??
+        ctx.sharedWidgetQuery?.id;
+    if (widgetQueryId === undefined) {
+        throw new Error(
+            `Cannot call '${method}' because this update does not contain a widget query, so there is no known value for the parameter 'widget_query_id'`,
+        );
+    }
+    return widgetQueryId;
+}
+function ensureWidgetId(
+    method: keyof ApiMethods,
+    ctx: {
+        widgetQuery?: { widget_id?: string };
+        sharedWidgetQuery?: { widget_id: string };
+        msg?: { widget?: { id?: string } };
+    },
+    other?: { widget_id?: string },
+) {
+    const widgetId = other?.widget_id ?? ctx.widgetQuery?.widget_id ??
+        ctx.sharedWidgetQuery?.widget_id ?? ctx.msg?.widget?.id;
+    if (widgetId === undefined) {
+        throw new Error(
+            `Cannot call '${method}' because this update does not contain a shared widget, so there is no known value for the parameter 'widget_id'`,
+        );
+    }
+    return widgetId;
 }
 function ensureChatJoinRequestQueryId(
     method: "answerChatJoinRequestQuery" | "sendChatJoinRequestWebApp",
@@ -6866,6 +7386,15 @@ function ensurePreCheckoutQueryId(
     return preCheckoutQueryId;
 }
 
+/** Finds the topic that new messages should be sent to */
+function currentThread(ctx: Context) {
+    const source = ctx.msg?.is_topic_message
+        ? ctx.msg
+        : ctx.stoppedMessageGeneration;
+    return source?.message_thread_id === undefined
+        ? {}
+        : { message_thread_id: source.message_thread_id };
+}
 /** business_connection_id */
 function fillConnection<T extends Record<string, unknown>>(
     ctx: Context,
@@ -6881,11 +7410,8 @@ function fillThread<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    const msg = ctx.msg;
     return {
-        ...(msg?.is_topic_message
-            ? { message_thread_id: msg.message_thread_id }
-            : {}),
+        ...currentThread(ctx),
         ...other,
     };
 }
@@ -6894,12 +7420,9 @@ function fillConnectionThread<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    const msg = ctx.msg;
     return {
         business_connection_id: ctx.businessConnectionId,
-        ...(msg?.is_topic_message
-            ? { message_thread_id: msg.message_thread_id }
-            : {}),
+        ...currentThread(ctx),
         ...other,
     };
 }
@@ -6908,12 +7431,9 @@ function fillThreadTopic<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    const msg = ctx.msg;
     return {
-        ...(msg?.is_topic_message
-            ? { message_thread_id: msg.message_thread_id }
-            : {}),
-        direct_messages_topic_id: msg?.direct_messages_topic?.topic_id,
+        ...currentThread(ctx),
+        direct_messages_topic_id: ctx.msg?.direct_messages_topic?.topic_id,
         ...other,
     };
 }
@@ -6922,13 +7442,10 @@ function fillConnectionThreadTopic<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    const msg = ctx.msg;
     return {
         business_connection_id: ctx.businessConnectionId,
-        ...(msg?.is_topic_message
-            ? { message_thread_id: msg.message_thread_id }
-            : {}),
-        direct_messages_topic_id: msg?.direct_messages_topic?.topic_id,
+        ...currentThread(ctx),
+        direct_messages_topic_id: ctx.msg?.direct_messages_topic?.topic_id,
         ...other,
     };
 }
@@ -7087,7 +7604,7 @@ function extractCommandMatch(
     if (commands === undefined) {
         // match any command
         if (target === undefined) return result;
-        const me = ctx.me.username.toLowerCase();
+        const me = ctx.me.username?.toLowerCase();
         if (target.toLowerCase() !== me) return undefined;
         return result;
     } else {
@@ -7095,7 +7612,7 @@ function extractCommandMatch(
         if (commands.has(full)) return result;
         if (target === undefined) return undefined;
         if (!commands.has(bare)) return undefined;
-        const me = ctx.me.username.toLowerCase();
+        const me = ctx.me.username?.toLowerCase();
         if (target.toLowerCase() !== me) return undefined;
         return result;
     }

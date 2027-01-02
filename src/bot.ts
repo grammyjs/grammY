@@ -19,11 +19,11 @@ import {
     preprocess,
 } from "./filter.ts";
 import type {
+    BotFullInfo,
     MaybeArray,
     ReactionType,
     ReactionTypeEmoji,
     Update,
-    UserFromGetMe,
 } from "./types.ts";
 const debug = createDebug("grammy:bot");
 const debugWarn = createDebug("grammy:warn");
@@ -71,7 +71,7 @@ export interface PollingOptions {
      * When this function is invoked, the bot already signals that it is
      * running. In other words, `bot.isRunning()` already returns true.
      */
-    onStart?: (me: UserFromGetMe) => void | Promise<void>;
+    onStart?: (me: BotFullInfo) => void | Promise<void>;
     onStop?: () => void | Promise<void>;
 }
 
@@ -105,7 +105,7 @@ export interface BotConfig<C extends Context> {
      * values. If you use this option, grammY will not attempt to make a `getMe`
      * call but use the provided data instead.
      */
-    me?: UserFromGetMe;
+    me?: BotFullInfo;
 }
 
 /**
@@ -147,8 +147,8 @@ export class Bot<
      */
     public readonly api: A;
 
-    private botInfo: UserFromGetMe | undefined;
-    private mePromise: Promise<UserFromGetMe> | undefined;
+    private botInfo: BotFullInfo | undefined;
+    private mePromise: Promise<BotFullInfo> | undefined;
     private readonly clientConfig: ApiClientOptions | undefined;
 
     /** Used to log a warning if some update types are not in allowed_updates */
@@ -211,10 +211,10 @@ export class Bot<
      * to pass it to the configuration object of the `new Bot()` instantiation,
      * rather than assigning this property.
      */
-    public set me(me: UserFromGetMe) {
+    public set me(me: BotFullInfo) {
         this.botInfo = me;
     }
-    public get me(): UserFromGetMe {
+    public get me(): BotFullInfo {
         if (this.botInfo === undefined) {
             throw new Error(
                 "Bot information unavailable! Make sure to call `await bot.init()` before accessing `bot.me`!",
@@ -273,7 +273,7 @@ export class Bot<
                 () => this.api.getMe(undefined, signal),
                 signal,
             );
-            let me: UserFromGetMe;
+            let me: BotFullInfo;
             try {
                 me = await this.mePromise;
             } finally {

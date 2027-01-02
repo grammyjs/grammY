@@ -23,8 +23,12 @@ import type {
     InputContactMessageContent,
     InputInvoiceMessageContent,
     InputLocationMessageContent,
+    InputRichMessage,
+    InputRichMessageContent,
+    InputSharedWidgetMessageContent,
     InputTextMessageContent,
     InputVenueMessageContent,
+    InputWidgetMessageContent,
     LabeledPrice,
 } from "../types.ts";
 
@@ -41,6 +45,10 @@ export type WithInputMessageMethods<R extends InlineQueryResult> = {
     text(
         message_text: string,
         options?: OptionalFields<InputTextMessageContent>,
+    ): R;
+    rich(
+        rich_message: InputRichMessage,
+        options?: OptionalFields<InputRichMessageContent>,
     ): R;
     location(
         latitude: number,
@@ -67,6 +75,14 @@ export type WithInputMessageMethods<R extends InlineQueryResult> = {
         prices: LabeledPrice[],
         options?: OptionalFields<InputInvoiceMessageContent>,
     ): R;
+    widget(
+        html: string,
+        options?: OptionalFields<InputWidgetMessageContent>,
+    ): R;
+    sharedWidget(
+        widget_id: string,
+        options?: OptionalFields<InputSharedWidgetMessageContent>,
+    ): R;
 };
 
 function inputMessage<R extends InlineQueryResult>(queryTemplate: R) {
@@ -82,6 +98,13 @@ function inputMessageMethods<R extends InlineQueryResult>(
         text(message_text, options) {
             const content: InputTextMessageContent = {
                 message_text,
+                ...options,
+            };
+            return { ...queryTemplate, input_message_content: content } as R;
+        },
+        rich(rich_message, options) {
+            const content: InputRichMessageContent = {
+                rich_message,
                 ...options,
             };
             return { ...queryTemplate, input_message_content: content } as R;
@@ -119,6 +142,17 @@ function inputMessageMethods<R extends InlineQueryResult>(
                 payload,
                 currency,
                 prices,
+                ...options,
+            };
+            return { ...queryTemplate, input_message_content: content } as R;
+        },
+        widget(html, options) {
+            const content: InputWidgetMessageContent = { html, ...options };
+            return { ...queryTemplate, input_message_content: content } as R;
+        },
+        sharedWidget(widget_id, options) {
+            const content: InputSharedWidgetMessageContent = {
+                widget_id,
                 ...options,
             };
             return { ...queryTemplate, input_message_content: content } as R;

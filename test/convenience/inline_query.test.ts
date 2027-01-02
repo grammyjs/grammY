@@ -5,6 +5,35 @@ import {
 import { assertEquals, assertObjectMatch, describe, it } from "../deps.test.ts";
 
 describe("InlineQueryResultBuilder", () => {
+    describe("message content", () => {
+        const article = InlineQueryResultBuilder.article("id", "title");
+        const base = { type: "article", id: "id", title: "title" } as const;
+        it("should support rich messages", () => {
+            assertEquals(article.rich({ html: "<b>hi</b>" }), {
+                ...base,
+                input_message_content: { rich_message: { html: "<b>hi</b>" } },
+            });
+        });
+        it("should support widgets", () => {
+            assertEquals(
+                article.widget("<p>hi</p>", { allow_queries: true }),
+                {
+                    ...base,
+                    input_message_content: {
+                        html: "<p>hi</p>",
+                        allow_queries: true,
+                    },
+                },
+            );
+        });
+        it("should support shared widgets", () => {
+            assertEquals(article.sharedWidget("shared", { chat_data: "a" }), {
+                ...base,
+                input_message_content: { widget_id: "shared", chat_data: "a" },
+            });
+        });
+    });
+
     describe("article", () => {
         it("should build an InlineQueryResultArticle from string", () => {
             const article = InlineQueryResultBuilder.article(

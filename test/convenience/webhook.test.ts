@@ -14,7 +14,7 @@ import type { Elysia } from "npm:elysia";
 import type { FastifyInstance } from "npm:fastify";
 import type { NextApiRequest, NextApiResponse } from "npm:next";
 import { webhookAdapters } from "../../src/convenience/webhook.ts";
-import type { Update, UserFromGetMe } from "../../src/types.ts";
+import type { BotFullInfo, Update } from "../../src/types.ts";
 import {
     assert,
     assertEquals,
@@ -30,7 +30,7 @@ import {
 import { Bot, BotError } from "../../src/bot.ts";
 
 describe("webhook", () => {
-    const bot = new Bot("dummy", { me: {} as unknown as UserFromGetMe });
+    const bot = new Bot("dummy", { me: {} as unknown as BotFullInfo });
 
     it("AWS Lambda should be compatible with grammY adapter", () => {
         ((event: APIGatewayProxyEventV2, context: LambdaContext) =>
@@ -219,7 +219,7 @@ describe("webhook", () => {
 
 describe("webhook functionality", () => {
     const createTestBot = () =>
-        new Bot("test-token", { me: {} as unknown as UserFromGetMe });
+        new Bot("test-token", { me: {} as unknown as BotFullInfo });
     const testUpdate: Update = {
         update_id: 1,
         message: {

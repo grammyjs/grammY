@@ -1,4 +1,5 @@
 import { Composer, Context } from "../src/mod.ts";
+import type { Chat } from "../src/types.ts";
 import {
     assertType,
     describe,
@@ -321,6 +322,31 @@ describe("ctx update shortcuts", () => {
             if (ctx.has("purchased_paid_media")) {
                 assertType<IsNullable<typeof ctx.from>>(false);
                 assertType<IsExact<typeof ctx.fromId, number>>(true);
+            }
+            if (ctx.has("widget_query")) {
+                assertType<IsNullable<typeof ctx.from>>(false);
+                assertType<IsExact<typeof ctx.fromId, number>>(true);
+                assertType<
+                    IsMutuallyAssignable<typeof ctx.chat, Chat | undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.chatId, number | undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.msgId, number | undefined>
+                >(true);
+            }
+            if (ctx.has("shared_widget_query")) {
+                assertType<IsNullable<typeof ctx.from>>(false);
+                assertType<IsExact<typeof ctx.chat, undefined>>(true);
+            }
+            if (ctx.has("stopped_message_generation")) {
+                assertType<IsNullable<typeof ctx.chat>>(false);
+                assertType<IsExact<typeof ctx.chatId, number>>(true);
+            }
+            if (ctx.hasWidgetQuery("data")) {
+                assertType<IsExact<typeof ctx.widgetQuery.data, string>>(true);
+                assertType<IsNullable<typeof ctx.match>>(false);
             }
             if (ctx.has("message:managed_bot_created")) {
                 assertType<IsExact<typeof ctx.managedBotId, number>>(true);

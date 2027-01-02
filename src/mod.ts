@@ -42,10 +42,14 @@ export {
     type ReactionMatchResult,
     type ReactionTrigger,
     type SendData,
+    type SharedWidgetQueryContext,
+    type SharedWidgetQueryContextCore,
     type ShippingQueryContextCore,
     type StaticHas,
     type StaticMatch,
     type Trigger,
+    type WidgetQueryContext,
+    type WidgetQueryContextCore,
 } from "./context.ts";
 
 export { EntityString } from "./format.ts";
@@ -73,7 +77,9 @@ export {
     type NextFunction,
     type PreCheckoutQueryMiddleware,
     type ReactionMiddleware,
+    type SharedWidgetQueryMiddleware,
     type ShippingQueryMiddleware,
+    type WidgetQueryMiddleware,
 } from "./composer.ts";
 
 export {

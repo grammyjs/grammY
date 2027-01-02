@@ -6,6 +6,7 @@ import type {
     MessageEntity,
     Present,
     Update,
+    WidgetQueryType,
 } from "./types.ts";
 
 // === DERIVE O(1) FILTER FUNCTIONS FROM QUERIES ===
@@ -230,6 +231,8 @@ const ENTITY_KEYS = {
     url: {},
     email: {},
     phone_number: {},
+    bank_card_number: {},
+    ton_address: {},
     bold: {},
     italic: {},
     underline: {},
@@ -320,6 +323,7 @@ const COMMON_MESSAGE_KEYS = {
     video: {},
     video_note: {},
     voice: {},
+    widget: { id: {}, public_data: {}, chat_data: {} },
     caption: {},
     caption_entities: ENTITY_KEYS,
     has_media_spoiler: {},
@@ -336,8 +340,9 @@ const COMMON_MESSAGE_KEYS = {
     message_auto_delete_timer_changed: {},
     pinned_message: {},
     invoice: {},
+    ton_wallet_transfer: {},
     gift: GIFT_INFO_KEYS,
-    unique_gift: { transfer_star_count: {} },
+    unique_gift: { transfer_star_count: {}, text: {}, is_private: {} },
     gift_upgrade_sent: GIFT_INFO_KEYS,
     proximity_alert_triggered: {},
     chat_background_set: {},
@@ -346,6 +351,7 @@ const COMMON_MESSAGE_KEYS = {
     giveaway_winners: { only_new_members: {}, was_refunded: {} },
     giveaway_completed: {},
     paid_message_price_changed: {},
+    paid_messages_waived: {},
     video_chat_scheduled: {},
     video_chat_started: {},
     video_chat_ended: {},
@@ -373,13 +379,19 @@ const MESSAGE_KEYS = {
     users_shared: {},
     chat_shared: {},
     connected_website: {},
-    write_access_allowed: {},
+    write_access_allowed: {
+        from_request: {},
+        web_app_name: {},
+        from_attachment_menu: {},
+        inviter: {},
+    },
     passport_data: {},
     boost_added: {},
     checklist_tasks_done: {},
     checklist_tasks_added: {},
     community_chat_added: {},
     community_chat_removed: {},
+    community_chat_joined: {},
     forum_topic_created: { is_name_implicit: {} },
     forum_topic_edited: { name: {}, icon_custom_emoji_id: {} },
     forum_topic_closed: {},
@@ -412,6 +424,16 @@ const MESSAGE_REACTION_KEYS = {
     new_reaction: REACTION_KEYS,
 } as const;
 const CALLBACK_QUERY_KEYS = { data: {}, game_short_name: {} } as const;
+const WIDGET_QUERY_TYPE_KEYS = {
+    data: {},
+    sign_data: {},
+    sent_transaction: {},
+} as const satisfies Record<WidgetQueryType["type"], NestedObj>;
+const WIDGET_QUERY_KEYS = {
+    type: WIDGET_QUERY_TYPE_KEYS,
+    widget_id: {},
+} as const;
+const SHARED_WIDGET_QUERY_KEYS = { type: WIDGET_QUERY_TYPE_KEYS } as const;
 const CHAT_MEMBER_UPDATED_KEYS = {
     from: USER_KEYS,
     invite_link: {},
@@ -451,11 +473,14 @@ const UPDATE_KEYS = {
     edited_business_message: MESSAGE_KEYS,
     deleted_business_messages: {},
     guest_message: MESSAGE_KEYS,
+    stopped_message_generation: {},
     message_reaction: MESSAGE_REACTION_KEYS,
     message_reaction_count: {},
     inline_query: INLINE_QUERY_KEYS,
     chosen_inline_result: CHOSEN_INLINE_RESULT_KEYS,
     callback_query: CALLBACK_QUERY_KEYS,
+    widget_query: WIDGET_QUERY_KEYS,
+    shared_widget_query: SHARED_WIDGET_QUERY_KEYS,
     shipping_query: {},
     pre_checkout_query: {},
     purchased_paid_media: {},
@@ -921,6 +946,9 @@ interface Shortcuts<U extends Update> {
         : undefined;
     guestMessage: [U["guest_message"]] extends [object] ? U["guest_message"]
         : undefined;
+    stoppedMessageGeneration: [U["stopped_message_generation"]] extends [object]
+        ? U["stopped_message_generation"]
+        : undefined;
     messageReaction: [U["message_reaction"]] extends [object]
         ? U["message_reaction"]
         : undefined;
@@ -933,6 +961,11 @@ interface Shortcuts<U extends Update> {
         ? U["chosen_inline_result"]
         : undefined;
     callbackQuery: [U["callback_query"]] extends [object] ? U["callback_query"]
+        : undefined;
+    widgetQuery: [U["widget_query"]] extends [object] ? U["widget_query"]
+        : undefined;
+    sharedWidgetQuery: [U["shared_widget_query"]] extends [object]
+        ? U["shared_widget_query"]
         : undefined;
     shippingQuery: [U["shipping_query"]] extends [object] ? U["shipping_query"]
         : undefined;
@@ -977,15 +1010,19 @@ interface Shortcuts<U extends Update> {
         : undefined;
     msgId: [U["callback_query"]] extends [object] ? number | undefined
         : [Shortcuts<U>["msg"]] extends [object] ? number
+        : [U["widget_query"]] extends [object] ? number | undefined
         : [U["message_reaction"]] extends [object] ? number
         : [U["message_reaction_count"]] extends [object] ? number
         : undefined;
-    // inlineMessageId: disregarded here because always optional on both types
+    // inlineMessageId: disregarded here because always optional on all types
     chat: [U["callback_query"]] extends [object]
         ? NonNullable<U["callback_query"]["message"]>["chat"] | undefined
         : [Shortcuts<U>["msg"]] extends [object] ? Shortcuts<U>["msg"]["chat"]
+        : [U["widget_query"]] extends [object] ? U["widget_query"]["chat"]
         : [U["deleted_business_messages"]] extends [object]
             ? U["deleted_business_messages"]["chat"]
+        : [U["stopped_message_generation"]] extends [object]
+            ? U["stopped_message_generation"]["chat"]
         : [U["message_reaction"]] extends [object]
             ? U["message_reaction"]["chat"]
         : [U["message_reaction_count"]] extends [object]
@@ -1000,6 +1037,7 @@ interface Shortcuts<U extends Update> {
         : undefined;
     chatId: [U["chat_join_request"]] extends [object] ? number
         : [U["callback_query"]] extends [object] ? number | undefined
+        : [U["widget_query"]] extends [object] ? number | undefined
         : [Shortcuts<U>["chat"]] extends [object] ? number
         : [U["business_connection"]] extends [object] ? number
         : undefined;
@@ -1014,6 +1052,9 @@ interface Shortcuts<U extends Update> {
             ? U["removed_chat_boost"]["source"]["user"]
         : [U["subscription"]] extends [object] ? U["subscription"]["user"]
         : [U["callback_query"]] extends [object] ? U["callback_query"]["from"]
+        : [U["widget_query"]] extends [object] ? U["widget_query"]["from"]
+        : [U["shared_widget_query"]] extends [object]
+            ? U["shared_widget_query"]["from"]
         : [Shortcuts<U>["msg"]] extends [object] ? Shortcuts<U>["msg"]["from"]
         : [U["inline_query"]] extends [object] ? U["inline_query"]["from"]
         : [U["chosen_inline_result"]] extends [object]
