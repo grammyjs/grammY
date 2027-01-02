@@ -97,16 +97,15 @@ export function toHttpError(
     method: string,
     token: string,
     sensitiveLogs: boolean,
-) {
-    return (err: unknown) => {
-        let msg = `Network request for '${method}' failed!`;
-        if (isTelegramError(err)) msg += ` (${err.status}: ${err.statusText})`;
-        if (err instanceof Error) {
-            const detail = sensitiveLogs
-                ? err.message
-                : err.message.replaceAll(token, "<token>");
-            msg += ` ${detail}`;
-        }
-        throw new HttpError(msg, err);
-    };
+    err: unknown,
+): HttpError {
+    let msg = `Network request for '${method}' failed!`;
+    if (isTelegramError(err)) msg += ` (${err.status}: ${err.statusText})`;
+    if (err instanceof Error) {
+        const detail = sensitiveLogs
+            ? err.message
+            : err.message.replaceAll(token, "<token>");
+        msg += ` ${detail}`;
+    }
+    return new HttpError(msg, err);
 }

@@ -350,15 +350,16 @@ class ApiClient<R extends RawApi> {
             ? controller.signal
             : AbortSignal.any([signal, controller.signal]);
         const options = { ...opts.baseFetchConfig, signal: sig, ...config };
-        // Perform fetch call, and handle networking errors
-        const successPromise = fetch(url, options)
-            .catch(toHttpError(method, this.token, opts.sensitiveLogs));
+        // Perform fetch call
+        const successPromise = fetch(url, options).then((res) => res.json());
         // Those are the three possible outcomes of the fetch call:
         const operations = [successPromise, streamErr.promise, timeout.promise];
         // Wait for result
         try {
-            const res = await Promise.race(operations);
-            return await res.json();
+            return await Promise.race(operations);
+        } catch (err) {
+            // Convert all errors, including timeouts and malformed responses
+            throw toHttpError(method, this.token, opts.sensitiveLogs, err);
         } finally {
             if (timeout.handle !== undefined) clearTimeout(timeout.handle);
         }

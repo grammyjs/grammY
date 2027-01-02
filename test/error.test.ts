@@ -1,12 +1,12 @@
 import { HttpError, toHttpError } from "../src/error.ts";
-import { assertThrows, describe, it } from "./deps.test.ts";
+import { assertIsError, describe, it } from "./deps.test.ts";
 
 describe("toHttpError", () => {
-    it("should throw errors", () => {
+    it("should wrap errors", () => {
         const sensitiveLogs = false;
-        const handler = () => toHttpError("method", "secret", sensitiveLogs)(0);
-        assertThrows(
-            handler,
+        const err = toHttpError("method", "secret", sensitiveLogs, 0);
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed!",
         );
@@ -14,13 +14,12 @@ describe("toHttpError", () => {
 
     it("should include Telegram info", () => {
         const sensitiveLogs = false;
-        const handler = () =>
-            toHttpError("method", "secret", sensitiveLogs)({
-                status: "STAT",
-                statusText: "status text",
-            });
-        assertThrows(
-            handler,
+        const err = toHttpError("method", "secret", sensitiveLogs, {
+            status: "STAT",
+            statusText: "status text",
+        });
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed! (STAT: status text)",
         );
@@ -28,12 +27,14 @@ describe("toHttpError", () => {
 
     it("should redact tokens from underlying errors", () => {
         const sensitiveLogs = false;
-        const handler = () =>
-            toHttpError("method", "secret", sensitiveLogs)(
-                new Error("my secret info"),
-            );
-        assertThrows(
-            handler,
+        const err = toHttpError(
+            "method",
+            "secret",
+            sensitiveLogs,
+            new Error("my secret info"),
+        );
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed! my <token> info",
         );
@@ -41,12 +42,14 @@ describe("toHttpError", () => {
 
     it("should include sensitive info", () => {
         const sensitiveLogs = true;
-        const handler = () =>
-            toHttpError("method", "secret", sensitiveLogs)(
-                new Error("my secret info"),
-            );
-        assertThrows(
-            handler,
+        const err = toHttpError(
+            "method",
+            "secret",
+            sensitiveLogs,
+            new Error("my secret info"),
+        );
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed! my secret info",
         );
@@ -54,15 +57,17 @@ describe("toHttpError", () => {
 
     it("should include Telegram info and redact tokens from underlying errors", () => {
         const sensitiveLogs = false;
-        const handler = () =>
-            toHttpError("method", "secret", sensitiveLogs)(
-                Object.assign(new Error("my secret info"), {
-                    status: "STAT",
-                    statusText: "status text",
-                }),
-            );
-        assertThrows(
-            handler,
+        const err = toHttpError(
+            "method",
+            "secret",
+            sensitiveLogs,
+            Object.assign(new Error("my secret info"), {
+                status: "STAT",
+                statusText: "status text",
+            }),
+        );
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed! (STAT: status text) my <token> info",
         );
@@ -70,15 +75,17 @@ describe("toHttpError", () => {
 
     it("should include Telegram info and sensitive info", () => {
         const sensitiveLogs = true;
-        const handler = () =>
-            toHttpError("method", "secret", sensitiveLogs)(
-                Object.assign(new Error("my secret info"), {
-                    status: "STAT",
-                    statusText: "status text",
-                }),
-            );
-        assertThrows(
-            handler,
+        const err = toHttpError(
+            "method",
+            "secret",
+            sensitiveLogs,
+            Object.assign(new Error("my secret info"), {
+                status: "STAT",
+                statusText: "status text",
+            }),
+        );
+        assertIsError(
+            err,
             HttpError,
             "Network request for 'method' failed! (STAT: status text) my secret info",
         );
