@@ -233,4 +233,23 @@ describe("matchFilter", () => {
         };
         assert(check);
     });
+
+    it("should let multiple L2 matches coexist", () => {
+        const ctx = {} as Context;
+        const query = [":text", ":caption", ":has_protected_content"] as const;
+        const check = () => {
+            if (!matchFilter([...query])(ctx)) return;
+            const msg = ctx.message ?? ctx.channelPost;
+            if (msg.text !== undefined) {
+                assertType<
+                    IsExact<typeof msg.has_protected_content, true | undefined>
+                >(true);
+            }
+            if (msg.has_protected_content === undefined) {
+                const content = msg.text ?? msg.caption;
+                assertType<IsExact<typeof content, string>>(true);
+            }
+        };
+        assert(check);
+    });
 });
