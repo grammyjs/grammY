@@ -426,6 +426,15 @@ describe("Context", () => {
             hasMatch: true,
             match: { type: "emoji", emoji: "👍" },
         });
+        assertEquals(ctx.matchReaction("👍"), {
+            hasMatch: true,
+            match: { type: "emoji", emoji: "👍" },
+        });
+        assertEquals(ctx.matchReaction(), {
+            hasMatch: true,
+            match: { type: "emoji", emoji: "👍" },
+        });
+        assertFalse(ctx.matchReaction("👎").hasMatch);
         assert(ctx.hasReaction("👍"));
         assert(Context.has.reaction(["👍", "🏆"])(ctx));
         assert(ctx.hasReaction(["👍", "🏆"]));

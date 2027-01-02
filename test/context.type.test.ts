@@ -36,6 +36,10 @@ describe("ctx.match* checks", () => {
                 assertType<IsExact<typeof command.args, string>>(true);
             }
 
+            const ownReaction = ctx.matchReaction("👍");
+            if (ownReaction.hasMatch) {
+                assertType<IsExact<typeof ownReaction.match.emoji, "👍">>(true);
+            }
             const reaction = Context.match.reaction("👍")(ctx);
             if (reaction.hasMatch) {
                 assertType<IsExact<typeof reaction.match.emoji, "👍">>(true);

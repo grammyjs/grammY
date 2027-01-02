@@ -1266,6 +1266,17 @@ export class Context implements CamelCaseUpdate {
     ): CommandMatchResult<string> {
         return Context.match.command(command)(this);
     }
+    matchReaction<T extends ReactionTrigger>(
+        reaction: MaybeArray<T>,
+    ): ReactionMatchResult<T>;
+    matchReaction(
+        reaction?: MaybeArray<ReactionTrigger>,
+    ): ReactionMatchResult<ReactionTrigger>;
+    matchReaction(
+        reaction?: MaybeArray<ReactionTrigger>,
+    ): ReactionMatchResult<ReactionTrigger> {
+        return Context.match.reaction(reaction)(this);
+    }
     matchCallbackQuery<T extends Trigger>(
         trigger: MaybeArray<T>,
     ): MatchResult<T> {
