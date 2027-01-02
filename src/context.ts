@@ -4716,7 +4716,10 @@ export class Context implements CamelCaseUpdate {
      * @param signal Optional {@link AbortSignal} to cancel the request
      */
     async savePreparedKeyboardButton(
-        button: KeyboardButton,
+        button:
+            | KeyboardButton.WithRequestUsers
+            | KeyboardButton.WithRequestChat
+            | KeyboardButton.WithRequestManagedBot,
         other?: Partial<ApiParameters<"savePreparedKeyboardButton">>,
         signal?: AbortSignal,
     ): Promise<PreparedKeyboardButton> {

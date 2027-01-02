@@ -572,6 +572,8 @@ export interface Update {
      * New guest message. The bot can use the field _Message.guest_query_id_ and the method {@link ApiMethods.answerGuestQuery | answerGuestQuery} to send a message in response.
      */
     guest_message?: Message & {
+        chat: { type: "private" | "group" | "supergroup" };
+        from: Present;
         guest_query_id: Present;
     };
     /**
@@ -2013,7 +2015,7 @@ export interface Message {
     /**
      * For replies in the same chat and message thread, the original message. Note that the {@link Message} object in this field will not contain further _reply_to_message_ fields even if it itself is a reply. If the message is a reply to an ephemeral message, then this field may be omitted.
      */
-    reply_to_message?: Message;
+    reply_to_message?: Omit<Message, "reply_to_message">;
     /**
      * Information about the message that is being replied to, which may come from another chat or forum topic
      */
@@ -2241,7 +2243,7 @@ export interface Message {
     /**
      * Specified message was pinned. Note that the {@link Message} object in this field will not contain further _reply_to_message_ fields even if it itself is a reply.
      */
-    pinned_message?: MaybeInaccessibleMessage;
+    pinned_message?: Omit<Message, "reply_to_message"> | InaccessibleMessage;
     /**
      * Message is an invoice for a {@link https://core.telegram.org/bots/api#payments | payment}, information about the invoice. {@link https://core.telegram.org/bots/api#payments | More about payments »}
      */
@@ -3075,7 +3077,7 @@ export interface MessageOriginChannel {
     /**
      * Channel chat to which the message was originally sent
      */
-    chat: Chat;
+    chat: Chat.Channel;
     /**
      * Unique message identifier inside the chat
      */
@@ -4128,7 +4130,7 @@ export interface PollOptionAdded {
     /**
      * Message containing the poll to which the option was added, if known. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    poll_message?: MaybeInaccessibleMessage;
+    poll_message?: Omit<Message, "reply_to_message"> | InaccessibleMessage;
     /**
      * Unique identifier of the added option
      */
@@ -4151,7 +4153,7 @@ export interface PollOptionDeleted {
     /**
      * Message containing the poll from which the option was deleted, if known. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    poll_message?: MaybeInaccessibleMessage;
+    poll_message?: Omit<Message, "reply_to_message"> | InaccessibleMessage;
     /**
      * Unique identifier of the deleted option
      */
@@ -4369,7 +4371,7 @@ export interface ChecklistTasksDone {
     /**
      * Message containing the checklist whose tasks were marked as done or not done. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    checklist_message?: Message;
+    checklist_message?: Omit<Message, "reply_to_message">;
     /**
      * Identifiers of the tasks that were marked as done
      */
@@ -4388,7 +4390,7 @@ export interface ChecklistTasksAdded {
     /**
      * Message containing the checklist to which the tasks were added. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    checklist_message?: Message;
+    checklist_message?: Omit<Message, "reply_to_message">;
     /**
      * List of tasks added to the checklist
      */
@@ -4635,7 +4637,7 @@ export interface SuggestedPostApproved {
     /**
      * Message containing the suggested post. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    suggested_post_message?: Message;
+    suggested_post_message?: Omit<Message, "reply_to_message">;
     /**
      * Amount paid for the post
      */
@@ -4654,7 +4656,7 @@ export interface SuggestedPostApprovalFailed {
     /**
      * Message containing the suggested post whose approval has failed. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    suggested_post_message?: Message;
+    suggested_post_message?: Omit<Message, "reply_to_message">;
     /**
      * Expected price of the post
      */
@@ -4669,7 +4671,7 @@ export interface SuggestedPostDeclined {
     /**
      * Message containing the suggested post. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    suggested_post_message?: Message;
+    suggested_post_message?: Omit<Message, "reply_to_message">;
     /**
      * Comment with which the post was declined
      */
@@ -4684,7 +4686,7 @@ export interface SuggestedPostPaid {
     /**
      * Message containing the suggested post. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    suggested_post_message?: Message;
+    suggested_post_message?: Omit<Message, "reply_to_message">;
     /**
      * Currency in which the payment was made. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams.
      */
@@ -4707,7 +4709,7 @@ export interface SuggestedPostRefunded {
     /**
      * Message containing the suggested post. Note that the {@link Message} object in this field will not contain the _reply_to_message_ field even if it itself is a reply.
      */
-    suggested_post_message?: Message;
+    suggested_post_message?: Omit<Message, "reply_to_message">;
     /**
      * Reason for the refund. Currently, one of “post_deleted” if the post was deleted within 24 hours of being posted or removed from scheduled messages without being posted, or “payment_refunded” if the payer refunded their payment.
      */
@@ -6165,7 +6167,7 @@ export interface ChatJoinRequest {
     /**
      * Chat to which the request was sent
      */
-    chat: Chat;
+    chat: Chat.Supergroup | Chat.Channel;
     /**
      * User that sent the join request
      */
@@ -7854,7 +7856,7 @@ export interface BusinessMessagesDeleted {
     /**
      * Information about a chat in the business account. The bot may not have access to the chat or the corresponding user.
      */
-    chat: Chat;
+    chat: Chat.Private;
     /**
      * The list of identifiers of deleted messages in the chat of the business account
      */
@@ -12788,7 +12790,10 @@ export interface ApiMethods {
         /**
          * An object describing the button to be saved. The button must be of the type _request_users_, _request_chat_, or _request_managed_bot_.
          */
-        button: KeyboardButton;
+        button:
+            | KeyboardButton.WithRequestUsers
+            | KeyboardButton.WithRequestChat
+            | KeyboardButton.WithRequestManagedBot;
     }): PreparedKeyboardButton;
 }
 // === UPDATING MESSAGES ===
@@ -14966,7 +14971,7 @@ export interface RichBlockSectionHeading {
     /**
      * Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest
      */
-    size: number;
+    size: 1 | 2 | 3 | 4 | 5 | 6;
 }
 /**
  * A preformatted text block, corresponding to the nested HTML tags `<pre>` and `<code>`.
@@ -15445,7 +15450,7 @@ export interface InputRichBlockSectionHeading {
     /**
      * Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest
      */
-    size: number;
+    size: 1 | 2 | 3 | 4 | 5 | 6;
 }
 /**
  * A preformatted text block, corresponding to the nested HTML tags `<pre>` and `<code>`.

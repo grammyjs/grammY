@@ -3105,7 +3105,10 @@ export class Api<R extends RawApi = RawApi> {
      */
     async savePreparedKeyboardButton(
         user_id: number,
-        button: KeyboardButton,
+        button:
+            | KeyboardButton.WithRequestUsers
+            | KeyboardButton.WithRequestChat
+            | KeyboardButton.WithRequestManagedBot,
         other?: Partial<ApiParameters<"savePreparedKeyboardButton", R>>,
         signal?: AbortSignal,
     ): Promise<PreparedKeyboardButton> {
