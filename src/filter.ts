@@ -554,11 +554,12 @@ type L1Discriminator<
     ? Record<L1, L2Discriminator<L1, L2Parts<Q, L1>>> & Absent<Exclude<All, L1>>
     : never;
 
-// gets all L2 query snippets for the given L1 part, or `never`
+// gets all L2 query snippets for the given L1 part, or `never` if L1 is queried
 type L2Parts<
     Q extends string,
     L1 extends string,
-> = Q extends `${L1}:${infer L2}:${string}` ? L2
+> = L1 extends Q ? never
+    : Q extends `${L1}:${infer L2}:${string}` ? L2
     : Q extends `${L1}:${infer L2}` ? L2
     : never;
 
