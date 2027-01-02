@@ -8,7 +8,9 @@ import type {
     Update,
 } from "./types.ts";
 
-type FilterFunction<C extends Context, D extends C> = (ctx: C) => ctx is D;
+export type FilterFunction<C extends Context, D extends C> = (
+    ctx: C,
+) => ctx is D;
 
 const filterQueryCache = new Map<string, (ctx: Context) => boolean>();
 

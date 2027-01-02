@@ -77,6 +77,7 @@ export {
 } from "./composer.ts";
 
 export {
+    type FilterFunction,
     type FilterQuery,
     type FilterQueryContext,
     type FilterQueryContextCore,
