@@ -6959,7 +6959,6 @@ export type ShippingQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "shipping_query">
 >;
 
-// TODO: sync
 export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
         & Record<"update", ChatTypeUpdate<T>> // ctx.update
         & ChatType<T> // ctx.chat
@@ -6971,23 +6970,33 @@ export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
 export type ChatTypeContext<C extends Context, T extends Chat["type"]> =
     T extends unknown ? C & ChatTypeContextCore<T> : never;
 type ChatTypeUpdate<T extends Chat["type"]> =
-    // TODO: sync
     & ChatTypeRecord<
         | "message"
         | "edited_message"
         | "channel_post"
         | "edited_channel_post"
+        | "guest_message"
+        | "message_reaction"
+        | "message_reaction_count"
+        | "widget_query"
         | "my_chat_member"
         | "chat_member"
-        | "chat_join_request",
+        | "chat_join_request"
+        | "chat_boost"
+        | "removed_chat_boost",
         T
     >
     & Partial<Record<"callback_query", ChatTypeRecord<"message", T>>>
     & ConstrainUpdatesByChatType<T>;
 type ConstrainUpdatesByChatType<T extends Chat["type"]> = Record<
-    // TODO: sync
-    [T] extends ["channel"] ? "message" | "edited_message"
-        : "channel_post" | "edited_channel_post",
+    | ([T] extends ["channel"] ? "message" | "edited_message" | "guest_message"
+        : "channel_post" | "edited_channel_post")
+    | ([T] extends ["private"] ? never
+        :
+            | "business_message"
+            | "edited_business_message"
+            | "deleted_business_messages"
+            | "stopped_message_generation"),
     undefined
 >;
 

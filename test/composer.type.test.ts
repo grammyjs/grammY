@@ -172,6 +172,14 @@ describe("Composer types", () => {
                         >
                     >(true);
                 }
+                if (ctx.widgetQuery) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.widgetQuery.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
             });
         });
         it("should have correct type for properties in group chats", () => {
@@ -261,6 +269,183 @@ describe("Composer types", () => {
                         >
                     >(true);
                 }
+            });
+        });
+        it("should narrow down all updates with a chat", () => {
+            composer.chatType("private", (ctx) => {
+                if (ctx.guestMessage) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.guestMessage.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.messageReaction) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReaction.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.messageReactionCount) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReactionCount.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.chatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.chatBoost.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.removedChatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.removedChatBoost.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.businessMessage) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.businessMessage.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.editedBusinessMessage) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.editedBusinessMessage.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.deletedBusinessMessages) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.deletedBusinessMessages.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+                if (ctx.stoppedMessageGeneration) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.stoppedMessageGeneration.chat,
+                            Chat.Private
+                        >
+                    >(true);
+                }
+            });
+            composer.chatType("group", (ctx) => {
+                if (ctx.guestMessage) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.guestMessage.chat,
+                            Chat.Group
+                        >
+                    >(true);
+                }
+                if (ctx.messageReaction) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReaction.chat,
+                            Chat.Group
+                        >
+                    >(true);
+                }
+                if (ctx.messageReactionCount) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReactionCount.chat,
+                            Chat.Group
+                        >
+                    >(true);
+                }
+                if (ctx.chatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.chatBoost.chat,
+                            Chat.Group
+                        >
+                    >(true);
+                }
+                if (ctx.removedChatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.removedChatBoost.chat,
+                            Chat.Group
+                        >
+                    >(true);
+                }
+                assertType<IsExact<typeof ctx.businessMessage, undefined>>(
+                    true,
+                );
+                assertType<
+                    IsExact<typeof ctx.editedBusinessMessage, undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.deletedBusinessMessages, undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.stoppedMessageGeneration, undefined>
+                >(true);
+            });
+            composer.chatType("channel", (ctx) => {
+                if (ctx.messageReaction) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReaction.chat,
+                            Chat.Channel
+                        >
+                    >(true);
+                }
+                if (ctx.messageReactionCount) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.messageReactionCount.chat,
+                            Chat.Channel
+                        >
+                    >(true);
+                }
+                if (ctx.chatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.chatBoost.chat,
+                            Chat.Channel
+                        >
+                    >(true);
+                }
+                if (ctx.removedChatBoost) {
+                    assertType<
+                        IsMutuallyAssignable<
+                            typeof ctx.removedChatBoost.chat,
+                            Chat.Channel
+                        >
+                    >(true);
+                }
+                assertType<IsExact<typeof ctx.guestMessage, undefined>>(true);
+                assertType<IsExact<typeof ctx.businessMessage, undefined>>(
+                    true,
+                );
+                assertType<
+                    IsExact<typeof ctx.editedBusinessMessage, undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.deletedBusinessMessages, undefined>
+                >(true);
+                assertType<
+                    IsExact<typeof ctx.stoppedMessageGeneration, undefined>
+                >(true);
             });
         });
         it("should combine different chat types correctly", () => {
