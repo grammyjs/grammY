@@ -290,4 +290,27 @@ describe("matchFilter", () => {
         };
         assert(check);
     });
+
+    it("should not guarantee L2 fields if L1 is queried as well", () => {
+        const ctx = {} as Context;
+        const check = () => {
+            if (matchFilter(["message", "message:text"])(ctx)) {
+                const text = ctx.message.text;
+                assertType<IsExact<typeof text, string | undefined>>(true);
+                assertType<IsNullable<typeof ctx.from>>(false);
+            }
+            if (matchFilter(["msg", "message:text"])(ctx)) {
+                const msg = ctx.message ?? ctx.channelPost;
+                assertType<IsExact<typeof msg.text, string | undefined>>(true);
+            }
+            if (matchFilter(["channel_post", "message:text"])(ctx)) {
+                const text = ctx.message?.text;
+                assertType<IsExact<typeof text, string | undefined>>(true);
+                if (ctx.channelPost === undefined) {
+                    assertType<IsExact<typeof ctx.message.text, string>>(true);
+                }
+            }
+        };
+        assert(check);
+    });
 });
