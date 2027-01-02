@@ -438,7 +438,13 @@ export interface InlineQueryResultBuilder {
     photo(
         id: string,
         photo_url: string | URL,
-        options?: InlineQueryResultOptions<InlineQueryResultPhoto, "photo_url">,
+        options?:
+            & InlineQueryResultOptions<
+                InlineQueryResultPhoto,
+                "photo_url" | "thumbnail_url"
+            >
+            // do not require thumbnail, default to the photo itself
+            & Partial<Pick<InlineQueryResultPhoto, "thumbnail_url">>,
     ): WithInputMessageMethods<InlineQueryResultPhoto>;
     /**
      * Builds an InlineQueryResultCachedPhoto object as specified by
@@ -685,18 +691,13 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             { type: "mpeg4_gif", id, mpeg4_file_id, ...options },
         );
     },
-    photo(id, photo_url, options = {
-        // do not require thumbnail, default to the photo itself
-        thumbnail_url: typeof photo_url === "string"
-            ? photo_url
-            : photo_url.href,
-    }) {
+    photo(id, photo_url, options = {}) {
+        const url = typeof photo_url === "string" ? photo_url : photo_url.href;
         return inputMessage({
             type: "photo",
             id,
-            photo_url: typeof photo_url === "string"
-                ? photo_url
-                : photo_url.href,
+            photo_url: url,
+            thumbnail_url: url,
             ...options,
         });
     },

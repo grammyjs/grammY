@@ -1292,6 +1292,29 @@ describe("InlineQueryResultBuilder", () => {
     });
 
     describe("photo", () => {
+        it("should default the thumbnail to the photo if options are passed", () => {
+            const photo = InlineQueryResultBuilder.photo(
+                "id",
+                "https://grammy.dev/",
+                { caption: "cap" },
+            );
+            assertObjectMatch(photo, {
+                photo_url: "https://grammy.dev/",
+                thumbnail_url: "https://grammy.dev/",
+                caption: "cap",
+            });
+        });
+        it("should use the specified thumbnail", () => {
+            const photo = InlineQueryResultBuilder.photo(
+                "id",
+                "https://grammy.dev/",
+                { thumbnail_url: "https://grammy.dev/thumb" },
+            );
+            assertObjectMatch(photo, {
+                photo_url: "https://grammy.dev/",
+                thumbnail_url: "https://grammy.dev/thumb",
+            });
+        });
         it("should build an InlineQueryResultPhoto from strings", () => {
             const photo = InlineQueryResultBuilder.photo(
                 "id",
