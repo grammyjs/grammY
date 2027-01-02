@@ -8,13 +8,13 @@ import type {
     Update,
 } from "./types.ts";
 
+// === DERIVE O(1) FILTER FUNCTIONS FROM QUERIES ===
 export type FilterFunction<C extends Context, D extends C> = (
     ctx: C,
 ) => ctx is D;
 
 const filterQueryCache = new Map<string, (ctx: Context) => boolean>();
 
-// === Obtain O(1) filter function from query
 /**
  * > This is an advanced function of grammY.
  *
@@ -219,8 +219,8 @@ function testMaybeArray<T>(t: MaybeArray<T>, pred: (t: T) => boolean): boolean {
     return Array.isArray(t) ? t.some(p) : p(t);
 }
 
-// === Define a structure to validate the queries
-type NestedObj = Record<string, Record<string, Record<string, never>>>; // for validation only
+// === DEFINE VALID FILTER KEYS ===
+type NestedObj = Record<string, Record<string, Record<string, never>>>; // for type validation only
 // L3
 const ENTITY_KEYS = {
     mention: {},
@@ -470,7 +470,7 @@ const UPDATE_KEYS = {
     subscription: SUBSCRIPTION_KEYS,
 } as const satisfies Record<Exclude<keyof Update, "update_id">, NestedObj>;
 
-// === Build up all possible filter queries from the above validation structure
+// === FILTER QUERY STRINGS ===
 // Suggestion building base structure
 type S = typeof UPDATE_KEYS;
 
@@ -533,19 +533,52 @@ type ComputeFilterQueryList = InjectShortcuts;
  */
 export type FilterQuery = ComputeFilterQueryList;
 
-// === Infer the present/absent properties on a context object based on a query
+// === QUERY TYPE INFERENCE ENTRYPOINT ===
 // Note: L3 filters are not represented in types
 
 /**
- * Given a FilterQuery, returns an object that, when intersected with an Update,
- * marks those properties as required that are guaranteed to exist.
+ * Computes the _piercer_ of a query: an object that, when intersected with an
+ * update, marks all properties as required that the query guarantees to exist.
+ * It expects that shortcuts are expanded already.
+ *
+ * ```ts
+ * type P = RunQuery<"message" | "channel_post">
+ * //     = L1Discriminator<"message" | "channel_post", "message" | "channel_post">
+ * //     = | { message: L2Discriminator<"message", never>; channel_post?: undefined }
+ * //       | { channel_post: L2Discriminator<"channel_post", never>; message?: undefined }
+ * //     = | { message: { from: Present }; channel_post?: undefined }
+ * //       | { channel_post: { sender_chat: Present }; message?: undefined }
+ * ```
+ *
+ * The types below explain each of these steps.
  */
 type RunQuery<Q extends string> = L1Discriminator<Q, L1Parts<Q>>;
 
-// gets all L1 query snippets
+/**
+ * Finds out which update keys a query is about.
+ *
+ * ```ts
+ * type P = L1Parts<"message:entities" | "message:photo">
+ * //     = "message"
+ * ```
+ */
 type L1Parts<Q extends string> = Q extends `${infer L1}:${string}` ? L1 : Q;
 
-// maps each L1 part of the filter query to an object
+/**
+ * Creates one variant per update key because an update only ever contains one
+ * of them. The other queried keys are marked as absent. This allows narrowing
+ * via `ctx.message ?? ctx.channelPost`.
+ *
+ * ```ts
+ * type P = L1Discriminator<"message" | "channel_post", "message" | "channel_post">
+ * //     = | { message: L2Discriminator<"message", never>; channel_post?: undefined }
+ * //       | { channel_post: L2Discriminator<"channel_post", never>; message?: undefined }
+ * //     = | { message: { from: Present }; channel_post?: undefined }
+ * //       | { channel_post: { sender_chat: Present }; message?: undefined }
+ * ```
+ *
+ * Update keys outside of the query are not mentioned to keep type checks fast.
+ */
 type L1Discriminator<
     Q extends string,
     L1 extends string,
@@ -554,7 +587,17 @@ type L1Discriminator<
     ? Record<L1, L2Discriminator<L1, L2Parts<Q, L1>>> & Absent<Exclude<All, L1>>
     : never;
 
-// gets all L2 query snippets for the given L1 part, or `never` if L1 is queried
+/**
+ * Finds out which keys a query checks inside the update key `L1`. This is
+ * `never` if `L1` itself is queried, because then none of them are guaranteed.
+ *
+ * ```ts
+ * type P = L2Parts<"message:entities:url" | "message:photo", "message">
+ * //     = "entities" | "photo"
+ * type N = L2Parts<"message" | "message:photo", "message">
+ * //     = never
+ * ```
+ */
 type L2Parts<
     Q extends string,
     L1 extends string,
@@ -563,11 +606,50 @@ type L2Parts<
     : Q extends `${L1}:${infer L2}` ? L2
     : never;
 
+/**
+ * Describes the object behind the update key `L1`. In contrast to update keys,
+ * several of the keys in `L2` can be present at the same time.
+ *
+ * ```ts
+ * type P = L2Discriminator<"message", never>
+ * //     = { from: Present }
+ * ```
+ *
+ * If there are keys in `L2`, they are added to the implied ones.
+ *
+ * ```ts
+ * type P = L2Discriminator<"message", "entities" | "photo">
+ * //     = { from: Present } & L2Variants<"entities" | "photo", MessageEquivalents>
+ * //     = { from: Present } & MatchState<
+ * //         "entities" | "photo",
+ * //         ImpliedStates<"entities" | "photo", MessageEquivalents>,
+ * //         "photo"
+ * //       >
+ * //     = { from: Present } & MatchState<
+ * //         "entities" | "photo",
+ * //         ImpliedState<"entities" | "photo", "entities", "text">,
+ * //         "photo"
+ * //       >
+ * //     = { from: Present } & MatchState<
+ * //         "entities" | "photo",
+ * //         | { text?: undefined; entities?: undefined }
+ * //         | { text: Present; entities?: undefined }
+ * //         | { text: Present; entities: Present },
+ * //         "photo"
+ * //       >
+ * //     = | { from: Present; text?: undefined; entities?: undefined; photo: Present }
+ * //       | { from: Present; text: Present; entities?: undefined; photo: Present }
+ * //       | { from: Present; text: Present; entities: Present; photo: Present }
+ * //       | { from: Present; text: Present; entities: Present; photo?: undefined }
+ * ```
+ */
 type L2Discriminator<L1 extends string, L2 extends string> =
+    // L2 fields implied by L1
     & Record<
         L1 extends KeyOf<L1Equivalents> ? L1Equivalents[L1] : never,
         Present
     >
+    // L2 fields queried, or implied by queried L2 fields
     & ([L2] extends [never] ? unknown
         : L2Variants<
             L2,
@@ -575,26 +657,129 @@ type L2Discriminator<L1 extends string, L2 extends string> =
                 : []
         >);
 
+// === L2 VARIANTS ===
+// Two properties of TypeScript dictate how the variants have to look:
+// - Checking a key only narrows a union if a variant declares it as `undefined`.
+// - `ctx.message ?? ctx.channelPost` drops variants that are covered by others.
+// So every key must be absent in a variant that no other variant covers.
+
+/**
+ * Creates variants which contain at least one of the queried keys `Q`, and which
+ * respect that some keys imply others according to the rules `R`. Keys that are
+ * affected by rules need all their states listed. This would be too expensive
+ * for all other keys, so they are only added where a match is still missing.
+ *
+ * ```ts
+ * type P = L2Variants<"entities" | "photo", MessageEquivalents>
+ * //     = MatchState<
+ * //         "entities" | "photo",
+ * //         ImpliedStates<"entities" | "photo", MessageEquivalents>,
+ * //         "photo"
+ * //       >
+ * //     = MatchState<
+ * //         "entities" | "photo",
+ * //         ImpliedState<"entities" | "photo", "entities", "text">,
+ * //         "photo"
+ * //       >
+ * //     = MatchState<
+ * //         "entities" | "photo",
+ * //         | { text?: undefined; entities?: undefined }
+ * //         | { text: Present; entities?: undefined }
+ * //         | { text: Present; entities: Present },
+ * //         "photo"
+ * //       >
+ * //     = | { text?: undefined; entities?: undefined; photo: Present }
+ * //       | { text: Present; entities?: undefined; photo: Present }
+ * //       | { text: Present; entities: Present; photo: Present }
+ * //       | { text: Present; entities: Present; photo?: undefined }
+ * ```
+ */
 type L2Variants<Q extends string, R extends Rule[]> = MatchState<
     Q,
     ImpliedStates<Q, R>,
     Exclude<Q, ConnectedKeys<Q, R[number]>>
 >;
 
+/**
+ * Finds the keys whose states are determined by rules, so that only the other
+ * keys have to be added to them.
+ *
+ * ```ts
+ * type P = ConnectedKeys<"entities" | "photo", MessageEquivalents[number]>
+ * //     = "entities" | "text"
+ * ```
+ */
 type ConnectedKeys<Q extends string, R extends Rule> = R extends unknown
     ? R[0] extends Q ? R[number] : never
     : never;
 
+/**
+ * Goes through the rules `R` and combines the ones that start at a queried key,
+ * so that every resulting state respects all of them at once.
+ *
+ * ```ts
+ * type P = ImpliedStates<"entities" | "photo", MessageEquivalents>
+ * //     = ImpliedState<"entities" | "photo", "entities", "text">
+ * //     = | { text?: undefined; entities?: undefined }
+ * //       | { text: Present; entities?: undefined }
+ * //       | { text: Present; entities: Present }
+ * ```
+ */
 type ImpliedStates<Q extends string, R extends Rule[]> = R extends [
     [infer S extends string, infer T extends string],
     ...infer Rest extends Rule[],
 ] ? (S extends Q ? ImpliedState<Q, S, T> : unknown) & ImpliedStates<Q, Rest>
     : unknown;
 
+/**
+ * Lists the states which are possible if `S` implies `T`.
+ *
+ * ```ts
+ * type P = ImpliedState<"entities" | "photo", "entities", "text">
+ * //     = | Absent<"entities" | "text">
+ * //       | (Record<"text", Present> & Either<"entities">)
+ * //     = | { text?: undefined; entities?: undefined }
+ * //       | { text: Present; entities?: undefined }
+ * //       | { text: Present; entities: Present }
+ * ```
+ *
+ * If `T` is queried, its presence is a match regardless of `S`. Leaving `S` open
+ * in this case prevents that broad queries exceed the maximum union size.
+ */
 type ImpliedState<Q extends string, S extends string, T extends string> =
     | Absent<S | T>
     | (Record<T, Present> & (T extends Q ? unknown : Either<S>));
 
+/**
+ * Turns states into matches of the query `Q`. States without a queried key must
+ * contain one of the remaining keys `K`.
+ *
+ * ```ts
+ * type P = MatchState<
+ *     "entities" | "photo",
+ *     ImpliedState<"entities" | "photo", "entities", "text">,
+ *     "photo"
+ * >
+ * //     = MatchState<
+ * //         "entities" | "photo",
+ * //         | { text?: undefined; entities?: undefined }
+ * //         | { text: Present; entities?: undefined }
+ * //         | { text: Present; entities: Present },
+ * //         "photo"
+ * //       >
+ * //     = | ({ text?: undefined; entities?: undefined } & AtLeastOne<"photo">)
+ * //       | ({ text: Present; entities?: undefined } & AtLeastOne<"photo">)
+ * //       | ({ text: Present; entities: Present } & Either<"photo">)
+ * //     = | { text?: undefined; entities?: undefined; photo: Present }
+ * //       | { text: Present; entities?: undefined; photo: Present }
+ * //       | { text: Present; entities: Present; photo: Present }
+ * //       | { text: Present; entities: Present; photo?: undefined }
+ * ```
+ *
+ * The state with `entities` is a match already. It is still split up by `photo`
+ * because no other variant would declare this key as absent. If `K` has several
+ * keys, `AtLeastOne` takes care of that.
+ */
 type MatchState<
     Q extends string,
     State,
@@ -604,6 +789,27 @@ type MatchState<
     ? State & ([Exclude<K, F>] extends [never] ? Either<F> : unknown)
     : State & AtLeastOne<K, F>;
 
+/**
+ * Requires one of the keys `K` without listing all their combinations. Only two
+ * arbitrary keys `F` and `G` are combined. This suffices to declare every key as
+ * absent in some variant.
+ *
+ * ```ts
+ * type P = AtLeastOne<"photo" | "sticker" | "video" | "voice", "photo", "sticker">
+ * //     = | (
+ * //           & AnyPresent<"photo" | "sticker">
+ * //           & Either<"photo">
+ * //           & Either<"sticker">
+ * //           & Absent<"video" | "voice">
+ * //         )
+ * //       | AnyPresent<"video" | "voice">
+ * //     = | { photo: Present; sticker?: undefined; video?: undefined; voice?: undefined }
+ * //       | { photo?: undefined; sticker: Present; video?: undefined; voice?: undefined }
+ * //       | { photo: Present; sticker: Present; video?: undefined; voice?: undefined }
+ * //       | { video: Present }
+ * //       | { voice: Present }
+ * ```
+ */
 type AtLeastOne<
     K extends string,
     F extends string = PickKey<K>,
@@ -613,9 +819,12 @@ type AtLeastOne<
     | (AnyPresent<F | G> & Either<F> & Either<G> & Absent<R>)
     | AnyPresent<R>;
 
-// === Define some helpers for when one property implies the existence of others
+// === FIELD IMPLICATION RULES ===
+
+/** States that the first key never occurs without the second key. */
 type Rule = [source: string, target: string];
 
+/** Fields that always exist for an update key, no matter what else is queried. */
 type L1Equivalents = {
     message: "from";
     edited_message: "from" | "edit_date";
@@ -625,6 +834,7 @@ type L1Equivalents = {
     edited_business_message: "from" | "edit_date";
 };
 
+/** Assigns implication rules to the update keys that they apply to. */
 type L2Equivalents = {
     message: MessageEquivalents;
     edited_message: MessageEquivalents;
@@ -635,6 +845,10 @@ type L2Equivalents = {
     guest_message: MessageEquivalents;
 };
 
+/**
+ * Message fields that never occur without another field. Rules cannot be chained,
+ * i.e. an implied field must not imply yet another field.
+ */
 type MessageEquivalents = [
     ["live_photo", "photo"],
     ["animation", "document"],
@@ -642,6 +856,8 @@ type MessageEquivalents = [
     ["caption_entities", "caption"],
     ["is_topic_message", "message_thread_id"],
 ];
+
+// === CONTEXT NARROWING ===
 
 /**
  * This type infers which properties will be present on the given context object
@@ -654,12 +870,15 @@ type MessageEquivalents = [
  */
 export type FilterQueryContext<C extends Context, Q extends FilterQuery> =
     PerformQuery<C, RunQuery<ExpandShortcuts<Q>>>;
-// same as Filter but stop before intersecting with Context
+/** Same as `FilterQueryContext`, but without adding custom context properties. */
 export type FilterQueryContextCore<Q extends FilterQuery> = PerformQueryCore<
     RunQuery<ExpandShortcuts<Q>>
 >;
 
-// apply a query result by intersecting it with Update, and then injecting into C
+/**
+ * Applies each variant of the piercer `U` separately. This keeps the context a
+ * union that can be narrowed down further.
+ */
 type PerformQuery<C extends Context, U extends object> = U extends unknown
     ? FilteredContext<C, Update & U>
     : never;
@@ -667,7 +886,7 @@ type PerformQueryCore<U extends object> = U extends unknown
     ? FilteredContextCore<Update & U>
     : never;
 
-// set the given update into a given context object, and adjust the aliases
+/** Installs a narrowed update on a custom context type. */
 type FilteredContext<C extends Context, U extends Update> =
     & C
     & FilteredContextCore<U>;
@@ -822,7 +1041,7 @@ interface Shortcuts<U extends Update> {
         : undefined;
 }
 
-// === Define some helpers for handling shortcuts, e.g. in 'edit:photo'
+// === QUERY SHORTCUTS ===
 const L1_SHORTCUTS = {
     "": ["message", "channel_post"],
     msg: ["message", "channel_post"],
@@ -858,15 +1077,28 @@ type ExpandL2<S extends string> = S extends L2Shortcuts
     ? typeof L2_SHORTCUTS[S][number]
     : S;
 
-type KeyOf<T> = string & keyof T; // Emulate `keyofStringsOnly`
+// === GENERIC TYPE HELPERS ===
 
+/** Emulates `keyofStringsOnly`. */
+type KeyOf<T> = string & keyof T;
+
+/** Marks keys as absent to let TypeScript discriminate variants by them. */
 type Absent<K extends string> = Partial<Record<K, undefined>>;
 
+/** Requires one of the keys `K` and leaves the others open. */
 type AnyPresent<K extends string> = { [P in K]: Record<P, Present> }[K];
 
+/** Splits a variant in two so that checking for the key `K` can narrow it. */
 type Either<K extends string> = [K] extends [never] ? unknown
     : Record<K, Present> | Absent<K>;
 
+/**
+ * Picks an arbitrary key to split up a union that has no defined order. To do
+ * so, it turns `K` into a function with one overload per key. TypeScript infers
+ * from only one of them.
+ *
+ * Results must not depend on which key is picked.
+ */
 type PickKey<K extends string> =
     (K extends unknown ? (x: () => K) => void : never) extends
         (x: infer I) => void ? I extends () => infer P ? P & K : never
