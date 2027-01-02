@@ -7637,7 +7637,7 @@ function extractCommandMatch(
     const at = full.indexOf("@");
     const bare = at === -1 ? full : full.slice(0, at);
     const target = at === -1 ? undefined : full.slice(at + 1);
-    const args = txt.substring(length + 1).trimStart();
+    const args = txt.slice(length).trimStart();
     const result = { full, bare, args };
 
     if (commands === undefined) {

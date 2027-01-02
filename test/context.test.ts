@@ -482,6 +482,31 @@ describe("Context", () => {
         assertFalse(ctx.hasChatType("group"));
     });
 
+    it("should keep command arguments that do not start with a space", () => {
+        for (
+            const [rest, args] of [
+                [",foo", ",foo"],
+                ["😀 foo", "😀 foo"],
+                ["\nfoo", "foo"],
+                ["  foo", "foo"],
+                ["", ""],
+            ]
+        ) {
+            const up = {
+                message: {
+                    text: "/start" + rest,
+                    entities: [{
+                        type: "bot_command",
+                        offset: 0,
+                        length: "/start".length,
+                    }],
+                },
+            } as Update;
+            const ctx = new Context(up, api, me);
+            assertEquals(ctx.matchCommand("start").args, args);
+        }
+    });
+
     it("should be able to check for commands", () => {
         let up = {
             message: {
