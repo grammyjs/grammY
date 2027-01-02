@@ -167,6 +167,9 @@ describe("ctx update shortcuts", () => {
                         typeof ctx.update.message_reaction
                     >
                 >(true);
+                assertType<IsExact<typeof ctx.fromId, number | undefined>>(
+                    true,
+                );
             }
             if (ctx.has("message_reaction_count")) {
                 assertType<

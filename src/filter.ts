@@ -1069,7 +1069,9 @@ interface Shortcuts<U extends Update> {
         : [U["purchased_paid_media"]] extends [object]
             ? U["purchased_paid_media"]["from"]
         : undefined;
-    fromId: [Shortcuts<U>["from"]] extends [object] ? number : undefined;
+    fromId: [Shortcuts<U>["from"]] extends [object] ? number
+        : [Shortcuts<U>["from"]] extends [undefined] ? undefined
+        : number | undefined;
     managedBotId: [U["managed_bot"]] extends [object] ? number
         : [Shortcuts<U>["msg"]] extends [{ managed_bot_created: object }]
             ? number
