@@ -14,10 +14,11 @@ describe("EntityString", () => {
     });
 
     it("should append text and entities", () => {
-        const text = new EntityString("plain ").append(
-            "italic",
-            { type: "italic", offset: 0, length: 6 },
-        );
+        const text = new EntityString("plain ").append("italic", {
+            type: "italic",
+            offset: 0,
+            length: 6,
+        });
         assertEquals(text.build(), {
             text: "plain italic",
             entities: [{ type: "italic", offset: 6, length: 6 }],
@@ -163,11 +164,7 @@ describe("EntityString", () => {
         const text = new EntityString().expandableBlockquote("quote");
         assertEquals(text.build(), {
             text: "quote",
-            entities: [{
-                type: "expandable_blockquote",
-                offset: 0,
-                length: 5,
-            }],
+            entities: [{ type: "expandable_blockquote", offset: 0, length: 5 }],
         });
     });
 
@@ -183,12 +180,9 @@ describe("EntityString", () => {
         const text = new EntityString().pre("const answer = 42;", "typescript");
         assertEquals(text.build(), {
             text: "const answer = 42;",
-            entities: [{
-                type: "pre",
-                offset: 0,
-                length: 18,
-                language: "typescript",
-            }],
+            entities: [
+                { type: "pre", offset: 0, length: 18, language: "typescript" },
+            ],
         });
     });
 
@@ -199,12 +193,14 @@ describe("EntityString", () => {
         );
         assertEquals(text.build(), {
             text: "grammY",
-            entities: [{
-                type: "text_link",
-                offset: 0,
-                length: 6,
-                url: "https://grammy.dev",
-            }],
+            entities: [
+                {
+                    type: "text_link",
+                    offset: 0,
+                    length: 6,
+                    url: "https://grammy.dev",
+                },
+            ],
         });
     });
 
@@ -212,12 +208,7 @@ describe("EntityString", () => {
         const text = new EntityString().textMention("Ada", user);
         assertEquals(text.build(), {
             text: "Ada",
-            entities: [{
-                type: "text_mention",
-                offset: 0,
-                length: 3,
-                user,
-            }],
+            entities: [{ type: "text_mention", offset: 0, length: 3, user }],
         });
     });
 
@@ -225,12 +216,14 @@ describe("EntityString", () => {
         const text = new EntityString().customEmoji("👍", "emoji-id");
         assertEquals(text.build(), {
             text: "👍",
-            entities: [{
-                type: "custom_emoji",
-                offset: 0,
-                length: 2,
-                custom_emoji_id: "emoji-id",
-            }],
+            entities: [
+                {
+                    type: "custom_emoji",
+                    offset: 0,
+                    length: 2,
+                    custom_emoji_id: "emoji-id",
+                },
+            ],
         });
     });
 
@@ -238,13 +231,15 @@ describe("EntityString", () => {
         const text = new EntityString().dateTime("tomorrow", 1647531900, "wDT");
         assertEquals(text.build(), {
             text: "tomorrow",
-            entities: [{
-                type: "date_time",
-                offset: 0,
-                length: 8,
-                unix_time: 1647531900,
-                date_time_format: "wDT",
-            }],
+            entities: [
+                {
+                    type: "date_time",
+                    offset: 0,
+                    length: 8,
+                    unix_time: 1647531900,
+                    date_time_format: "wDT",
+                },
+            ],
         });
     });
 
@@ -268,9 +263,7 @@ describe("EntityString", () => {
                 new EntityString()
                     .plain("bold ")
                     .underline(
-                        new EntityString()
-                            .plain("and ")
-                            .italic("nested"),
+                        new EntityString().plain("and ").italic("nested"),
                     )
                     .plain(" ")
                     .textLink(

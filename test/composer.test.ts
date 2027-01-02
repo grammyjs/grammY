@@ -29,7 +29,10 @@ describe("BotError", () => {
         assertFalse(e(Array(50).fill("a").join("") + "bbb").includes("b")); // cut long strings
         assertStringIncludes(e(42), "42");
         assertStringIncludes(e(42), "of type number");
-        assertStringIncludes(e(() => {}), "of type function");
+        assertStringIncludes(
+            e(() => {}),
+            "of type function",
+        );
     });
 });
 
@@ -65,27 +68,44 @@ describe("Composer", () => {
     it("should prevent next from being called more than once", async () => {
         let first = true;
         const com = new Composer();
-        com.use(async (_, next) => {
-            await next();
-            await assertRejects(() => next(), "already called");
-        }, () => {
-            if (first) first = false;
-            else throw new Error("failed!");
-        });
+        com.use(
+            async (_, next) => {
+                await next();
+                await assertRejects(() => next(), "already called");
+            },
+            () => {
+                if (first) first = false;
+                else throw new Error("failed!");
+            },
+        );
         composer.use(com);
         await exec();
     });
 
     describe(".use", () => {
         it("should work with multiple handlers", async () => {
-            composer.use((_, next) => next(), (_, next) => next(), middleware);
+            composer.use(
+                (_, next) => next(),
+                (_, next) => next(),
+                middleware,
+            );
             await exec();
             assertEquals(middleware.calls[0].args[0], ctx);
         });
         it("should with multiple handlers in different calls", async () => {
-            composer.use((_, next) => next(), (_, next) => next());
-            composer.use((_, next) => next(), (_, next) => next());
-            composer.use((_, next) => next(), (_, next) => next(), middleware);
+            composer.use(
+                (_, next) => next(),
+                (_, next) => next(),
+            );
+            composer.use(
+                (_, next) => next(),
+                (_, next) => next(),
+            );
+            composer.use(
+                (_, next) => next(),
+                (_, next) => next(),
+                middleware,
+            );
             await exec();
             assertEquals(middleware.calls[0].args[0], ctx);
         });
@@ -98,10 +118,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], ctx);
         });
         it("should allow errors to bubble up", async () => {
-            composer.use((_, next) => next())
-                .use((_, next) => next(), () => {
-                    throw new Error("evil");
-                });
+            composer
+                .use((_, next) => next())
+                .use(
+                    (_, next) => next(),
+                    () => {
+                        throw new Error("evil");
+                    },
+                );
             await assertRejects(
                 async () => await composer.middleware()(ctx, next),
                 Error,
@@ -169,11 +193,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[1].args[0], c);
         });
         it("should allow chaining commands", async () => {
-            composer.command(["help"])
+            composer
+                .command(["help"])
                 .command(["start", "settings"], middleware); // nope
-            composer.command(["help", "start"])
+            composer
+                .command(["help", "start"])
                 .command(["settings"], middleware); // nope
-            composer.command(["help", "start"])
+            composer
+                .command(["help", "start"])
                 .command(["start", "settings"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -207,11 +234,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining chat type checks", async () => {
-            composer.chatType(["channel"])
+            composer
+                .chatType(["channel"])
                 .chatType(["group", "supergroup"], middleware); // nope
-            composer.chatType(["channel", "group"])
+            composer
+                .chatType(["channel", "group"])
                 .chatType(["supergroup"], middleware); // nope
-            composer.chatType(["channel", "group"])
+            composer
+                .chatType(["channel", "group"])
                 .chatType(["group", "supergroup"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -236,11 +266,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining callback query data checks", async () => {
-            composer.callbackQuery(["nope"])
+            composer
+                .callbackQuery(["nope"])
                 .callbackQuery(["test", "nei"], middleware); // nope
-            composer.callbackQuery(["nope", "test"])
+            composer
+                .callbackQuery(["nope", "test"])
                 .callbackQuery(["nei"], middleware); // nope
-            composer.callbackQuery(["nope", /test/])
+            composer
+                .callbackQuery(["nope", /test/])
                 .callbackQuery(["test", "nei"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -265,11 +298,10 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining game query data checks", async () => {
-            composer.gameQuery(["nope"])
-                .gameQuery(["test", "nei"], middleware); // nope
-            composer.gameQuery(["nope", "test"])
-                .gameQuery(["nei"], middleware); // nope
-            composer.gameQuery(["nope", /test/])
+            composer.gameQuery(["nope"]).gameQuery(["test", "nei"], middleware); // nope
+            composer.gameQuery(["nope", "test"]).gameQuery(["nei"], middleware); // nope
+            composer
+                .gameQuery(["nope", /test/])
                 .gameQuery(["test", "nei"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -294,11 +326,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining inline query data checks", async () => {
-            composer.inlineQuery(["nope"])
+            composer
+                .inlineQuery(["nope"])
                 .inlineQuery(["test", "nei"], middleware); // nope
-            composer.inlineQuery(["nope", "test"])
+            composer
+                .inlineQuery(["nope", "test"])
                 .inlineQuery(["nei"], middleware); // nope
-            composer.inlineQuery(["nope", /test/])
+            composer
+                .inlineQuery(["nope", /test/])
                 .inlineQuery(["test", "nei"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -323,11 +358,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining pre-checkout query data checks", async () => {
-            composer.preCheckoutQuery(["nope"])
+            composer
+                .preCheckoutQuery(["nope"])
                 .preCheckoutQuery(["test", "nei"], middleware); // nope
-            composer.preCheckoutQuery(["nope", "test"])
+            composer
+                .preCheckoutQuery(["nope", "test"])
                 .preCheckoutQuery(["nei"], middleware); // nope
-            composer.preCheckoutQuery(["nope", /test/])
+            composer
+                .preCheckoutQuery(["nope", /test/])
                 .preCheckoutQuery(["test", "nei"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -352,11 +390,14 @@ describe("Composer", () => {
             assertEquals(middleware.calls[0].args[0], c);
         });
         it("should allow chaining shipping query data checks", async () => {
-            composer.shippingQuery(["nope"])
+            composer
+                .shippingQuery(["nope"])
                 .shippingQuery(["test", "nei"], middleware); // nope
-            composer.shippingQuery(["nope", "test"])
+            composer
+                .shippingQuery(["nope", "test"])
                 .shippingQuery(["nei"], middleware); // nope
-            composer.shippingQuery(["nope", /test/])
+            composer
+                .shippingQuery(["nope", /test/])
                 .shippingQuery(["test", "nei"], middleware);
             await exec(c);
             assertEquals(middleware.calls.length, 1);
@@ -422,16 +463,18 @@ describe("Composer", () => {
         it("should call middleware concurrently", async () => {
             let seq = "";
             const tick = () => new Promise((r) => setTimeout(r));
-            composer.fork(async (_ctx, next) => {
-                seq += "0"; // 2
-                await tick();
-                seq += "1"; // 4
-                await next();
-            }).use(async () => {
-                seq += "2"; // 5
-                await tick();
-                seq += "3"; // 7
-            });
+            composer
+                .fork(async (_ctx, next) => {
+                    seq += "0"; // 2
+                    await tick();
+                    seq += "1"; // 4
+                    await next();
+                })
+                .use(async () => {
+                    seq += "2"; // 5
+                    await tick();
+                    seq += "3"; // 7
+                });
             composer.use(async () => {
                 seq += "a"; // 1
                 await tick();
@@ -456,9 +499,11 @@ describe("Composer", () => {
             assertEquals(middleware.calls.length, 1);
         });
         it("should run lazily created middleware arrays", async () => {
-            composer.lazy(
-                () => [new Composer(), new Composer().middleware(), middleware],
-            );
+            composer.lazy(() => [
+                new Composer(),
+                new Composer().middleware(),
+                middleware,
+            ]);
             await exec();
             assertEquals(middleware.calls.length, 1);
         });
@@ -470,10 +515,13 @@ describe("Composer", () => {
         };
         const base = { a: nope, b: nope };
         it("should route context objects", async () => {
-            composer.route((c) => {
-                assertEquals(c, ctx);
-                return "key";
-            }, { ...base, key: middleware });
+            composer.route(
+                (c) => {
+                    assertEquals(c, ctx);
+                    return "key";
+                },
+                { ...base, key: middleware },
+            );
             await exec();
             assertEquals(middleware.calls.length, 1);
         });
@@ -505,13 +553,18 @@ describe("Composer", () => {
             let count = 0;
             let l = 0;
             let r = 0;
-            composer.branch(
-                (c) => {
-                    assertEquals(c, ctx);
-                    return Promise.resolve(() => count++ % 2 === 0);
-                },
-                () => l++,
-            ).branch(() => () => true, () => r++);
+            composer
+                .branch(
+                    (c) => {
+                        assertEquals(c, ctx);
+                        return Promise.resolve(() => count++ % 2 === 0);
+                    },
+                    () => l++,
+                )
+                .branch(
+                    () => () => true,
+                    () => r++,
+                );
             for (let i = 0; i < 8; i++) await exec();
             assertEquals(l, 4);
             assertEquals(r, 4);
@@ -557,9 +610,11 @@ describe("Composer", () => {
         });
         it("should support passing on the control flow via next", async () => {
             const err = new Error("damn");
-            composer.errorBoundary((_e, next) => next()).use(() => {
-                throw err;
-            });
+            composer
+                .errorBoundary((_e, next) => next())
+                .use(() => {
+                    throw err;
+                });
             composer.use(middleware);
             await exec();
             assertEquals(middleware.calls.length, 1);

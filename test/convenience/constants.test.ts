@@ -10,7 +10,7 @@ type UpdateType = Exclude<keyof Update, "update_id">;
 
 describe("ALL_UPDATE_TYPES", () => {
     it("should cover every update type", () => {
-        type Actual = typeof ALL_UPDATE_TYPES[number];
+        type Actual = (typeof ALL_UPDATE_TYPES)[number];
         assertType<IsExact<Actual, UpdateType>>(true);
     });
 });
@@ -21,7 +21,7 @@ describe("DEFAULT_UPDATE_TYPES", () => {
             | "chat_member"
             | "message_reaction"
             | "message_reaction_count";
-        type Actual = typeof DEFAULT_UPDATE_TYPES[number];
+        type Actual = (typeof DEFAULT_UPDATE_TYPES)[number];
         assertType<IsExact<Actual, Exclude<UpdateType, OptIn>>>(true);
     });
 });

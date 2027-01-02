@@ -55,10 +55,9 @@ describe("Context", () => {
             chat: c,
             date: 43,
             message_id: 3,
-            reactions: [{
-                type: { type: "emoji", emoji: "🍌" },
-                total_count: 5,
-            }],
+            reactions: [
+                { type: { type: "emoji", emoji: "🍌" }, total_count: 5 },
+            ],
         },
         inline_query: { id: "b", from: u, query: "iq" },
         chosen_inline_result: {
@@ -404,10 +403,7 @@ describe("Context", () => {
     it("should only match unsupported reactions without a trigger", () => {
         const unsupported = { type: "unsupported" };
         const up = {
-            message_reaction: {
-                old_reaction: [],
-                new_reaction: [unsupported],
-            },
+            message_reaction: { old_reaction: [], new_reaction: [unsupported] },
         } as unknown as Update;
         const ctx = new Context(up, api, me);
         assert(ctx.hasReaction());
@@ -508,23 +504,23 @@ describe("Context", () => {
     });
 
     it("should keep command arguments that do not start with a space", () => {
-        for (
-            const [rest, args] of [
-                [",foo", ",foo"],
-                ["😀 foo", "😀 foo"],
-                ["\nfoo", "foo"],
-                ["  foo", "foo"],
-                ["", ""],
-            ]
-        ) {
+        for (const [rest, args] of [
+            [",foo", ",foo"],
+            ["😀 foo", "😀 foo"],
+            ["\nfoo", "foo"],
+            ["  foo", "foo"],
+            ["", ""],
+        ]) {
             const up = {
                 message: {
                     text: "/start" + rest,
-                    entities: [{
-                        type: "bot_command",
-                        offset: 0,
-                        length: "/start".length,
-                    }],
+                    entities: [
+                        {
+                            type: "bot_command",
+                            offset: 0,
+                            length: "/start".length,
+                        },
+                    ],
                 },
             } as Update;
             const ctx = new Context(up, api, me);
@@ -536,11 +532,9 @@ describe("Context", () => {
         let up = {
             message: {
                 text: "/start args",
-                entities: [{
-                    type: "bot_command",
-                    offset: 0,
-                    length: "/start".length,
-                }],
+                entities: [
+                    { type: "bot_command", offset: 0, length: "/start".length },
+                ],
             },
         } as Update;
         let ctx = new Context(up, api, me);
@@ -562,11 +556,13 @@ describe("Context", () => {
         up = {
             message: {
                 text: "Test with /start args",
-                entities: [{
-                    type: "bot_command",
-                    offset: "Test with ".length,
-                    length: "/start".length,
-                }],
+                entities: [
+                    {
+                        type: "bot_command",
+                        offset: "Test with ".length,
+                        length: "/start".length,
+                    },
+                ],
             },
         } as Update;
         ctx = new Context(up, api, me);
@@ -576,11 +572,13 @@ describe("Context", () => {
         up = {
             channel_post: {
                 caption: "/start@BoT args",
-                caption_entities: [{
-                    type: "bot_command",
-                    offset: 0,
-                    length: "/start@BoT".length,
-                }],
+                caption_entities: [
+                    {
+                        type: "bot_command",
+                        offset: 0,
+                        length: "/start@BoT".length,
+                    },
+                ],
             },
         } as Update;
         ctx = new Context(up, api, me);
@@ -603,22 +601,23 @@ describe("Context", () => {
         up = {
             message: {
                 text: "/start@other_bot args",
-                entities: [{
-                    type: "bot_command",
-                    offset: 0,
-                    length: "/start@other_bot".length,
-                }],
+                entities: [
+                    {
+                        type: "bot_command",
+                        offset: 0,
+                        length: "/start@other_bot".length,
+                    },
+                ],
             },
         } as Update;
         ctx = new Context(up, api, meMulti);
         assert(Context.has.command("start")(ctx));
         assert(ctx.matchCommand().hasMatch);
         assertEquals(ctx.args, "args");
-        ctx = new Context(
-            up,
-            api,
-            { ...me, username: "other_bot" } as BotFullInfo,
-        );
+        ctx = new Context(up, api, {
+            ...me,
+            username: "other_bot",
+        } as BotFullInfo);
         assert(Context.has.command("start")(ctx));
         ctx = new Context(up, api, me);
         assertFalse(Context.has.command("start")(ctx));
@@ -628,11 +627,13 @@ describe("Context", () => {
         up = {
             message: {
                 text: "/start@not args",
-                entities: [{
-                    type: "bot_command",
-                    offset: 0,
-                    length: "/start@not".length,
-                }],
+                entities: [
+                    {
+                        type: "bot_command",
+                        offset: 0,
+                        length: "/start@not".length,
+                    },
+                ],
             },
         } as Update;
         ctx = new Context(up, api, me);
@@ -758,11 +759,7 @@ describe("Context", () => {
             message: {
                 text: "/start some@email.com",
                 entities: [
-                    {
-                        type: "bot_command",
-                        offset: 0,
-                        length: "/start".length,
-                    },
+                    { type: "bot_command", offset: 0, length: "/start".length },
                     {
                         type: "email",
                         offset: "/start ".length,
@@ -787,16 +784,11 @@ describe("Context", () => {
                 text: "some@email.com",
             },
         ]);
-        assertEquals(ctx.entities("email"), [{
-            ...up.message!.entities![1],
-            text: "some@email.com",
-        }]);
+        assertEquals(ctx.entities("email"), [
+            { ...up.message!.entities![1], text: "some@email.com" },
+        ]);
 
-        up = {
-            message: {
-                text: "/start some@email.com",
-            },
-        } as Update;
+        up = { message: { text: "/start some@email.com" } } as Update;
         ctx = new Context(up, api, me);
         assertEquals(ctx.entities(), []);
 
@@ -811,20 +803,24 @@ describe("Context", () => {
         up = {
             message: {
                 caption: "some@email.com",
-                caption_entities: [{
-                    type: "email",
-                    offset: 0,
-                    length: "some@email.com".length,
-                }],
+                caption_entities: [
+                    {
+                        type: "email",
+                        offset: 0,
+                        length: "some@email.com".length,
+                    },
+                ],
             },
         } as Update;
         ctx = new Context(up, api, me);
-        assertEquals(ctx.entities(), [{
-            type: "email",
-            offset: 0,
-            length: "some@email.com".length,
-            text: "some@email.com",
-        }]);
+        assertEquals(ctx.entities(), [
+            {
+                type: "email",
+                offset: 0,
+                length: "some@email.com".length,
+                text: "some@email.com",
+            },
+        ]);
     });
 
     it("should be able to extract reaction info", () => {

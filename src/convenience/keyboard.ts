@@ -787,9 +787,8 @@ export class InlineKeyboard {
     ): InlineKeyboardButton.WithLoginUrl {
         return {
             ...toButton(text),
-            login_url: typeof loginUrl === "string"
-                ? { url: loginUrl }
-                : loginUrl,
+            login_url:
+                typeof loginUrl === "string" ? { url: loginUrl } : loginUrl,
         };
     }
     /**
@@ -951,9 +950,8 @@ export class InlineKeyboard {
     ): InlineKeyboardButton.WithCopyText {
         return {
             ...toButton(text),
-            copy_text: typeof copyText === "string"
-                ? { text: copyText }
-                : copyText,
+            copy_text:
+                typeof copyText === "string" ? { text: copyText } : copyText,
         };
     }
     /**

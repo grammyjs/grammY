@@ -8,7 +8,9 @@ import { InputFile } from "./types.ts";
  *
  * @param payload The payload to prepare
  */
-export function preparePayload(payload: unknown):
+export function preparePayload(
+    payload: unknown,
+):
     | { requiresFormDataUpload: false }
     | { requiresFormDataUpload: true; files: CollectedFile[] } {
     const files = applyEntitiesAndCollectFiles(payload, "file");
@@ -115,8 +117,8 @@ async function* payloadToMultipartItr(
             value instanceof InputFile
                 ? value.toJSON()
                 : typeof value === "object"
-                ? JSON.stringify(value)
-                : value,
+                  ? JSON.stringify(value)
+                  : value,
         );
         first = false;
     }
@@ -154,7 +156,7 @@ function applyEntitiesAndCollectFiles(
     if (value instanceof EntityString) return [];
     if (Array.isArray(value)) {
         return value.flatMap((item) =>
-            applyEntitiesAndCollectFiles(item, origin, true)
+            applyEntitiesAndCollectFiles(item, origin, true),
         );
     }
     if (typeof value !== "object" || value === null) return [];
@@ -168,10 +170,10 @@ function applyEntitiesAndCollectFiles(
             if (record[entityKey] === undefined) record[entityKey] = entities;
             return [];
         }
-        const origin = isNested &&
-                k === "media" && typeof record.type === "string"
-            ? record.type // use `type` for `InputMedia*`
-            : k; // use property key otherwise
+        const origin =
+            isNested && k === "media" && typeof record.type === "string"
+                ? record.type // use `type` for `InputMedia*`
+                : k; // use property key otherwise
         return applyEntitiesAndCollectFiles(v, origin, true);
     });
 }

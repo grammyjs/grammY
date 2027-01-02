@@ -42,9 +42,7 @@ describe("Composer types", () => {
                 );
                 assertType<
                     IsExact<typeof channelPostCaption, string | undefined>
-                >(
-                    true,
-                );
+                >(true);
                 assertType<IsExact<typeof channelPostText, string | undefined>>(
                     true,
                 );
@@ -67,33 +65,20 @@ describe("Composer types", () => {
                         typeof msg,
                         MaybeInaccessibleMessage | undefined
                     >
-                >(
-                    true,
-                );
+                >(true);
                 assertType<
                     IsExact<
                         typeof message,
                         undefined // This is ctx.update.message, but not ctx.update.callback_query.message
                     >
-                >(
-                    true,
-                );
+                >(true);
                 assertType<
                     IsExact<
                         typeof callbackQueryMessage,
                         MaybeInaccessibleMessage | undefined
                     >
-                >(
-                    true,
-                );
-                assertType<
-                    IsExact<
-                        typeof callbackQueryData,
-                        string
-                    >
-                >(
-                    true,
-                );
+                >(true);
+                assertType<IsExact<typeof callbackQueryData, string>>(true);
                 assertType<IsExact<typeof match, Match>>(true);
                 assertType<IsExact<typeof chatId, number | undefined>>(true);
             });
@@ -131,8 +116,10 @@ describe("Composer types", () => {
         });
 
         it("should preserve command arguments and context types in chains", () => {
-            new Composer<Context & { state: 1 }>().on("message:text")
-                .command("start").hears(/very/, (ctx) => {
+            new Composer<Context & { state: 1 }>()
+                .on("message:text")
+                .command("start")
+                .hears(/very/, (ctx) => {
                     assertType<IsExact<typeof ctx.args, string>>(true);
                     assertType<IsExact<typeof ctx.state, 1>>(true);
                     assertType<IsExact<typeof ctx.message.text, string>>(true);
@@ -160,9 +147,7 @@ describe("Composer types", () => {
                             typeof ctx.message.chat,
                             Chat.Private
                         >
-                    >(
-                        true,
-                    );
+                    >(true);
                 }
                 if (ctx.callbackQuery?.message) {
                     assertType<
@@ -192,7 +177,8 @@ describe("Composer types", () => {
                 assertType<IsExact<typeof ctx.chatId, number>>(true);
                 assertType<IsExact<typeof ctx.from, undefined>>(true);
             });
-            composer.on("stopped_message_generation")
+            composer
+                .on("stopped_message_generation")
                 .chatType("private", (ctx) => {
                     assertType<IsExact<typeof ctx.chatId, number>>(true);
                 });
@@ -212,9 +198,7 @@ describe("Composer types", () => {
                 const chatId = ctx.chatId;
                 const channelPost = ctx.channelPost;
 
-                assertType<IsMutuallyAssignable<typeof chat, Chat.Group>>(
-                    true,
-                );
+                assertType<IsMutuallyAssignable<typeof chat, Chat.Group>>(true);
                 assertType<IsExact<typeof chatId, number>>(true);
                 assertType<IsExact<typeof channelPost, undefined>>(true);
                 if (ctx.message) {
@@ -223,9 +207,7 @@ describe("Composer types", () => {
                             typeof ctx.message.chat,
                             Chat.Group
                         >
-                    >(
-                        true,
-                    );
+                    >(true);
                 }
                 if (ctx.callbackQuery?.message) {
                     assertType<
@@ -243,9 +225,9 @@ describe("Composer types", () => {
                 const chatId = ctx.chatId;
                 const channelPost = ctx.channelPost;
 
-                assertType<
-                    IsMutuallyAssignable<typeof chat, Chat.Supergroup>
-                >(true);
+                assertType<IsMutuallyAssignable<typeof chat, Chat.Supergroup>>(
+                    true,
+                );
                 assertType<IsExact<typeof chatId, number>>(true);
                 assertType<IsExact<typeof channelPost, undefined>>(true);
                 if (ctx.message) {
@@ -490,9 +472,7 @@ describe("Composer types", () => {
                             typeof ctx.message.chat,
                             Chat.Private
                         >
-                    >(
-                        true,
-                    );
+                    >(true);
                 }
                 if (ctx.channelPost) {
                     assertType<
@@ -519,29 +499,20 @@ describe("Composer types", () => {
                         typeof msg,
                         MaybeInaccessibleMessage | undefined
                     >
-                >(
-                    true,
-                );
+                >(true);
                 assertType<
                     IsExact<
                         typeof message,
                         undefined // This is ctx.update.message, but not ctx.update.callback_query.message
                     >
-                >(
-                    true,
-                );
+                >(true);
                 assertType<
                     IsExact<
                         typeof callbackQueryMessage,
                         MaybeInaccessibleMessage | undefined
                     >
                 >(true);
-                assertType<
-                    IsExact<
-                        typeof gameShortName,
-                        string
-                    >
-                >(true);
+                assertType<IsExact<typeof gameShortName, string>>(true);
                 assertType<IsExact<typeof match, Match>>(true);
             });
         });
@@ -583,10 +554,13 @@ describe("Composer types", () => {
     describe(".filter", () => {
         it("should have correct type for properties", () => {
             type TmpCtx = Context & { prop: number };
-            composer.filter((_ctx): _ctx is TmpCtx => true, (ctx) => {
-                assertType<IsExact<typeof ctx, TmpCtx>>(true);
-                assertType<IsExact<typeof ctx.prop, number>>(true);
-            });
+            composer.filter(
+                (_ctx): _ctx is TmpCtx => true,
+                (ctx) => {
+                    assertType<IsExact<typeof ctx, TmpCtx>>(true);
+                    assertType<IsExact<typeof ctx.prop, number>>(true);
+                },
+            );
         });
     });
 

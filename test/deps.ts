@@ -20,11 +20,7 @@ export {
     stub,
 } from "@std/testing/mock";
 export { FakeTime } from "@std/testing/time";
-export {
-    assertType,
-    type IsExact,
-    type IsNullable,
-} from "@std/testing/types";
+export { assertType, type IsExact, type IsNullable } from "@std/testing/types";
 export { type IsMutuallyAssignable } from "@std/testing/unstable-types";
 
 /**

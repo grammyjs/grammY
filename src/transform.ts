@@ -27,9 +27,7 @@ export interface TransformerObj<
 export type Transformer<
     R extends RawApi = RawApi,
     D extends CallData<R> = CallData<R>,
-> =
-    | TransformerFn<R, D>
-    | TransformerObj<R, D>;
+> = TransformerFn<R, D> | TransformerObj<R, D>;
 
 function pass<R extends RawApi>(
     prev: ApiCallFn<R>,
@@ -50,7 +48,7 @@ function concat<R extends RawApi>(
     return last === pass
         ? andBefore
         : (prev, data, signal) =>
-            last((d, s) => andBefore(prev, d, s), data, signal);
+              last((d, s) => andBefore(prev, d, s), data, signal);
 }
 
 export class TransformerComposer<
@@ -60,9 +58,10 @@ export class TransformerComposer<
     private handler: TransformerFn<R, D>;
 
     constructor(...transformers: Array<Transformer<R, D>>) {
-        this.handler = transformers.length === 0
-            ? pass
-            : transformers.map(flatten).reduce(concat);
+        this.handler =
+            transformers.length === 0
+                ? pass
+                : transformers.map(flatten).reduce(concat);
     }
 
     transformer(): TransformerFn<R, D> {
@@ -81,15 +80,15 @@ export class TransformerComposer<
     ): TransformerComposer<R, Extract<D, { method: M }>> {
         return Array.isArray(method)
             ? this.filter(
-                (data): data is Extract<D, { method: M }> =>
-                    method.includes(data.method),
-                ...transformers,
-            )
+                  (data): data is Extract<D, { method: M }> =>
+                      method.includes(data.method),
+                  ...transformers,
+              )
             : this.filter(
-                (data): data is Extract<D, { method: M }> =>
-                    data.method === method,
-                ...transformers,
-            );
+                  (data): data is Extract<D, { method: M }> =>
+                      data.method === method,
+                  ...transformers,
+              );
     }
 
     filter<E extends D>(
@@ -158,9 +157,11 @@ export class TransformerComposer<
     ): TransformerComposer<R, D> {
         return this.lazy(async (data, signal) => {
             const route = await router(data, signal);
-            return (route === undefined || !routeHandlers[route]
-                ? fallback
-                : routeHandlers[route]) ?? [];
+            return (
+                (route === undefined || !routeHandlers[route]
+                    ? fallback
+                    : routeHandlers[route]) ?? []
+            );
         });
     }
 
@@ -205,9 +206,10 @@ export class TransformerComposer<
             : new TransformerComposer(falseTransformer);
         this.lazy(async (data, signal) => {
             const condition = await predicate(data, signal);
-            const satisfied = typeof condition === "function"
-                ? condition(data, signal)
-                : condition;
+            const satisfied =
+                typeof condition === "function"
+                    ? condition(data, signal)
+                    : condition;
             return satisfied ? then : otherwise;
         });
         return otherwise;

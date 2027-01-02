@@ -73,16 +73,11 @@ describe("ctx.has* checks", () => {
             }
             if (ctx.hasGameQuery("123")) {
                 assertType<
-                    IsExact<
-                        typeof ctx.callbackQuery.game_short_name,
-                        string
-                    >
+                    IsExact<typeof ctx.callbackQuery.game_short_name, string>
                 >(true);
             }
             if (ctx.hasInlineQuery("123")) {
-                assertType<IsExact<typeof ctx.inlineQuery.id, string>>(
-                    true,
-                );
+                assertType<IsExact<typeof ctx.inlineQuery.id, string>>(true);
             }
         });
     });
@@ -357,12 +352,10 @@ describe("ctx update shortcuts", () => {
                 assertType<
                     IsMutuallyAssignable<typeof ctx.chat, Chat | undefined>
                 >(true);
-                assertType<
-                    IsExact<typeof ctx.chatId, number | undefined>
-                >(true);
-                assertType<
-                    IsExact<typeof ctx.msgId, number | undefined>
-                >(true);
+                assertType<IsExact<typeof ctx.chatId, number | undefined>>(
+                    true,
+                );
+                assertType<IsExact<typeof ctx.msgId, number | undefined>>(true);
             }
             if (ctx.has("shared_widget_query")) {
                 assertType<IsNullable<typeof ctx.from>>(false);

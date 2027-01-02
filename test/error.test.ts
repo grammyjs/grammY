@@ -5,11 +5,7 @@ describe("toHttpError", () => {
     it("should wrap errors", () => {
         const sensitiveLogs = false;
         const err = toHttpError("method", "secret", sensitiveLogs, 0);
-        assertIsError(
-            err,
-            HttpError,
-            "Network request for 'method' failed!",
-        );
+        assertIsError(err, HttpError, "Network request for 'method' failed!");
     });
 
     it("should include Telegram info", () => {

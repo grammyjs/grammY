@@ -24,7 +24,7 @@ export type MaybeArray<T> = T | T[];
  */
 export type LanguageCode =
     | ""
-    | typeof LanguageCodes[keyof typeof LanguageCodes];
+    | (typeof LanguageCodes)[keyof typeof LanguageCodes];
 
 // === HELPER RUNTIME CODE ===
 /** More readable aliases for {@link LanguageCode} values */
@@ -415,9 +415,9 @@ function preprocess(data: ConstructorParameters<typeof InputFile>[0]) {
     }
     return data;
 }
-declare const Deno: {
-    open(path: string): Promise<{ readable: AsyncIterable<Uint8Array> }>;
-} | undefined;
+declare const Deno:
+    | { open(path: string): Promise<{ readable: AsyncIterable<Uint8Array> }> }
+    | undefined;
 const isDeno = typeof Deno !== "undefined";
 declare const Bun: { file(path: string): Blob } | undefined;
 const isBun = typeof Bun !== "undefined";
@@ -457,7 +457,8 @@ export class ResponseError extends Error {
     }
 }
 function guessFilename(file: ReturnType<typeof preprocess>) {
-    if ("name" in file && file.name) { // (Bun)File
+    if ("name" in file && file.name) {
+        // (Bun)File
         return basename(file.name);
     }
     if ("path" in file) {
@@ -540,9 +541,7 @@ export interface Update {
     /**
      * New incoming channel post of any kind - text, photo, sticker, etc.
      */
-    channel_post?: Message & {
-        chat: { type: "channel" };
-    };
+    channel_post?: Message & { chat: { type: "channel" } };
     /**
      * New version of a channel post that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.
      */
@@ -557,9 +556,7 @@ export interface Update {
     /**
      * New message from a connected business account
      */
-    business_message?: Message & {
-        chat: { type: "private" };
-    };
+    business_message?: Message & { chat: { type: "private" } };
     /**
      * New version of a message from a connected business account
      */
@@ -932,11 +929,7 @@ export interface User {
  *
  * @see {@link https://core.telegram.org/bots/api#chat}
  */
-export type Chat =
-    | Chat.Private
-    | Chat.Group
-    | Chat.Supergroup
-    | Chat.Channel;
+export type Chat = Chat.Private | Chat.Group | Chat.Supergroup | Chat.Channel;
 export declare namespace Chat {
     /**
      * This object represents a private chat.
@@ -2530,16 +2523,15 @@ export interface MessageId {
  *
  * @see {@link https://core.telegram.org/bots/api#inaccessiblemessage}
  */
-export interface InaccessibleMessage extends
-    Omit<
-        // TypeScript cannot discriminate union types based on `0` and `number` so
-        // we work around this by including all other properties here. This mostly
-        // negates the benefit of having this interface in the first place, but not
-        // extending Message is not very ergonomic to use. If you have a better idea
-        // how to model this, please let us know!
-        Message,
-        "chat" | "message_id" | "date"
-    > {
+export interface InaccessibleMessage extends Omit<
+    // TypeScript cannot discriminate union types based on `0` and `number` so
+    // we work around this by including all other properties here. This mostly
+    // negates the benefit of having this interface in the first place, but not
+    // extending Message is not very ergonomic to use. If you have a better idea
+    // how to model this, please let us know!
+    Message,
+    "chat" | "message_id" | "date"
+> {
     /**
      * Chat the message belonged to
      */
@@ -2561,9 +2553,7 @@ export interface InaccessibleMessage extends
  *
  * @see {@link https://core.telegram.org/bots/api#maybeinaccessiblemessage}
  */
-export type MaybeInaccessibleMessage =
-    | Message
-    | InaccessibleMessage;
+export type MaybeInaccessibleMessage = Message | InaccessibleMessage;
 /**
  * This object represents one special entity in a text message. For example, hashtags, usernames, URLs, etc.
  *
@@ -6947,9 +6937,7 @@ export interface TonWalletCard {
  *
  * @see {@link https://core.telegram.org/bots/api#emojitype}
  */
-export type EmojiType =
-    | EmojiTypeEmoji
-    | EmojiTypeCustomEmoji;
+export type EmojiType = EmojiTypeEmoji | EmojiTypeCustomEmoji;
 /**
  * A regular emoji.
  *
@@ -6988,9 +6976,7 @@ export interface EmojiTypeCustomEmoji {
  *
  * @see {@link https://core.telegram.org/bots/api#chatsharetheme}
  */
-export type ChatShareTheme =
-    | ChatShareThemeEmoji
-    | ChatShareThemeUniqueGift;
+export type ChatShareTheme = ChatShareThemeEmoji | ChatShareThemeUniqueGift;
 /**
  * The theme with emoji placed on a background.
  *
@@ -7812,9 +7798,7 @@ export interface UniqueGiftInfo {
  *
  * @see {@link https://core.telegram.org/bots/api#ownedgift}
  */
-export type OwnedGift =
-    | OwnedGiftRegular
-    | OwnedGiftUnique;
+export type OwnedGift = OwnedGiftRegular | OwnedGiftUnique;
 /**
  * Describes a regular gift owned by a user or a chat.
  *
@@ -9019,7 +9003,8 @@ export class InputFile {
      * Determines how this `InputFile` is stringified via
      * {@link InputFile.toJSON}.
      */
-    public readonly _id: string = crypto.getRandomValues(new Uint8Array(8))
+    public readonly _id: string = crypto
+        .getRandomValues(new Uint8Array(8))
         .toHex();
     private consumed = false;
     private readonly fileData: ReturnType<typeof preprocess>;
@@ -9053,8 +9038,8 @@ export class InputFile {
             | { base64url: string }
             | { hex: string }
             | (() =>
-                | AsyncIterable<Uint8Array>
-                | Promise<AsyncIterable<Uint8Array>>),
+                  | AsyncIterable<Uint8Array>
+                  | Promise<AsyncIterable<Uint8Array>>),
         filename?: string,
     ) {
         this.fileData = preprocess(file);
@@ -9246,9 +9231,7 @@ export interface InputProfilePhotoAnimated {
  *
  * @see {@link https://core.telegram.org/bots/api#inputstorycontent}
  */
-export type InputStoryContent =
-    | InputStoryContentPhoto
-    | InputStoryContentVideo;
+export type InputStoryContent = InputStoryContentPhoto | InputStoryContentVideo;
 /**
  * Describes a photo to post as a story.
  *
@@ -12299,12 +12282,12 @@ export interface ApiMethods {
          * Color of the topic icon in RGB format. Currently, must be one of 7322096 (0x6FB9F0), 16766590 (0xFFD67E), 13338331 (0xCB86DB), 9367192 (0x8EEE98), 16749490 (0xFF93B2), or 16478047 (0xFB6F5F).
          */
         icon_color?:
-            | 0x6FB9F0
-            | 0xFFD67E
-            | 0xCB86DB
-            | 0x8EEE98
-            | 0xFF93B2
-            | 0xFB6F5F;
+            | 0x6fb9f0
+            | 0xffd67e
+            | 0xcb86db
+            | 0x8eee98
+            | 0xff93b2
+            | 0xfb6f5f;
         /**
          * Unique identifier of the custom emoji shown as the topic icon. Use {@link ApiMethods.getForumTopicIconStickers | getForumTopicIconStickers} to get all allowed custom emoji identifiers.
          */

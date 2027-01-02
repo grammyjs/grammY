@@ -44,12 +44,14 @@ export function matchFilter<C extends Context, Q extends FilterQuery>(
 ): FilterFunction<C, FilterQueryContext<C, Q>> {
     const queries = Array.isArray(filter) ? filter : [filter];
     const key = queries.join(",");
-    const predicate = filterQueryCache.get(key) ?? (() => {
-        const parsed = parse(queries);
-        const pred = compile(parsed);
-        filterQueryCache.set(key, pred);
-        return pred;
-    })();
+    const predicate =
+        filterQueryCache.get(key) ??
+        (() => {
+            const parsed = parse(queries);
+            const pred = compile(parsed);
+            filterQueryCache.set(key, pred);
+            return pred;
+        })();
     return (ctx: C): ctx is FilterQueryContext<C, Q> => predicate(ctx);
 }
 
@@ -103,9 +105,9 @@ export function preprocess(filter: string[]): string[][] {
         });
     if (expanded.length === 0) {
         throw new Error(
-            `Shortcuts in '${
-                filter.join(":")
-            }' do not expand to any valid filter query`,
+            `Shortcuts in '${filter.join(
+                ":",
+            )}' do not expand to any valid filter query`,
         );
     }
     return expanded;
@@ -118,11 +120,11 @@ function check(original: string[], preprocessed: string[][]): string[][] {
     else if (errors.length === 1) throw new Error(errors[0]);
     else {
         throw new Error(
-            `Invalid filter query '${
-                original.join(":")
-            }'. There are ${errors.length} errors after expanding the contained shortcuts: ${
-                errors.join("; ")
-            }`,
+            `Invalid filter query '${original.join(
+                ":",
+            )}'. There are ${errors.length} errors after expanding the contained shortcuts: ${errors.join(
+                "; ",
+            )}`,
         );
     }
 }
@@ -148,15 +150,15 @@ Permitted values are: ${permitted.map((k) => `'${k}'`).join(", ")}.`;
         return `Invalid L3 filter '${l3}' given in '${filter.join(":")}'. ${
             permitted.length === 0
                 ? `No further filtering is possible after '${l1}:${l2}'.`
-                : `Permitted values are: ${
-                    permitted.map((k) => `'${k}'`).join(", ")
-                }.`
+                : `Permitted values are: ${permitted
+                      .map((k) => `'${k}'`)
+                      .join(", ")}.`
         }`;
     }
     if (n.length === 0) return true;
-    return `Cannot filter further than three levels, ':${
-        n.join(":")
-    }' is invalid!`;
+    return `Cannot filter further than three levels, ':${n.join(
+        ":",
+    )}' is invalid!`;
 }
 interface LTree {
     [l1: string]: { [l2: string]: Set<string> };
@@ -189,16 +191,17 @@ function arborist(tree: LTree): Pred {
         const l2Predicates = Object.entries(subtree).map(([l2, set]) => {
             const l2Pred: Pred = (obj) => obj[l2];
             const l3Predicates = Array.from(set).map((l3) => {
-                const l3Pred: Pred = l3 === "me" // special handling for `me` shortcut
-                    ? (obj, ctx) => {
-                        const me = ctx.me.id;
-                        return testMaybeArray(obj, (u) => u.id === me);
-                    }
-                    : (obj) =>
-                        testMaybeArray(
-                            obj,
-                            (e) => e[l3] || e.type === l3 || e === l3,
-                        );
+                const l3Pred: Pred =
+                    l3 === "me" // special handling for `me` shortcut
+                        ? (obj, ctx) => {
+                              const me = ctx.me.id;
+                              return testMaybeArray(obj, (u) => u.id === me);
+                          }
+                        : (obj) =>
+                              testMaybeArray(
+                                  obj,
+                                  (e) => e[l3] || e.type === l3 || e === l3,
+                              );
                 return l3Pred;
             });
             return l3Predicates.length === 0
@@ -264,11 +267,7 @@ const STICKER_KEYS = {
     is_video: {},
     premium_animation: {},
 } as const;
-const REACTION_KEYS = {
-    emoji: {},
-    custom_emoji: {},
-    paid: {},
-} as const;
+const REACTION_KEYS = { emoji: {}, custom_emoji: {}, paid: {} } as const;
 const GIFT_INFO_KEYS = {
     is_upgrade_separate: {},
     can_be_upgraded: {},
@@ -502,7 +501,8 @@ type S = typeof UPDATE_KEYS;
 // E.g. 'message' suggestions
 type L1S = KeyOf<S>;
 // E.g. 'message:entities' suggestions
-type L2S<L1 extends L1S = L1S> = L1 extends unknown ? `${L1}:${KeyOf<S[L1]>}`
+type L2S<L1 extends L1S = L1S> = L1 extends unknown
+    ? `${L1}:${KeyOf<S[L1]>}`
     : never;
 // E.g. 'message:entities:url' suggestions
 type L3S<L1 extends L1S = L1S> = L1 extends unknown ? L3S_<L1> : never;
@@ -513,30 +513,34 @@ type L3S_<
 // Suggestions for all three combined
 type L123 = L1S | L2S | L3S;
 // E.g. 'message::url' generation
-type InjectShortcuts<Q extends L123 = L123> = Q extends
-    `${infer L1}:${infer L2}:${infer L3}`
-    ? `${CollapseL1<L1, L1Shortcuts>}:${CollapseL2<L2, L2Shortcuts>}:${L3}`
-    : Q extends `${infer L1}:${infer L2}`
-        ? `${CollapseL1<L1, L1Shortcuts>}:${CollapseL2<L2>}`
-    : CollapseL1<Q>;
+type InjectShortcuts<Q extends L123 = L123> =
+    Q extends `${infer L1}:${infer L2}:${infer L3}`
+        ? `${CollapseL1<L1, L1Shortcuts>}:${CollapseL2<L2, L2Shortcuts>}:${L3}`
+        : Q extends `${infer L1}:${infer L2}`
+          ? `${CollapseL1<L1, L1Shortcuts>}:${CollapseL2<L2>}`
+          : CollapseL1<Q>;
 // Add L1 shortcuts
 type CollapseL1<
     Q extends string,
     L extends L1Shortcuts = Exclude<L1Shortcuts, "">,
 > =
     | Q
-    | (L extends string ? Q extends typeof L1_SHORTCUTS[L][number] ? L
-        : never
-        : never);
+    | (L extends string
+          ? Q extends (typeof L1_SHORTCUTS)[L][number]
+              ? L
+              : never
+          : never);
 // Add L2 shortcuts
 type CollapseL2<
     Q extends string,
     L extends L2Shortcuts = Exclude<L2Shortcuts, "">,
 > =
     | Q
-    | (L extends string ? Q extends typeof L2_SHORTCUTS[L][number] ? L
-        : never
-        : never);
+    | (L extends string
+          ? Q extends (typeof L2_SHORTCUTS)[L][number]
+              ? L
+              : never
+          : never);
 // All queries
 type ComputeFilterQueryList = InjectShortcuts;
 
@@ -623,13 +627,13 @@ type L1Discriminator<
  * //     = never
  * ```
  */
-type L2Parts<
-    Q extends string,
-    L1 extends string,
-> = L1 extends Q ? never
-    : Q extends `${L1}:${infer L2}:${string}` ? L2
-    : Q extends `${L1}:${infer L2}` ? L2
-    : never;
+type L2Parts<Q extends string, L1 extends string> = L1 extends Q
+    ? never
+    : Q extends `${L1}:${infer L2}:${string}`
+      ? L2
+      : Q extends `${L1}:${infer L2}`
+        ? L2
+        : never;
 
 /**
  * Describes the object behind the update key `L1`. In contrast to update keys,
@@ -670,17 +674,17 @@ type L2Parts<
  */
 type L2Discriminator<L1 extends string, L2 extends string> =
     // L2 fields implied by L1
-    & Record<
+    Record<
         L1 extends KeyOf<L1Equivalents> ? L1Equivalents[L1] : never,
         Present
-    >
-    // L2 fields queried, or implied by queried L2 fields
-    & ([L2] extends [never] ? unknown
-        : L2Variants<
-            L2,
-            L1 extends KeyOf<L2Equivalents> ? L2Equivalents[L1]
-                : []
-        >);
+    > &
+        // L2 fields queried, or implied by queried L2 fields
+        ([L2] extends [never]
+            ? unknown
+            : L2Variants<
+                  L2,
+                  L1 extends KeyOf<L2Equivalents> ? L2Equivalents[L1] : []
+              >);
 
 // === L2 VARIANTS ===
 // Two properties of TypeScript dictate how the variants have to look:
@@ -735,7 +739,9 @@ type L2Variants<Q extends string, R extends Rule[]> = MatchState<
  * ```
  */
 type ConnectedKeys<Q extends string, R extends Rule> = R extends unknown
-    ? R[0] extends Q ? R[number] : never
+    ? R[0] extends Q
+        ? R[number]
+        : never
     : never;
 
 /**
@@ -753,7 +759,8 @@ type ConnectedKeys<Q extends string, R extends Rule> = R extends unknown
 type ImpliedStates<Q extends string, R extends Rule[]> = R extends [
     [infer S extends string, infer T extends string],
     ...infer Rest extends Rule[],
-] ? (S extends Q ? ImpliedState<Q, S, T> : unknown) & ImpliedStates<Q, Rest>
+]
+    ? (S extends Q ? ImpliedState<Q, S, T> : unknown) & ImpliedStates<Q, Rest>
     : unknown;
 
 /**
@@ -810,9 +817,10 @@ type MatchState<
     State,
     K extends string,
     F extends string = PickKey<K>,
-> = State extends AnyPresent<Q>
-    ? State & ([Exclude<K, F>] extends [never] ? Either<F> : unknown)
-    : State & AtLeastOne<K, F>;
+> =
+    State extends AnyPresent<Q>
+        ? State & ([Exclude<K, F>] extends [never] ? Either<F> : unknown)
+        : State & AtLeastOne<K, F>;
 
 /**
  * Requires one of the keys `K` without listing all their combinations. Only two
@@ -840,9 +848,7 @@ type AtLeastOne<
     F extends string = PickKey<K>,
     G extends string = PickKey<Exclude<K, F>>,
     R extends string = Exclude<K, F | G>,
-> =
-    | (AnyPresent<F | G> & Either<F> & Either<G> & Absent<R>)
-    | AnyPresent<R>;
+> = (AnyPresent<F | G> & Either<F> & Either<G> & Absent<R>) | AnyPresent<R>;
 
 // === FIELD IMPLICATION RULES ===
 
@@ -893,8 +899,10 @@ type MessageEquivalents = [
  *
  * In some sense, this type computes `matchFilter` on the type level.
  */
-export type FilterQueryContext<C extends Context, Q extends FilterQuery> =
-    PerformQuery<C, RunQuery<ExpandShortcuts<Q>>>;
+export type FilterQueryContext<
+    C extends Context,
+    Q extends FilterQuery,
+> = PerformQuery<C, RunQuery<ExpandShortcuts<Q>>>;
 /** Same as `FilterQueryContext`, but without adding custom context properties. */
 export type FilterQueryContextCore<Q extends FilterQuery> = PerformQueryCore<
     RunQuery<ExpandShortcuts<Q>>
@@ -912,22 +920,21 @@ type PerformQueryCore<U extends object> = U extends unknown
     : never;
 
 /** Installs a narrowed update on a custom context type. */
-type FilteredContext<C extends Context, U extends Update> =
-    & C
-    & FilteredContextCore<U>;
+type FilteredContext<C extends Context, U extends Update> = C &
+    FilteredContextCore<U>;
 
 // generate a structure with all aliases for a narrowed update
-type FilteredContextCore<U extends Update> =
-    & Record<"update", U>
-    & Shortcuts<U>;
+type FilteredContextCore<U extends Update> = Record<"update", U> & Shortcuts<U>;
 
 // helper type to infer shortcuts on context object based on present properties,
 // must be in sync with shortcut impl!
 interface Shortcuts<U extends Update> {
     message: [U["message"]] extends [object] ? U["message"] : undefined;
-    editedMessage: [U["edited_message"]] extends [object] ? U["edited_message"]
+    editedMessage: [U["edited_message"]] extends [object]
+        ? U["edited_message"]
         : undefined;
-    channelPost: [U["channel_post"]] extends [object] ? U["channel_post"]
+    channelPost: [U["channel_post"]] extends [object]
+        ? U["channel_post"]
         : undefined;
     editedChannelPost: [U["edited_channel_post"]] extends [object]
         ? U["edited_channel_post"]
@@ -944,7 +951,8 @@ interface Shortcuts<U extends Update> {
     deletedBusinessMessages: [U["deleted_business_messages"]] extends [object]
         ? U["deleted_business_messages"]
         : undefined;
-    guestMessage: [U["guest_message"]] extends [object] ? U["guest_message"]
+    guestMessage: [U["guest_message"]] extends [object]
+        ? U["guest_message"]
         : undefined;
     stoppedMessageGeneration: [U["stopped_message_generation"]] extends [object]
         ? U["stopped_message_generation"]
@@ -955,31 +963,39 @@ interface Shortcuts<U extends Update> {
     messageReactionCount: [U["message_reaction_count"]] extends [object]
         ? U["message_reaction_count"]
         : undefined;
-    inlineQuery: [U["inline_query"]] extends [object] ? U["inline_query"]
+    inlineQuery: [U["inline_query"]] extends [object]
+        ? U["inline_query"]
         : undefined;
     chosenInlineResult: [U["chosen_inline_result"]] extends [object]
         ? U["chosen_inline_result"]
         : undefined;
-    callbackQuery: [U["callback_query"]] extends [object] ? U["callback_query"]
+    callbackQuery: [U["callback_query"]] extends [object]
+        ? U["callback_query"]
         : undefined;
-    widgetQuery: [U["widget_query"]] extends [object] ? U["widget_query"]
+    widgetQuery: [U["widget_query"]] extends [object]
+        ? U["widget_query"]
         : undefined;
     sharedWidgetQuery: [U["shared_widget_query"]] extends [object]
         ? U["shared_widget_query"]
         : undefined;
-    shippingQuery: [U["shipping_query"]] extends [object] ? U["shipping_query"]
+    shippingQuery: [U["shipping_query"]] extends [object]
+        ? U["shipping_query"]
         : undefined;
     preCheckoutQuery: [U["pre_checkout_query"]] extends [object]
         ? U["pre_checkout_query"]
         : undefined;
     poll: [U["poll"]] extends [object] ? U["poll"] : undefined;
-    pollAnswer: [U["poll_answer"]] extends [object] ? U["poll_answer"]
+    pollAnswer: [U["poll_answer"]] extends [object]
+        ? U["poll_answer"]
         : undefined;
-    myChatMember: [U["my_chat_member"]] extends [object] ? U["my_chat_member"]
+    myChatMember: [U["my_chat_member"]] extends [object]
+        ? U["my_chat_member"]
         : undefined;
-    chatMember: [U["chat_member"]] extends [object] ? U["chat_member"]
+    chatMember: [U["chat_member"]] extends [object]
+        ? U["chat_member"]
         : undefined;
-    managedBot: [U["managed_bot"]] extends [object] ? U["managed_bot"]
+    managedBot: [U["managed_bot"]] extends [object]
+        ? U["managed_bot"]
         : undefined;
     chatJoinRequest: [U["chat_join_request"]] extends [object]
         ? U["chat_join_request"]
@@ -991,102 +1007,146 @@ interface Shortcuts<U extends Update> {
     purchasedPaidMedia: [U["purchased_paid_media"]] extends [object]
         ? U["purchased_paid_media"]
         : undefined;
-    subscription: [U["subscription"]] extends [object] ? U["subscription"]
+    subscription: [U["subscription"]] extends [object]
+        ? U["subscription"]
         : undefined;
 
-    msg: [U["message"]] extends [object] ? U["message"]
-        : [U["edited_message"]] extends [object] ? U["edited_message"]
-        : [U["channel_post"]] extends [object] ? U["channel_post"]
-        : [U["edited_channel_post"]] extends [object] ? U["edited_channel_post"]
-        : [U["business_message"]] extends [object] ? U["business_message"]
-        : [U["edited_business_message"]] extends [object]
-            ? U["edited_business_message"]
-        : [U["guest_message"]] extends [object] ? U["guest_message"]
-        : [U["callback_query"]] extends [object]
-            ? U["callback_query"]["message"]
-        : undefined;
+    msg: [U["message"]] extends [object]
+        ? U["message"]
+        : [U["edited_message"]] extends [object]
+          ? U["edited_message"]
+          : [U["channel_post"]] extends [object]
+            ? U["channel_post"]
+            : [U["edited_channel_post"]] extends [object]
+              ? U["edited_channel_post"]
+              : [U["business_message"]] extends [object]
+                ? U["business_message"]
+                : [U["edited_business_message"]] extends [object]
+                  ? U["edited_business_message"]
+                  : [U["guest_message"]] extends [object]
+                    ? U["guest_message"]
+                    : [U["callback_query"]] extends [object]
+                      ? U["callback_query"]["message"]
+                      : undefined;
     txt: [Shortcuts<U>["msg"]] extends [{ text: string } | { caption: string }]
         ? string
-        : [Shortcuts<U>["msg"]] extends [undefined] ? undefined
-        : string | undefined;
-    msgId: [U["callback_query"]] extends [object] ? number | undefined
-        : [Shortcuts<U>["msg"]] extends [object] ? number
-        : [U["widget_query"]] extends [object] ? number | undefined
-        : [U["message_reaction"]] extends [object] ? number
-        : [U["message_reaction_count"]] extends [object] ? number
-        : undefined;
+        : [Shortcuts<U>["msg"]] extends [undefined]
+          ? undefined
+          : string | undefined;
+    msgId: [U["callback_query"]] extends [object]
+        ? number | undefined
+        : [Shortcuts<U>["msg"]] extends [object]
+          ? number
+          : [U["widget_query"]] extends [object]
+            ? number | undefined
+            : [U["message_reaction"]] extends [object]
+              ? number
+              : [U["message_reaction_count"]] extends [object]
+                ? number
+                : undefined;
     // inlineMessageId: disregarded here because always optional on all types
     chat: [U["callback_query"]] extends [object]
         ? NonNullable<U["callback_query"]["message"]>["chat"] | undefined
-        : [Shortcuts<U>["msg"]] extends [object] ? Shortcuts<U>["msg"]["chat"]
-        : [U["widget_query"]] extends [object] ? U["widget_query"]["chat"]
-        : [U["deleted_business_messages"]] extends [object]
-            ? U["deleted_business_messages"]["chat"]
-        : [U["stopped_message_generation"]] extends [object]
-            ? U["stopped_message_generation"]["chat"]
-        : [U["message_reaction"]] extends [object]
-            ? U["message_reaction"]["chat"]
-        : [U["message_reaction_count"]] extends [object]
-            ? U["message_reaction_count"]["chat"]
-        : [U["my_chat_member"]] extends [object] ? U["my_chat_member"]["chat"]
-        : [U["chat_member"]] extends [object] ? U["chat_member"]["chat"]
-        : [U["chat_join_request"]] extends [object]
-            ? U["chat_join_request"]["chat"]
-        : [U["chat_boost"]] extends [object] ? U["chat_boost"]["chat"]
-        : [U["removed_chat_boost"]] extends [object]
-            ? U["removed_chat_boost"]["chat"]
-        : undefined;
-    chatId: [U["chat_join_request"]] extends [object] ? number
-        : [U["callback_query"]] extends [object] ? number | undefined
-        : [U["widget_query"]] extends [object] ? number | undefined
-        : [Shortcuts<U>["chat"]] extends [object] ? number
-        : [U["business_connection"]] extends [object] ? number
-        : undefined;
+        : [Shortcuts<U>["msg"]] extends [object]
+          ? Shortcuts<U>["msg"]["chat"]
+          : [U["widget_query"]] extends [object]
+            ? U["widget_query"]["chat"]
+            : [U["deleted_business_messages"]] extends [object]
+              ? U["deleted_business_messages"]["chat"]
+              : [U["stopped_message_generation"]] extends [object]
+                ? U["stopped_message_generation"]["chat"]
+                : [U["message_reaction"]] extends [object]
+                  ? U["message_reaction"]["chat"]
+                  : [U["message_reaction_count"]] extends [object]
+                    ? U["message_reaction_count"]["chat"]
+                    : [U["my_chat_member"]] extends [object]
+                      ? U["my_chat_member"]["chat"]
+                      : [U["chat_member"]] extends [object]
+                        ? U["chat_member"]["chat"]
+                        : [U["chat_join_request"]] extends [object]
+                          ? U["chat_join_request"]["chat"]
+                          : [U["chat_boost"]] extends [object]
+                            ? U["chat_boost"]["chat"]
+                            : [U["removed_chat_boost"]] extends [object]
+                              ? U["removed_chat_boost"]["chat"]
+                              : undefined;
+    chatId: [U["chat_join_request"]] extends [object]
+        ? number
+        : [U["callback_query"]] extends [object]
+          ? number | undefined
+          : [U["widget_query"]] extends [object]
+            ? number | undefined
+            : [Shortcuts<U>["chat"]] extends [object]
+              ? number
+              : [U["business_connection"]] extends [object]
+                ? number
+                : undefined;
     from: [U["business_connection"]] extends [object]
         ? U["business_connection"]["user"]
         : [U["message_reaction"]] extends [object]
-            ? U["message_reaction"]["user"]
-        : [U["managed_bot"]] extends [object] ? U["managed_bot"]["user"]
-        : [U["chat_boost"]] extends [object]
-            ? U["chat_boost"]["boost"]["source"]["user"]
-        : [U["removed_chat_boost"]] extends [object]
-            ? U["removed_chat_boost"]["source"]["user"]
-        : [U["subscription"]] extends [object] ? U["subscription"]["user"]
-        : [U["poll_answer"]] extends [object] ? U["poll_answer"]["user"]
-        : [U["callback_query"]] extends [object] ? U["callback_query"]["from"]
-        : [U["widget_query"]] extends [object] ? U["widget_query"]["from"]
-        : [U["shared_widget_query"]] extends [object]
-            ? U["shared_widget_query"]["from"]
-        : [Shortcuts<U>["msg"]] extends [object] ? Shortcuts<U>["msg"]["from"]
-        : [U["inline_query"]] extends [object] ? U["inline_query"]["from"]
-        : [U["chosen_inline_result"]] extends [object]
-            ? U["chosen_inline_result"]["from"]
-        : [U["shipping_query"]] extends [object] ? U["shipping_query"]["from"]
-        : [U["pre_checkout_query"]] extends [object]
-            ? U["pre_checkout_query"]["from"]
-        : [U["my_chat_member"]] extends [object] ? U["my_chat_member"]["from"]
-        : [U["chat_member"]] extends [object] ? U["chat_member"]["from"]
-        : [U["chat_join_request"]] extends [object]
-            ? U["chat_join_request"]["from"]
-        : [U["purchased_paid_media"]] extends [object]
-            ? U["purchased_paid_media"]["from"]
-        : undefined;
-    fromId: [Shortcuts<U>["from"]] extends [object] ? number
-        : [Shortcuts<U>["from"]] extends [undefined] ? undefined
-        : number | undefined;
-    managedBotId: [U["managed_bot"]] extends [object] ? number
+          ? U["message_reaction"]["user"]
+          : [U["managed_bot"]] extends [object]
+            ? U["managed_bot"]["user"]
+            : [U["chat_boost"]] extends [object]
+              ? U["chat_boost"]["boost"]["source"]["user"]
+              : [U["removed_chat_boost"]] extends [object]
+                ? U["removed_chat_boost"]["source"]["user"]
+                : [U["subscription"]] extends [object]
+                  ? U["subscription"]["user"]
+                  : [U["poll_answer"]] extends [object]
+                    ? U["poll_answer"]["user"]
+                    : [U["callback_query"]] extends [object]
+                      ? U["callback_query"]["from"]
+                      : [U["widget_query"]] extends [object]
+                        ? U["widget_query"]["from"]
+                        : [U["shared_widget_query"]] extends [object]
+                          ? U["shared_widget_query"]["from"]
+                          : [Shortcuts<U>["msg"]] extends [object]
+                            ? Shortcuts<U>["msg"]["from"]
+                            : [U["inline_query"]] extends [object]
+                              ? U["inline_query"]["from"]
+                              : [U["chosen_inline_result"]] extends [object]
+                                ? U["chosen_inline_result"]["from"]
+                                : [U["shipping_query"]] extends [object]
+                                  ? U["shipping_query"]["from"]
+                                  : [U["pre_checkout_query"]] extends [object]
+                                    ? U["pre_checkout_query"]["from"]
+                                    : [U["my_chat_member"]] extends [object]
+                                      ? U["my_chat_member"]["from"]
+                                      : [U["chat_member"]] extends [object]
+                                        ? U["chat_member"]["from"]
+                                        : [U["chat_join_request"]] extends [
+                                                object,
+                                            ]
+                                          ? U["chat_join_request"]["from"]
+                                          : [
+                                                  U["purchased_paid_media"],
+                                              ] extends [object]
+                                            ? U["purchased_paid_media"]["from"]
+                                            : undefined;
+    fromId: [Shortcuts<U>["from"]] extends [object]
+        ? number
+        : [Shortcuts<U>["from"]] extends [undefined]
+          ? undefined
+          : number | undefined;
+    managedBotId: [U["managed_bot"]] extends [object]
+        ? number
         : [Shortcuts<U>["msg"]] extends [{ managed_bot_created: object }]
-            ? number
-        : [Shortcuts<U>["msg"]] extends [undefined] ? undefined
-        : number | undefined;
+          ? number
+          : [Shortcuts<U>["msg"]] extends [undefined]
+            ? undefined
+            : number | undefined;
     businessConnectionId: [U["callback_query"]] extends [object]
         ? string | undefined
         : [Shortcuts<U>["msg"]] extends [{ business_connection_id: string }]
-            ? string
-        : [Shortcuts<U>["msg"]] extends [object] ? string | undefined
-        : [U["business_connection"]] extends [object] ? string
-        : [U["deleted_business_messages"]] extends [object] ? string
-        : undefined;
+          ? string
+          : [Shortcuts<U>["msg"]] extends [object]
+            ? string | undefined
+            : [U["business_connection"]] extends [object]
+              ? string
+              : [U["deleted_business_messages"]] extends [object]
+                ? string
+                : undefined;
 }
 
 // === QUERY SHORTCUTS ===
@@ -1113,16 +1173,17 @@ const L2_SHORTCUTS = {
 type L1Shortcuts = KeyOf<typeof L1_SHORTCUTS>;
 type L2Shortcuts = KeyOf<typeof L2_SHORTCUTS>;
 
-type ExpandShortcuts<Q extends string> = Q extends
-    `${infer L1}:${infer L2}:${infer L3}`
-    ? `${ExpandL1<L1>}:${ExpandL2<L2>}:${L3}`
-    : Q extends `${infer L1}:${infer L2}` ? `${ExpandL1<L1>}:${ExpandL2<L2>}`
-    : ExpandL1<Q>;
+type ExpandShortcuts<Q extends string> =
+    Q extends `${infer L1}:${infer L2}:${infer L3}`
+        ? `${ExpandL1<L1>}:${ExpandL2<L2>}:${L3}`
+        : Q extends `${infer L1}:${infer L2}`
+          ? `${ExpandL1<L1>}:${ExpandL2<L2>}`
+          : ExpandL1<Q>;
 type ExpandL1<S extends string> = S extends L1Shortcuts
-    ? typeof L1_SHORTCUTS[S][number]
+    ? (typeof L1_SHORTCUTS)[S][number]
     : S;
 type ExpandL2<S extends string> = S extends L2Shortcuts
-    ? typeof L2_SHORTCUTS[S][number]
+    ? (typeof L2_SHORTCUTS)[S][number]
     : S;
 
 // === GENERIC TYPE HELPERS ===
@@ -1137,7 +1198,8 @@ type Absent<K extends string> = Partial<Record<K, undefined>>;
 type AnyPresent<K extends string> = { [P in K]: Record<P, Present> }[K];
 
 /** Splits a variant in two so that checking for the key `K` can narrow it. */
-type Either<K extends string> = [K] extends [never] ? unknown
+type Either<K extends string> = [K] extends [never]
+    ? unknown
     : Record<K, Present> | Absent<K>;
 
 /**
@@ -1147,7 +1209,10 @@ type Either<K extends string> = [K] extends [never] ? unknown
  *
  * Results must not depend on which key is picked.
  */
-type PickKey<K extends string> =
-    (K extends unknown ? (x: () => K) => void : never) extends
-        (x: infer I) => void ? I extends () => infer P ? P & K : never
-        : never;
+type PickKey<K extends string> = (
+    K extends unknown ? (x: () => K) => void : never
+) extends (x: infer I) => void
+    ? I extends () => infer P
+        ? P & K
+        : never
+    : never;

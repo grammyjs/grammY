@@ -55,12 +55,7 @@ export function toBotApiError<R extends RawApi>(
             break;
     }
     const payload: Present = p ?? {};
-    return new BotApiError(
-        `Call to '${method}' failed!`,
-        err,
-        method,
-        payload,
-    );
+    return new BotApiError(`Call to '${method}' failed!`, err, method, payload);
 }
 
 /**
@@ -90,8 +85,12 @@ export class HttpError extends Error {
 function isTelegramError(
     err: unknown,
 ): err is { status: string; statusText: string } {
-    return (typeof err === "object" && err !== null &&
-        "status" in err && "statusText" in err);
+    return (
+        typeof err === "object" &&
+        err !== null &&
+        "status" in err &&
+        "statusText" in err
+    );
 }
 export function toHttpError(
     method: string,

@@ -32,19 +32,16 @@ describe("webhook", () => {
     const bot = new Bot("dummy", { me: {} as unknown as BotFullInfo });
 
     it("AWS Lambda should be compatible with grammY adapter", () => {
-        const _handler = (event: APIGatewayProxyEventV2, context: LambdaContext) =>
-            webhookAdapters.awsLambdaAsync(bot)(
-                event,
-                context,
-            );
+        const _handler = (
+            event: APIGatewayProxyEventV2,
+            context: LambdaContext,
+        ) => webhookAdapters.awsLambdaAsync(bot)(event, context);
     });
 
     it("Bun.serve should be compatible with grammY adapter", () => {
-        type BunServe = (
-            options: {
-                fetch: (request: Request) => Response | Promise<Response>;
-            },
-        ) => object;
+        type BunServe = (options: {
+            fetch: (request: Request) => Response | Promise<Response>;
+        }) => object;
 
         const handler = webhookAdapters.bun(bot);
         const serve = (() => {}) as unknown as BunServe;
@@ -119,9 +116,7 @@ describe("webhook", () => {
         } as unknown as NextApiRequest;
         const res = {
             end: () => {},
-            status: (_code) => ({
-                send: (_data) => {},
-            }),
+            status: (_code) => ({ send: (_data) => {} }),
         } as NextApiResponse;
         const handler = webhookAdapters.nextJs(bot);
         await handler(req, res);
@@ -208,9 +203,7 @@ describe("webhook", () => {
             const handler = webhookAdapters.stdHttp(bot);
 
             const res = await handler(
-                new Request("https://fake-api.com", {
-                    method: "POST",
-                }),
+                new Request("https://fake-api.com", { method: "POST" }),
             );
 
             assertEquals(res.status, 400);
@@ -272,9 +265,12 @@ describe("webhook functionality", () => {
 
             const unauthorizedSpy = spy(() => {});
             for (const header of ["wrong-token", "correct-tokeN"]) {
-                await handler(testUpdate, () => {}, { header }, {
-                    unauthorized: unauthorizedSpy,
-                });
+                await handler(
+                    testUpdate,
+                    () => {},
+                    { header },
+                    { unauthorized: unauthorizedSpy },
+                );
             }
 
             // Verify unauthorized was called
@@ -595,12 +591,15 @@ describe("webhook functionality", () => {
 
         it("should send JSON via Worktop", async () => {
             const send = spy((..._args: unknown[]) => {});
-            await webhookAdapters.worktop(createReplyingBot())({
-                json: () => Promise.resolve(testUpdate),
-                headers: new Headers(),
-                method,
-                path,
-            }, { end: () => {}, send });
+            await webhookAdapters.worktop(createReplyingBot())(
+                {
+                    json: () => Promise.resolve(testUpdate),
+                    headers: new Headers(),
+                    method,
+                    path,
+                },
+                { end: () => {}, send },
+            );
             assertEquals(send.calls[0].args, [200, json, contentType]);
         });
     });

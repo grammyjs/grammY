@@ -38,9 +38,9 @@ export type SendData<R extends RawApi = RawApi> =
     | string
     | (Partial<ApiParameters<"sendMessage", R>> & { text: string })
     | (Partial<ApiParameters<"sendLivePhoto", R>> & {
-        live_photo: Present;
-        photo: Present;
-    })
+          live_photo: Present;
+          photo: Present;
+      })
     | (Partial<ApiParameters<"sendPhoto", R>> & { photo: Present })
     | (Partial<ApiParameters<"sendAudio", R>> & { audio: Present })
     | (Partial<ApiParameters<"sendDocument", R>> & { document: Present })
@@ -49,37 +49,37 @@ export type SendData<R extends RawApi = RawApi> =
     | (Partial<ApiParameters<"sendVoice", R>> & { voice: Present })
     | (Partial<ApiParameters<"sendVideoNote", R>> & { video_note: Present })
     | (Partial<ApiParameters<"sendPaidMedia", R>> & {
-        media: Present;
-        star_count: Present;
-    })
+          media: Present;
+          star_count: Present;
+      })
     | (Partial<ApiParameters<"sendLocation", R>> & {
-        latitude: Present;
-        longitude: Present;
-    })
+          latitude: Present;
+          longitude: Present;
+      })
     | (Partial<ApiParameters<"sendVenue", R>> & {
-        latitude: Present;
-        longitude: Present;
-        title: Present;
-        address: Present;
-    })
+          latitude: Present;
+          longitude: Present;
+          title: Present;
+          address: Present;
+      })
     | (Partial<ApiParameters<"sendContact", R>> & {
-        phone_number: Present;
-        first_name: Present;
-    })
+          phone_number: Present;
+          first_name: Present;
+      })
     | (Partial<ApiParameters<"sendPoll", R>> & {
-        question: Present;
-        options: Present;
-    })
+          question: Present;
+          options: Present;
+      })
     | (Partial<ApiParameters<"sendDice", R>> & { emoji: Present })
     | (Partial<ApiParameters<"sendSticker", R>> & { sticker: Present })
     | (Partial<ApiParameters<"sendRichMessage", R>> & { rich_message: Present })
     | (Partial<ApiParameters<"sendInvoice", R>> & {
-        title: Present;
-        description: Present;
-        payload: Present;
-        currency: Present;
-        prices: Present;
-    });
+          title: Present;
+          description: Present;
+          payload: Present;
+          currency: Present;
+          prices: Present;
+      });
 
 /** Identifies a message in a chat */
 export interface ChatMessageTarget {
@@ -99,12 +99,12 @@ export type EditData<R extends RawApi = RawApi> =
     | (Partial<ApiParameters<"editMessageCaption", R>> & { caption: Present })
     | (Partial<ApiParameters<"editMessageMedia", R>> & { media: Present })
     | (Partial<ApiParameters<"editMessageLiveLocation", R>> & {
-        latitude: Present;
-        longitude: Present;
-    })
+          latitude: Present;
+          longitude: Present;
+      })
     | (Partial<ApiParameters<"editMessageReplyMarkup", R>> & {
-        reply_markup: Present;
-    });
+          reply_markup: Present;
+      });
 
 /**
  * Small utility interface that abstracts from webhook reply calls of different
@@ -137,8 +137,8 @@ export type ApiParameters<
 export type ApiCallResult<
     M extends string & keyof R,
     R extends RawApi = RawApi,
-> // oxlint-disable-next-line typescript/no-explicit-any
- = R[M] extends (...args: any[]) => infer R ? Awaited<R> : never;
+> = // oxlint-disable-next-line typescript/no-explicit-any
+    R[M] extends (...args: any[]) => infer R ? Awaited<R> : never;
 /**
  * Type of a function that can perform an API call. Used for Transformers.
  */
@@ -339,23 +339,24 @@ class ApiClient<R extends RawApi> {
         const timeout = createTimeout(controller, opts.timeoutSeconds, method);
         const streamErr = createStreamError(controller);
         // Build request URL and config
-        const url = opts.buildUrl(
-            opts.apiRoot,
-            this.token,
-            method,
-            { test: opts.environment === "test" },
-        );
+        const url = opts.buildUrl(opts.apiRoot, this.token, method, {
+            test: opts.environment === "test",
+        });
         const onErr = (err: unknown) => streamErr.catch(err);
         const config = prepared.requiresFormDataUpload
             ? createFormDataPayload(payload, prepared.files, onErr)
             : createJsonPayload(payload);
-        const sig = signal === undefined
-            ? controller.signal
-            : AbortSignal.any([signal, controller.signal]);
+        const sig =
+            signal === undefined
+                ? controller.signal
+                : AbortSignal.any([signal, controller.signal]);
         const options = { ...opts.baseFetchConfig, signal: sig, ...config };
         // Perform fetch call
-        const successPromise = fetch(url, options).then((res) =>
-            res.json() as Promise<ApiResponse<ApiCallResult<D["method"], R>>>
+        const successPromise = fetch(url, options).then(
+            (res) =>
+                res.json() as Promise<
+                    ApiResponse<ApiCallResult<D["method"], R>>
+                >,
         );
         // Those are the three possible outcomes of the fetch call:
         const operations = [successPromise, streamErr.promise, timeout.promise];
@@ -374,10 +375,7 @@ class ApiClient<R extends RawApi> {
         return this.transformer.use(...tf);
     }
 
-    async callApi<D extends CallData<R>>(
-        callData: D,
-        signal?: AbortSignal,
-    ) {
+    async callApi<D extends CallData<R>>(callData: D, signal?: AbortSignal) {
         const tf = this.transformer.transformer();
         const call: ApiCallFn<R> = (method, signal) =>
             this.call(method, signal);
@@ -407,11 +405,17 @@ export function createRawApi<R extends RawApi>(
 ): TransformableApi<R> {
     const client = new ApiClient<R>(token, options, webhookReplyEnvelope);
     const proxyHandler: ProxyHandler<R> = {
-        get(_, method: string & keyof R | "toJSON") {
-            return method === "toJSON" ? "__internal" : (
-                payload: ApiParameters<typeof method, R>,
-                signal: AbortSignal,
-            ) => client.callApi({ method, payload } as CallData<R>, signal);
+        get(_, method: (string & keyof R) | "toJSON") {
+            return method === "toJSON"
+                ? "__internal"
+                : (
+                      payload: ApiParameters<typeof method, R>,
+                      signal: AbortSignal,
+                  ) =>
+                      client.callApi(
+                          { method, payload } as CallData<R>,
+                          signal,
+                      );
         },
         ...proxyMethods,
     };
@@ -465,8 +469,7 @@ function createTimeout(
     let handle: Timeout["handle"] = undefined;
     const promise = new Promise<never>((_, reject) => {
         handle = setTimeout(() => {
-            const msg =
-                `Request to '${method}' timed out after ${seconds} seconds`;
+            const msg = `Request to '${method}' timed out after ${seconds} seconds`;
             reject(new Error(msg));
             controller.abort();
         }, 1000 * seconds);
@@ -488,11 +491,7 @@ function createStreamError(abortController: AbortController): StreamError {
     return { promise, catch: onError };
 }
 
-function validateSignal(
-    method: string,
-    payload: unknown,
-    signal: AbortSignal,
-) {
+function validateSignal(method: string, payload: unknown, signal: AbortSignal) {
     // We use a very simple heuristic to check for AbortSignal instances
     // in order to avoid doing a runtime-specific version of `instanceof`.
     if (typeof signal?.addEventListener === "function") {

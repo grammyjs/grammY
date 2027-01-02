@@ -131,9 +131,9 @@ export interface WebhookOptions {
     /** An optional string to compare to X-Telegram-Bot-Api-Secret-Token */
     secretToken?: string;
 }
-export type WebhookAdapter<
-    A extends keyof WebhookAdapterMap,
-> = <C extends Context>(
+export type WebhookAdapter<A extends keyof WebhookAdapterMap> = <
+    C extends Context,
+>(
     bot: Bot<C>,
     webhookOptions?: WebhookOptions,
 ) => WebhookCallback<A>;
@@ -311,28 +311,31 @@ export type WebhookAdapterLambdaAsync = (
     _context: unknown,
 ) => ReqResHandler;
 
-export type WebhookAdapterAzure = (context: {
-    res?: {
-        // oxlint-disable-next-line typescript/no-explicit-any
-        [key: string]: any;
-    };
-}, request: {
-    body?: unknown;
-    headers?: Record<string, string | undefined>;
-    method: string;
-    url: string;
-}) => ReqResHandler;
-
-export type WebhookAdapterAzureV4 = (
+export type WebhookAdapterAzure = (
+    context: {
+        res?: {
+            // oxlint-disable-next-line typescript/no-explicit-any
+            [key: string]: any;
+        };
+    },
     request: {
-        headers: { get(name: string): string | null };
-        json(): Promise<unknown>;
+        body?: unknown;
+        headers?: Record<string, string | undefined>;
         method: string;
         url: string;
     },
-) => ReqResHandler<
-    { status: number; headers?: Record<string, string>; body?: string }
->;
+) => ReqResHandler;
+
+export type WebhookAdapterAzureV4 = (request: {
+    headers: { get(name: string): string | null };
+    json(): Promise<unknown>;
+    method: string;
+    url: string;
+}) => ReqResHandler<{
+    status: number;
+    headers?: Record<string, string>;
+    body?: string;
+}>;
 
 export type WebhookAdapterBun = (request: {
     headers: Headers;
@@ -353,40 +356,40 @@ export type WebhookAdapterCloudflareModule = (
 export type WebhookAdapterElysia = (ctx: {
     body: unknown;
     headers: Record<string, string | undefined>;
-    set: {
-        headers: Record<string, string | number>;
-        status?: string | number;
-    };
+    set: { headers: Record<string, string | number>; status?: string | number };
     request: Request;
 }) => ReqResHandler<string>;
 
-export type WebhookAdapterExpress = (req: {
-    body: Update;
-    header: (header: string) => string | undefined;
-    method: string;
-    path: string;
-}, res: {
-    end: (cb?: () => void) => typeof res;
-    set: (field: string, value?: string | string[]) => typeof res;
-    send: (json: string) => typeof res;
-    status: (code: number) => typeof res;
-}) => ReqResHandler;
+export type WebhookAdapterExpress = (
+    req: {
+        body: Update;
+        header: (header: string) => string | undefined;
+        method: string;
+        path: string;
+    },
+    res: {
+        end: (cb?: () => void) => typeof res;
+        set: (field: string, value?: string | string[]) => typeof res;
+        send: (json: string) => typeof res;
+        status: (code: number) => typeof res;
+    },
+) => ReqResHandler;
 
-export type WebhookAdapterFastify = (request: {
-    body: unknown;
-    // oxlint-disable-next-line typescript/no-explicit-any
-    headers: any;
-    method: string;
-    url: string;
-}, reply: {
-    status: (code: number) => typeof reply;
-    headers: (headers: Record<string, string>) => typeof reply;
-    code: (code: number) => typeof reply;
-    send: {
-        (): typeof reply;
-        (json: string): typeof reply;
-    };
-}) => ReqResHandler;
+export type WebhookAdapterFastify = (
+    request: {
+        body: unknown;
+        // oxlint-disable-next-line typescript/no-explicit-any
+        headers: any;
+        method: string;
+        url: string;
+    },
+    reply: {
+        status: (code: number) => typeof reply;
+        headers: (headers: Record<string, string>) => typeof reply;
+        code: (code: number) => typeof reply;
+        send: { (): typeof reply; (json: string): typeof reply };
+    },
+) => ReqResHandler;
 
 export type WebhookAdapterHono = (c: {
     req: {
@@ -402,59 +405,56 @@ export type WebhookAdapterHono = (c: {
     status: (status: any) => void;
 }) => ReqResHandler<Response>;
 
-export type WebhookAdapterHttp = (req: {
-    headers: Record<string, string | string[] | undefined>;
-    method?: string;
-    url?: string;
-    [Symbol.asyncIterator]: () => AsyncIterator<Uint8Array>;
-}, res: {
-    writeHead: {
-        (status: number): typeof res;
-        (status: number, headers: Record<string, string>): typeof res;
-    };
-    end: (json?: string) => void;
-}) => ReqResHandler;
+export type WebhookAdapterHttp = (
+    req: {
+        headers: Record<string, string | string[] | undefined>;
+        method?: string;
+        url?: string;
+        [Symbol.asyncIterator]: () => AsyncIterator<Uint8Array>;
+    },
+    res: {
+        writeHead: {
+            (status: number): typeof res;
+            (status: number, headers: Record<string, string>): typeof res;
+        };
+        end: (json?: string) => void;
+    },
+) => ReqResHandler;
 
 export type WebhookAdapterKoa = (ctx: {
     get: (header: string) => string | undefined;
     set: (key: string, value: string) => void;
     status: number;
     body: string;
-    request: {
-        body?: unknown;
-    };
-    response: {
-        body: unknown;
-        status: number;
-    };
+    request: { body?: unknown };
+    response: { body: unknown; status: number };
     method: string;
     path: string;
 }) => ReqResHandler;
 
-export type WebhookAdapterNext = (req: {
-    body: Update;
-    headers: Record<string, string | string[] | undefined>;
-    method?: string;
-    url?: string;
-}, res: {
-    end: (cb?: () => void) => typeof res;
-    setHeader: (name: string, value: string) => unknown;
-    status: (code: number) => typeof res;
-    // oxlint-disable-next-line typescript/no-explicit-any
-    send: (json: string) => any;
-}) => ReqResHandler;
+export type WebhookAdapterNext = (
+    req: {
+        body: Update;
+        headers: Record<string, string | string[] | undefined>;
+        method?: string;
+        url?: string;
+    },
+    res: {
+        end: (cb?: () => void) => typeof res;
+        setHeader: (name: string, value: string) => unknown;
+        status: (code: number) => typeof res;
+        // oxlint-disable-next-line typescript/no-explicit-any
+        send: (json: string) => any;
+    },
+) => ReqResHandler;
 
 export type WebhookAdapterNHttp = (rev: {
     body: unknown;
-    headers: {
-        get: (header: string) => string | null;
-    };
+    headers: { get: (header: string) => string | null };
     response: {
         sendStatus: (status: number) => void;
         setHeader: (name: string, value: string) => unknown;
-        status: (status: number) => {
-            send: (json: string) => void;
-        };
+        status: (status: number) => { send: (json: string) => void };
     };
     method: string;
     path: string;
@@ -462,52 +462,43 @@ export type WebhookAdapterNHttp = (rev: {
 
 export type WebhookAdapterOak = (ctx: {
     request: {
-        body: {
-            json: () => Promise<Update>;
-        };
-        headers: {
-            get: (header: string) => string | null;
-        };
+        body: { json: () => Promise<Update> };
+        headers: { get: (header: string) => string | null };
         method: string;
         url: URL;
     };
-    response: {
-        status: number;
-        type: string | undefined;
-        body: unknown;
-    };
+    response: { status: number; type: string | undefined; body: unknown };
 }) => ReqResHandler;
 
-export type WebhookAdapterServeHttp = (
-    requestEvent: {
-        request: Request;
-        respondWith: (response: Response) => void;
+export type WebhookAdapterServeHttp = (requestEvent: {
+    request: Request;
+    respondWith: (response: Response) => void;
+}) => ReqResHandler;
+
+export type WebhookAdapterStdHttp = (req: Request) => ReqResHandler<Response>;
+
+export type WebhookAdapterSveltekit = ({
+    request,
+}: {
+    request: Request;
+}) => ReqResHandler<unknown>;
+
+export type WebhookAdapterWorktop = (
+    req: {
+        json: () => Promise<Update>;
+        headers: { get: (header: string) => string | null };
+        method: string;
+        path: string;
+    },
+    res: {
+        end: (data: null) => void;
+        send: (
+            status: number,
+            json: string,
+            headers?: Record<string, string>,
+        ) => void;
     },
 ) => ReqResHandler;
-
-export type WebhookAdapterStdHttp = (
-    req: Request,
-) => ReqResHandler<Response>;
-
-export type WebhookAdapterSveltekit = (
-    { request }: { request: Request },
-) => ReqResHandler<unknown>;
-
-export type WebhookAdapterWorktop = (req: {
-    json: () => Promise<Update>;
-    headers: {
-        get: (header: string) => string | null;
-    };
-    method: string;
-    path: string;
-}, res: {
-    end: (data: null) => void;
-    send: (
-        status: number,
-        json: string,
-        headers?: Record<string, string>,
-    ) => void;
-}) => ReqResHandler;
 
 function makeAdapters(): WebhookAdapterMap {
     const SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token";
@@ -525,7 +516,7 @@ function makeAdapters(): WebhookAdapterMap {
     const unauthorized = () => new Response(WRONG_TOKEN_ERROR, { status: 401 });
     const badRequest = () => new Response(BAD_REQUEST_ERROR, { status: 400 });
     const notFound = () => new Response(NOT_FOUND_ERROR, { status: 404 });
-    const empty = () => ({} as Update);
+    const empty = () => ({}) as Update;
 
     const callback = (
         update: Update,
@@ -560,7 +551,8 @@ function makeAdapters(): WebhookAdapterMap {
     const awsLambda: WebhookAdapterLambda = (event, _context, callback) => ({
         // TODO: add safe parse workaround
         update: () => JSON.parse(event.body ?? "{}"),
-        header: event.headers[SECRET_HEADER] ??
+        header:
+            event.headers[SECRET_HEADER] ??
             event.headers[SECRET_HEADER_LOWERCASE],
         method: event.httpMethod,
         path: event.path,
@@ -584,7 +576,8 @@ function makeAdapters(): WebhookAdapterMap {
         return {
             // TODO: add safe parse workaround
             update: () => JSON.parse(event.body ?? "{}"),
-            header: event.headers[SECRET_HEADER] ??
+            header:
+                event.headers[SECRET_HEADER] ??
                 event.headers[SECRET_HEADER_LOWERCASE],
             method: event.requestContext.http.method,
             path: event.requestContext.http.path,
@@ -608,27 +601,18 @@ function makeAdapters(): WebhookAdapterMap {
         header: request.headers?.[SECRET_HEADER_LOWERCASE],
         method: request.method,
         path: new URL(request.url).pathname,
-        end: () => (context.res = {
-            status: 200,
-            body: "",
-        }),
-        respond: (json) => (context.res = {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-            body: json,
-        }),
-        unauthorized: () => (context.res = {
-            status: 401,
-            body: WRONG_TOKEN_ERROR,
-        }),
-        badRequest: () => (context.res = {
-            status: 400,
-            body: BAD_REQUEST_ERROR,
-        }),
-        notFound: () => (context.res = {
-            status: 404,
-            body: NOT_FOUND_ERROR,
-        }),
+        end: () => (context.res = { status: 200, body: "" }),
+        respond: (json) =>
+            (context.res = {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+                body: json,
+            }),
+        unauthorized: () =>
+            (context.res = { status: 401, body: WRONG_TOKEN_ERROR }),
+        badRequest: () =>
+            (context.res = { status: 400, body: BAD_REQUEST_ERROR }),
+        notFound: () => (context.res = { status: 404, body: NOT_FOUND_ERROR }),
     });
     const azureV4: WebhookAdapterAzureV4 = (request) => {
         type Res = NonNullable<
@@ -785,7 +769,8 @@ function makeAdapters(): WebhookAdapterMap {
             path: req.url?.split("?")[0] ?? "/",
             end: () => res.end(),
             respond: (json) =>
-                res.writeHead(200, { "Content-Type": "application/json" })
+                res
+                    .writeHead(200, { "Content-Type": "application/json" })
                     .end(json),
             unauthorized: () => res.writeHead(401).end(WRONG_TOKEN_ERROR),
             badRequest: () => res.writeHead(400).end(BAD_REQUEST_ERROR),

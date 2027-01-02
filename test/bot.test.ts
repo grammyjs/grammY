@@ -72,11 +72,7 @@ describe("Bot constructor", () => {
 describe("Bot initialization", () => {
     it("should initialize bot with getMe call", async () => {
         const bot = new Bot(token);
-        using getMeStub = stub(
-            bot.api,
-            "getMe",
-            () => Promise.resolve(me),
-        );
+        using getMeStub = stub(bot.api, "getMe", () => Promise.resolve(me));
 
         assertEquals(bot.isInited(), false);
         await bot.init();
@@ -87,11 +83,7 @@ describe("Bot initialization", () => {
 
     it("should not call getMe if .me is provided", async () => {
         const bot = new Bot(token, { me });
-        using getMeStub = stub(
-            bot.api,
-            "getMe",
-            () => Promise.resolve(me),
-        );
+        using getMeStub = stub(bot.api, "getMe", () => Promise.resolve(me));
 
         assertEquals(bot.isInited(), true);
         await bot.init();
@@ -100,11 +92,7 @@ describe("Bot initialization", () => {
 
     it("should throw error when accessing .me before init", () => {
         const bot = new Bot(token);
-        assertThrows(
-            () => bot.me,
-            Error,
-            "Bot information unavailable",
-        );
+        assertThrows(() => bot.me, Error, "Bot information unavailable");
     });
 
     it("should handle concurrent inits with controlled resolution", async () => {
@@ -177,11 +165,7 @@ describe("Bot initialization", () => {
             if (callCount === 1) {
                 throw new BotApiError(
                     "Bad Gateway",
-                    {
-                        ok: false,
-                        error_code: 502,
-                        description: "Bad Gateway",
-                    },
+                    { ok: false, error_code: 502, description: "Bad Gateway" },
                     "getMe",
                     {},
                 );
@@ -250,10 +234,10 @@ describe("Bot handleUpdate", () => {
 
     it("should handle concurrent handleUpdate calls", async () => {
         const bot = new Bot(token, { me });
-        const { promise: middleware1, resolve: resolve1 } = Promise
-            .withResolvers<void>();
-        const { promise: middleware2, resolve: resolve2 } = Promise
-            .withResolvers<void>();
+        const { promise: middleware1, resolve: resolve1 } =
+            Promise.withResolvers<void>();
+        const { promise: middleware2, resolve: resolve2 } =
+            Promise.withResolvers<void>();
 
         let callCount = 0;
         bot.use(async () => {
@@ -275,8 +259,8 @@ describe("Bot handleUpdate", () => {
     it("should handle error in one update while other succeeds", async () => {
         using _ = stub(console, "error");
         const bot = new Bot(token, { me });
-        const { promise: controlledPromise, resolve: allowToContinue } = Promise
-            .withResolvers<void>();
+        const { promise: controlledPromise, resolve: allowToContinue } =
+            Promise.withResolvers<void>();
 
         const middlewareSpy = spy();
 
@@ -340,10 +324,8 @@ describe("Bot error handling", () => {
         beforeEach(() => {
             bot = new Bot(token);
             getMeStub = stub(bot.api, "getMe", () => Promise.resolve(me));
-            deleteWebhookStub = stub(
-                bot.api,
-                "deleteWebhook",
-                () => Promise.resolve(true as const),
+            deleteWebhookStub = stub(bot.api, "deleteWebhook", () =>
+                Promise.resolve(true as const),
             );
         });
 
@@ -366,7 +348,8 @@ describe("Bot error handling", () => {
                         "getUpdates",
                         {},
                     ),
-                ));
+                ),
+            );
             const stopped = Promise.withResolvers<void>();
             await bot.start({ onStop: () => stopped.resolve() });
             await stopped.promise;
@@ -385,15 +368,12 @@ describe("Bot error handling", () => {
                 Promise.reject(
                     new BotApiError(
                         "Conflict",
-                        {
-                            ok: false,
-                            error_code: 409,
-                            description: "Conflict",
-                        },
+                        { ok: false, error_code: 409, description: "Conflict" },
                         "getUpdates",
                         {},
                     ),
-                ));
+                ),
+            );
 
             const stopped = Promise.withResolvers<void>();
             await bot.start({ onStop: () => stopped.resolve() });
@@ -411,8 +391,8 @@ describe("Bot error handling", () => {
             using time = new FakeTime();
 
             let callCount = 0;
-            const { promise: retryPromise, resolve: resolveRetry } = Promise
-                .withResolvers<Update[]>();
+            const { promise: retryPromise, resolve: resolveRetry } =
+                Promise.withResolvers<Update[]>();
 
             using getUpdatesStub = stub(
                 bot.api,
@@ -437,9 +417,8 @@ describe("Bot error handling", () => {
                             );
                         case 2:
                             // Second call (retry): return controlled promise
-                            signal!.addEventListener(
-                                "abort",
-                                () => resolveRetry([]),
+                            signal!.addEventListener("abort", () =>
+                                resolveRetry([]),
                             );
                             return retryPromise;
                         default:
@@ -481,8 +460,8 @@ describe("Bot error handling", () => {
                 Promise.withResolvers<Update[]>();
 
             let callCount = 0;
-            const { promise: secondCall, resolve: resolveSecondCall } = Promise
-                .withResolvers<Update[]>();
+            const { promise: secondCall, resolve: resolveSecondCall } =
+                Promise.withResolvers<Update[]>();
 
             using _ = stub(
                 bot.api,
@@ -492,17 +471,15 @@ describe("Bot error handling", () => {
                     switch (callCount) {
                         case 1:
                             // First call: return update that triggers middleware error
-                            signal!.addEventListener(
-                                "abort",
-                                () => resolveGetUpdates([]),
+                            signal!.addEventListener("abort", () =>
+                                resolveGetUpdates([]),
                             );
                             return getUpdatesPromise;
                         case 2:
                             // Second call: next polling iteration
                             notifySecondCall();
-                            signal!.addEventListener(
-                                "abort",
-                                () => resolveSecondCall([]),
+                            signal!.addEventListener("abort", () =>
+                                resolveSecondCall([]),
                             );
                             return secondCall;
                         default:
@@ -542,10 +519,8 @@ describe("Bot polling lifecycle", () => {
 
     beforeEach(() => {
         bot = new Bot(token, { me });
-        deleteWebhookStub = stub(
-            bot.api,
-            "deleteWebhook",
-            () => Promise.resolve(true as const),
+        deleteWebhookStub = stub(bot.api, "deleteWebhook", () =>
+            Promise.resolve(true as const),
         );
     });
 
@@ -555,8 +530,8 @@ describe("Bot polling lifecycle", () => {
 
     it("should report running state during start and stop", async () => {
         let callCount = 0;
-        const { promise: firstCallStarted, resolve: notifyFirstCall } = Promise
-            .withResolvers<void>();
+        const { promise: firstCallStarted, resolve: notifyFirstCall } =
+            Promise.withResolvers<void>();
 
         using _ = stub(
             bot.api,
@@ -567,9 +542,8 @@ describe("Bot polling lifecycle", () => {
                     case 1:
                         notifyFirstCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:
@@ -590,8 +564,8 @@ describe("Bot polling lifecycle", () => {
 
     it("should call onStart callback", async () => {
         let callCount = 0;
-        const { promise: firstCallStarted, resolve: notifyFirstCall } = Promise
-            .withResolvers<void>();
+        const { promise: firstCallStarted, resolve: notifyFirstCall } =
+            Promise.withResolvers<void>();
 
         using _ = stub(
             bot.api,
@@ -602,9 +576,8 @@ describe("Bot polling lifecycle", () => {
                     case 1:
                         notifyFirstCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:
@@ -634,8 +607,8 @@ describe("Bot polling lifecycle", () => {
 
     it("should not start twice concurrently", async () => {
         let getUpdatesCount = 0;
-        const { promise: firstCallStarted, resolve: notifyFirstCall } = Promise
-            .withResolvers<void>();
+        const { promise: firstCallStarted, resolve: notifyFirstCall } =
+            Promise.withResolvers<void>();
 
         using _ = stub(
             bot.api,
@@ -646,9 +619,8 @@ describe("Bot polling lifecycle", () => {
                     case 1:
                         notifyFirstCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:
@@ -679,8 +651,8 @@ describe("Bot polling lifecycle", () => {
 
     it("should delete webhook on start", async () => {
         let callCount = 0;
-        const { promise: firstCallStarted, resolve: notifyFirstCall } = Promise
-            .withResolvers<void>();
+        const { promise: firstCallStarted, resolve: notifyFirstCall } =
+            Promise.withResolvers<void>();
 
         using _ = stub(
             bot.api,
@@ -691,9 +663,8 @@ describe("Bot polling lifecycle", () => {
                     case 1:
                         notifyFirstCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:
@@ -722,10 +693,8 @@ describe("Bot polling lifecycle", () => {
         // Override bot for this test needing initialization
         bot = new Bot(token);
         using _getMe = stub(bot.api, "getMe", () => Promise.resolve(me));
-        using _deleteWebhook = stub(
-            bot.api,
-            "deleteWebhook",
-            () => Promise.resolve(true),
+        using _deleteWebhook = stub(bot.api, "deleteWebhook", () =>
+            Promise.resolve(true),
         );
 
         let getUpdatesCallCount = 0;
@@ -744,9 +713,8 @@ describe("Bot polling lifecycle", () => {
                     case 2:
                         notifySecondCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:
@@ -773,8 +741,8 @@ describe("Bot polling lifecycle", () => {
 
     it("should prevent middleware registration after start", async () => {
         let callCount = 0;
-        const { promise: firstCallStarted, resolve: notifyFirstCall } = Promise
-            .withResolvers<void>();
+        const { promise: firstCallStarted, resolve: notifyFirstCall } =
+            Promise.withResolvers<void>();
 
         using _ = stub(
             bot.api,
@@ -785,9 +753,8 @@ describe("Bot polling lifecycle", () => {
                     case 1:
                         notifyFirstCall();
                         return new Promise((_, reject) => {
-                            signal!.addEventListener(
-                                "abort",
-                                () => reject(new Error("Aborted")),
+                            signal!.addEventListener("abort", () =>
+                                reject(new Error("Aborted")),
                             );
                         });
                     default:

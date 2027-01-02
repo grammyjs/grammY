@@ -86,10 +86,7 @@ export type WithInputMessageMethods<R extends InlineQueryResult> = {
 };
 
 function inputMessage<R extends InlineQueryResult>(queryTemplate: R) {
-    return {
-        ...queryTemplate,
-        ...inputMessageMethods<R>(queryTemplate),
-    };
+    return { ...queryTemplate, ...inputMessageMethods<R>(queryTemplate) };
 }
 function inputMessageMethods<R extends InlineQueryResult>(
     queryTemplate: Omit<R, "input_message_content">,
@@ -209,10 +206,7 @@ export interface InlineQueryResultBuilder {
     article(
         id: string,
         title: string,
-        options?: InlineQueryResultOptions<
-            InlineQueryResultArticle,
-            "title"
-        >,
+        options?: InlineQueryResultOptions<InlineQueryResultArticle, "title">,
     ): WithInputMessageMethods<InlineQueryResultArticle>;
     /**
      * Builds an InlineQueryResultAudio object as specified by
@@ -438,13 +432,12 @@ export interface InlineQueryResultBuilder {
     photo(
         id: string,
         photo_url: string | URL,
-        options?:
-            & InlineQueryResultOptions<
-                InlineQueryResultPhoto,
-                "photo_url" | "thumbnail_url"
-            >
+        options?: InlineQueryResultOptions<
+            InlineQueryResultPhoto,
+            "photo_url" | "thumbnail_url"
+        > &
             // do not require thumbnail, default to the photo itself
-            & Partial<Pick<InlineQueryResultPhoto, "thumbnail_url">>,
+            Partial<Pick<InlineQueryResultPhoto, "thumbnail_url">>,
     ): WithInputMessageMethods<InlineQueryResultPhoto>;
     /**
      * Builds an InlineQueryResultCachedPhoto object as specified by
@@ -608,9 +601,8 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             type: "audio",
             id,
             title,
-            audio_url: typeof audio_url === "string"
-                ? audio_url
-                : audio_url.href,
+            audio_url:
+                typeof audio_url === "string" ? audio_url : audio_url.href,
             ...options,
         });
     },
@@ -618,9 +610,13 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
         return inputMessage({ type: "audio", id, audio_file_id, ...options });
     },
     contact(id, phone_number, first_name, options = {}) {
-        return inputMessage(
-            { type: "contact", id, phone_number, first_name, ...options },
-        );
+        return inputMessage({
+            type: "contact",
+            id,
+            phone_number,
+            first_name,
+            ...options,
+        });
     },
     documentPdf(id, title, document_url, options = {}) {
         return inputMessage({
@@ -628,9 +624,10 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             mime_type: "application/pdf",
             id,
             title,
-            document_url: typeof document_url === "string"
-                ? document_url
-                : document_url.href,
+            document_url:
+                typeof document_url === "string"
+                    ? document_url
+                    : document_url.href,
             ...options,
         });
     },
@@ -640,16 +637,21 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             mime_type: "application/zip",
             id,
             title,
-            document_url: typeof document_url === "string"
-                ? document_url
-                : document_url.href,
+            document_url:
+                typeof document_url === "string"
+                    ? document_url
+                    : document_url.href,
             ...options,
         });
     },
     documentCached(id, title, document_file_id, options = {}) {
-        return inputMessage(
-            { type: "document", id, title, document_file_id, ...options },
-        );
+        return inputMessage({
+            type: "document",
+            id,
+            title,
+            document_file_id,
+            ...options,
+        });
     },
     game(id, game_short_name, options = {}) {
         return { type: "game", id, game_short_name, ...options };
@@ -659,9 +661,10 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             type: "gif",
             id,
             gif_url: typeof gif_url === "string" ? gif_url : gif_url.href,
-            thumbnail_url: typeof thumbnail_url === "string"
-                ? thumbnail_url
-                : thumbnail_url.href,
+            thumbnail_url:
+                typeof thumbnail_url === "string"
+                    ? thumbnail_url
+                    : thumbnail_url.href,
             ...options,
         });
     },
@@ -669,27 +672,35 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
         return inputMessage({ type: "gif", id, gif_file_id, ...options });
     },
     location(id, title, latitude, longitude, options = {}) {
-        return inputMessage(
-            { type: "location", id, title, latitude, longitude, ...options },
-        );
+        return inputMessage({
+            type: "location",
+            id,
+            title,
+            latitude,
+            longitude,
+            ...options,
+        });
     },
     mpeg4gif(id, mpeg4_url, thumbnail_url, options = {}) {
         return inputMessage({
             type: "mpeg4_gif",
             id,
-            mpeg4_url: typeof mpeg4_url === "string"
-                ? mpeg4_url
-                : mpeg4_url.href,
-            thumbnail_url: typeof thumbnail_url === "string"
-                ? thumbnail_url
-                : thumbnail_url.href,
+            mpeg4_url:
+                typeof mpeg4_url === "string" ? mpeg4_url : mpeg4_url.href,
+            thumbnail_url:
+                typeof thumbnail_url === "string"
+                    ? thumbnail_url
+                    : thumbnail_url.href,
             ...options,
         });
     },
     mpeg4gifCached(id, mpeg4_file_id, options = {}) {
-        return inputMessage(
-            { type: "mpeg4_gif", id, mpeg4_file_id, ...options },
-        );
+        return inputMessage({
+            type: "mpeg4_gif",
+            id,
+            mpeg4_file_id,
+            ...options,
+        });
     },
     photo(id, photo_url, options = {}) {
         const url = typeof photo_url === "string" ? photo_url : photo_url.href;
@@ -705,9 +716,12 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
         return inputMessage({ type: "photo", id, photo_file_id, ...options });
     },
     stickerCached(id, sticker_file_id, options = {}) {
-        return inputMessage(
-            { type: "sticker", id, sticker_file_id, ...options },
-        );
+        return inputMessage({
+            type: "sticker",
+            id,
+            sticker_file_id,
+            ...options,
+        });
     },
     venue(id, title, latitude, longitude, address, options = {}) {
         return inputMessage({
@@ -727,12 +741,12 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             mime_type: "text/html",
             id,
             title,
-            video_url: typeof video_url === "string"
-                ? video_url
-                : video_url.href,
-            thumbnail_url: typeof thumbnail_url === "string"
-                ? thumbnail_url
-                : thumbnail_url.href,
+            video_url:
+                typeof video_url === "string" ? video_url : video_url.href,
+            thumbnail_url:
+                typeof thumbnail_url === "string"
+                    ? thumbnail_url
+                    : thumbnail_url.href,
             ...options,
         });
     },
@@ -742,34 +756,41 @@ export const InlineQueryResultBuilder: InlineQueryResultBuilder = {
             mime_type: "video/mp4",
             id,
             title,
-            video_url: typeof video_url === "string"
-                ? video_url
-                : video_url.href,
-            thumbnail_url: typeof thumbnail_url === "string"
-                ? thumbnail_url
-                : thumbnail_url.href,
+            video_url:
+                typeof video_url === "string" ? video_url : video_url.href,
+            thumbnail_url:
+                typeof thumbnail_url === "string"
+                    ? thumbnail_url
+                    : thumbnail_url.href,
             ...options,
         });
     },
     videoCached(id, title, video_file_id, options = {}) {
-        return inputMessage(
-            { type: "video", id, title, video_file_id, ...options },
-        );
+        return inputMessage({
+            type: "video",
+            id,
+            title,
+            video_file_id,
+            ...options,
+        });
     },
     voice(id, title, voice_url, options = {}) {
         return inputMessage({
             type: "voice",
             id,
             title,
-            voice_url: typeof voice_url === "string"
-                ? voice_url
-                : voice_url.href,
+            voice_url:
+                typeof voice_url === "string" ? voice_url : voice_url.href,
             ...options,
         });
     },
     voiceCached(id, title, voice_file_id, options = {}) {
-        return inputMessage(
-            { type: "voice", id, title, voice_file_id, ...options },
-        );
+        return inputMessage({
+            type: "voice",
+            id,
+            title,
+            voice_file_id,
+            ...options,
+        });
     },
 };

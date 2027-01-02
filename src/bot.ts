@@ -190,7 +190,10 @@ export class Bot<
      * @param token The bot's token as acquired from https://t.me/BotFather
      * @param config Optional configuration properties for the bot
      */
-    constructor(public readonly token: string, config?: BotConfig) {
+    constructor(
+        public readonly token: string,
+        config?: BotConfig,
+    ) {
         super();
         if (!token) throw new Error("Empty token!");
         this.botInfo = config?.me;
@@ -366,11 +369,14 @@ a known bot info object.",
         this.pollingRunning = true;
         this.pollingAbortController = new AbortController();
 
-        setup.push(withRetries(async () => {
-            await this.api.deleteWebhook({
-                drop_pending_updates: options?.drop_pending_updates,
-            }, this.pollingAbortController?.signal);
-        }, this.pollingAbortController?.signal));
+        setup.push(
+            withRetries(async () => {
+                await this.api.deleteWebhook(
+                    { drop_pending_updates: options?.drop_pending_updates },
+                    this.pollingAbortController?.signal,
+                );
+            }, this.pollingAbortController?.signal),
+        );
 
         try {
             await Promise.all(setup);
@@ -398,7 +404,8 @@ a known bot info object.",
         void this.loop(options)
             .catch((err) => {
                 console.error("Simple long polling crashed unexpectedly:", err);
-            }).finally(() => options?.onStop?.());
+            })
+            .finally(() => options?.onStop?.());
     }
 
     /**
@@ -421,8 +428,9 @@ a known bot info object.",
             this.pollingRunning = false;
             this.pollingAbortController?.abort();
             const offset = this.lastTriedUpdateId + 1;
-            await this.api.getUpdates({ offset, limit: 1 })
-                .finally(() => this.pollingAbortController = undefined);
+            await this.api
+                .getUpdates({ offset, limit: 1 })
+                .finally(() => (this.pollingAbortController = undefined));
         } else {
             debug("Bot is not running!");
         }
@@ -475,9 +483,11 @@ a known bot info object.",
         try {
             while (this.pollingRunning) {
                 // fetch updates
-                const updates = await this.fetchUpdates(
-                    { limit, timeout, allowed_updates },
-                );
+                const updates = await this.fetchUpdates({
+                    limit,
+                    timeout,
+                    allowed_updates,
+                });
                 // check if polling stopped
                 if (updates === undefined) break;
                 // handle updates
@@ -499,9 +509,11 @@ a known bot info object.",
      * @param options Polling options
      * @returns An array of updates, or `undefined` if the bot is stopped.
      */
-    private async fetchUpdates(
-        { limit, timeout, allowed_updates }: PollingOptions,
-    ) {
+    private async fetchUpdates({
+        limit,
+        timeout,
+        allowed_updates,
+    }: PollingOptions) {
         const offset = this.lastTriedUpdateId + 1;
         let updates: Update[] | undefined = undefined;
         do {

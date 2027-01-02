@@ -160,20 +160,20 @@ export class Api<R extends RawApi = RawApi> {
         let d = data as SendData<RawApi>;
         if (typeof d === "string") d = { text: d };
         const payload = d;
-        const to = typeof target === "number" || typeof target === "string"
-            ? { chat_id: target }
-            : ephemeralReply(
-                target.callback_query_id,
-                "ephemeral_message_parameters" in payload ? payload : undefined,
-            );
+        const to =
+            typeof target === "number" || typeof target === "string"
+                ? { chat_id: target }
+                : ephemeralReply(
+                      target.callback_query_id,
+                      "ephemeral_message_parameters" in payload
+                          ? payload
+                          : undefined,
+                  );
         if ("text" in payload) {
             return await this.raw.sendMessage({ ...payload, ...to }, signal);
         }
         if ("live_photo" in payload) {
-            return await this.raw.sendLivePhoto(
-                { ...payload, ...to },
-                signal,
-            );
+            return await this.raw.sendLivePhoto({ ...payload, ...to }, signal);
         }
         if ("photo" in payload) {
             return await this.raw.sendPhoto({ ...payload, ...to }, signal);
@@ -220,7 +220,8 @@ export class Api<R extends RawApi = RawApi> {
         if ("question" in payload) {
             return await this.raw.sendPoll({ ...payload, ...to }, signal);
         }
-        if ("media" in payload) { // must come after polls which may also have media
+        if ("media" in payload) {
+            // must come after polls which may also have media
             return await this.raw.sendPaidMedia({ ...payload, ...to }, signal);
         }
         if ("emoji" in payload) {
@@ -275,16 +276,16 @@ export class Api<R extends RawApi = RawApi> {
             );
         }
         if ("latitude" in payload) {
-            return await this.raw.editMessageLiveLocation({
-                ...payload,
-                ...target,
-            }, signal);
+            return await this.raw.editMessageLiveLocation(
+                { ...payload, ...target },
+                signal,
+            );
         }
         if ("reply_markup" in payload) {
-            return await this.raw.editMessageReplyMarkup({
-                ...payload,
-                ...target,
-            }, signal);
+            return await this.raw.editMessageReplyMarkup(
+                { ...payload, ...target },
+                signal,
+            );
         }
         payload satisfies never;
         throw new Error("Cannot edit unknown data!");
@@ -314,9 +315,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUpdates", R>>,
         signal?: AbortSignal,
     ): Promise<Update[]> {
-        return await this.raw.getUpdates({
-            ...other,
-        }, signal);
+        return await this.raw.getUpdates({ ...other }, signal);
     }
     /**
      * Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized {@link Update}. In case of an unsuccessful request (a request with response {@link https://en.wikipedia.org/wiki/List_of_HTTP_status_codes | HTTP status code} different from `2XY`), we will repeat the request and give up after a reasonable number of attempts. Returns `true` on success.
@@ -341,10 +340,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setWebhook", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setWebhook({
-            url,
-            ...other,
-        }, signal);
+        return await this.raw.setWebhook({ url, ...other }, signal);
     }
     /**
      * Use this method to remove webhook integration if you decide to switch back to {@link getUpdates}. Returns `true` on success.
@@ -357,9 +353,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteWebhook", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteWebhook({
-            ...other,
-        }, signal);
+        return await this.raw.deleteWebhook({ ...other }, signal);
     }
     /**
      * Use this method to get the current webhook status. Requires no parameters. On success, returns a {@link WebhookInfo} object. If the bot is using {@link getUpdates}, it will return an object with the _url_ field empty.
@@ -372,9 +366,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getWebhookInfo", R>>,
         signal?: AbortSignal,
     ): Promise<WebhookInfo> {
-        return await this.raw.getWebhookInfo({
-            ...other,
-        }, signal);
+        return await this.raw.getWebhookInfo({ ...other }, signal);
     }
     /**
      * A simple method for testing your bot's authentication token. Requires no parameters. Returns information about the bot in the form of a {@link BotFullInfo} object.
@@ -387,9 +379,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMe", R>>,
         signal?: AbortSignal,
     ): Promise<BotFullInfo> {
-        return await this.raw.getMe({
-            ...other,
-        }, signal);
+        return await this.raw.getMe({ ...other }, signal);
     }
     /**
      * Use this method to log out from the cloud Bot API server before launching the bot locally. You **must** log out the bot before running it locally; otherwise, there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log back in to the cloud Bot API server for 10 minutes. Returns `true` on success. Requires no parameters.
@@ -402,9 +392,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"logOut", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.logOut({
-            ...other,
-        }, signal);
+        return await this.raw.logOut({ ...other }, signal);
     }
     /**
      * Use this method to close the bot instance before moving it from one local server to another. You need to delete the webhook before calling this method to ensure that the bot isn't launched again after server restart. The method will return error 429 in the first 10 minutes after the bot is launched. Returns `true` on success. Requires no parameters.
@@ -417,9 +405,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"close", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.close({
-            ...other,
-        }, signal);
+        return await this.raw.close({ ...other }, signal);
     }
     /**
      * Use this method to send text messages. On success, the sent {@link Message} is returned.
@@ -436,11 +422,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendMessage", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendMessage({
-            chat_id,
-            text,
-            ...other,
-        }, signal);
+        return await this.raw.sendMessage({ chat_id, text, ...other }, signal);
     }
     /**
      * Use this method to send ephemeral text messages in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -457,11 +439,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendMessage", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendMessage({
-            text,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendMessage(
+            { text, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to forward messages of any kind. Service messages and messages with protected content can't be forwarded. On success, the sent {@link Message} is returned.
@@ -480,12 +461,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"forwardMessage", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.forwardMessage({
-            chat_id,
-            from_chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.forwardMessage(
+            { chat_id, from_chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to forward multiple messages of any kind. If some of the specified messages can't be found or forwarded, they are skipped. Service messages and messages with protected content can't be forwarded. Album grouping is kept for forwarded messages. On success, an Array of {@link MessageId} of the sent messages is returned.
@@ -504,12 +483,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"forwardMessages", R>>,
         signal?: AbortSignal,
     ): Promise<MessageId[]> {
-        return await this.raw.forwardMessages({
-            chat_id,
-            from_chat_id,
-            message_ids,
-            ...other,
-        }, signal);
+        return await this.raw.forwardMessages(
+            { chat_id, from_chat_id, message_ids, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessage}, but the copied message doesn't have a link to the original message. Returns the {@link MessageId} of the sent message on success.
@@ -528,12 +505,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"copyMessage", R>>,
         signal?: AbortSignal,
     ): Promise<MessageId> {
-        return await this.raw.copyMessage({
-            chat_id,
-            from_chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.copyMessage(
+            { chat_id, from_chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link forwardMessages}, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of {@link MessageId} of the sent messages is returned.
@@ -552,12 +527,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"copyMessages", R>>,
         signal?: AbortSignal,
     ): Promise<MessageId[]> {
-        return await this.raw.copyMessages({
-            chat_id,
-            from_chat_id,
-            message_ids,
-            ...other,
-        }, signal);
+        return await this.raw.copyMessages(
+            { chat_id, from_chat_id, message_ids, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send photos. On success, the sent {@link Message} is returned.
@@ -574,11 +547,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendPhoto", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendPhoto({
-            chat_id,
-            photo,
-            ...other,
-        }, signal);
+        return await this.raw.sendPhoto({ chat_id, photo, ...other }, signal);
     }
     /**
      * Use this method to send ephemeral photos in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -595,11 +564,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendPhoto", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendPhoto({
-            photo,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendPhoto(
+            { photo, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to send live photos. On success, the sent {@link Message} is returned.
@@ -618,12 +586,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendLivePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendLivePhoto({
-            chat_id,
-            live_photo,
-            photo,
-            ...other,
-        }, signal);
+        return await this.raw.sendLivePhoto(
+            { chat_id, live_photo, photo, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral live photos in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -642,12 +608,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendLivePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendLivePhoto({
-            live_photo,
-            photo,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendLivePhoto(
+            {
+                live_photo,
+                photo,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size; this limit may be changed in the future.
@@ -666,11 +635,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendAudio", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendAudio({
-            chat_id,
-            audio,
-            ...other,
-        }, signal);
+        return await this.raw.sendAudio({ chat_id, audio, ...other }, signal);
     }
     /**
      * Use this method to send ephemeral audio files in reply to a callback query, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.
@@ -687,11 +652,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendAudio", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendAudio({
-            audio,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendAudio(
+            { audio, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to send general files. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size; this limit may be changed in the future.
@@ -708,11 +672,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendDocument", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendDocument({
-            chat_id,
-            document,
-            ...other,
-        }, signal);
+        return await this.raw.sendDocument(
+            { chat_id, document, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral general files in reply to a callback query. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
@@ -729,11 +692,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendDocument", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendDocument({
-            document,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendDocument(
+            { document, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size; this limit may be changed in the future.
@@ -750,11 +712,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVideo", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVideo({
-            chat_id,
-            video,
-            ...other,
-        }, signal);
+        return await this.raw.sendVideo({ chat_id, video, ...other }, signal);
     }
     /**
      * Use this method to send ephemeral video files in reply to a callback query, Telegram clients support mp4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
@@ -771,11 +729,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVideo", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVideo({
-            video,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendVideo(
+            { video, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed in the future.
@@ -792,11 +749,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendAnimation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendAnimation({
-            chat_id,
-            animation,
-            ...other,
-        }, signal);
+        return await this.raw.sendAnimation(
+            { chat_id, animation, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral animation files (GIF or H.264/MPEG-4 AVC video without sound) in reply to a callback query. On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
@@ -813,11 +769,14 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendAnimation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendAnimation({
-            animation,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendAnimation(
+            {
+                animation,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size; this limit may be changed in the future.
@@ -834,11 +793,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVoice", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVoice({
-            chat_id,
-            voice,
-            ...other,
-        }, signal);
+        return await this.raw.sendVoice({ chat_id, voice, ...other }, signal);
     }
     /**
      * Use this method to send ephemeral audio files in reply to a callback query, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
@@ -855,11 +810,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVoice", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVoice({
-            voice,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendVoice(
+            { voice, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to send a rounded square MPEG4 video up to 1 minute long. On success, the sent {@link Message} is returned.
@@ -876,11 +830,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVideoNote", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVideoNote({
-            chat_id,
-            video_note,
-            ...other,
-        }, signal);
+        return await this.raw.sendVideoNote(
+            { chat_id, video_note, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send an ephemeral rounded square MPEG4 video of up to 1 minute long in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -897,11 +850,14 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVideoNote", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVideoNote({
-            video_note,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendVideoNote(
+            {
+                video_note,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send a message with an {@link https://core.telegram.org/bots/widgets | HTML widget}. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
@@ -918,11 +874,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendWidget", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendWidget({
-            chat_id,
-            html,
-            ...other,
-        }, signal);
+        return await this.raw.sendWidget({ chat_id, html, ...other }, signal);
     }
     /**
      * Use this method to resend a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
@@ -939,11 +891,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendSharedWidget", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendSharedWidget({
-            chat_id,
-            widget_id,
-            ...other,
-        }, signal);
+        return await this.raw.sendSharedWidget(
+            { chat_id, widget_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send paid media. On success, the sent {@link Message} is returned.
@@ -962,12 +913,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendPaidMedia", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendPaidMedia({
-            chat_id,
-            star_count,
-            media,
-            ...other,
-        }, signal);
+        return await this.raw.sendPaidMedia(
+            { chat_id, star_count, media, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can only be grouped in an album with messages of the same type. On success, an Array of {@link Message} objects that were sent is returned.
@@ -987,11 +936,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendMediaGroup", R>>,
         signal?: AbortSignal,
     ): Promise<Message[]> {
-        return await this.raw.sendMediaGroup({
-            chat_id,
-            media,
-            ...other,
-        }, signal);
+        return await this.raw.sendMediaGroup(
+            { chat_id, media, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send a point on the map. On success, the sent {@link Message} is returned.
@@ -1010,12 +958,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendLocation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendLocation({
-            chat_id,
-            latitude,
-            longitude,
-            ...other,
-        }, signal);
+        return await this.raw.sendLocation(
+            { chat_id, latitude, longitude, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send an ephemeral point on the map in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -1034,12 +980,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendLocation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendLocation({
-            latitude,
-            longitude,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendLocation(
+            {
+                latitude,
+                longitude,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send information about a venue. On success, the sent {@link Message} is returned.
@@ -1062,14 +1011,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVenue", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVenue({
-            chat_id,
-            latitude,
-            longitude,
-            title,
-            address,
-            ...other,
-        }, signal);
+        return await this.raw.sendVenue(
+            { chat_id, latitude, longitude, title, address, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral information about a venue in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -1092,14 +1037,17 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendVenue", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendVenue({
-            latitude,
-            longitude,
-            title,
-            address,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendVenue(
+            {
+                latitude,
+                longitude,
+                title,
+                address,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send phone contacts. On success, the sent {@link Message} is returned.
@@ -1118,12 +1066,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendContact", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendContact({
-            chat_id,
-            phone_number,
-            first_name,
-            ...other,
-        }, signal);
+        return await this.raw.sendContact(
+            { chat_id, phone_number, first_name, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral phone contacts in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -1142,12 +1088,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendContact", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendContact({
-            phone_number,
-            first_name,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendContact(
+            {
+                phone_number,
+                first_name,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to send a native poll. On success, the sent {@link Message} is returned.
@@ -1166,12 +1115,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendPoll", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendPoll({
-            chat_id,
-            question,
-            options,
-            ...other,
-        }, signal);
+        return await this.raw.sendPoll(
+            { chat_id, question, options, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send a checklist on behalf of a connected business account. On success, the sent {@link Message} is returned.
@@ -1190,12 +1137,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendChecklist", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendChecklist({
-            business_connection_id,
-            chat_id,
-            checklist,
-            ...other,
-        }, signal);
+        return await this.raw.sendChecklist(
+            { business_connection_id, chat_id, checklist, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send an animated emoji that will display a random value. On success, the sent {@link Message} is returned.
@@ -1212,11 +1157,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendDice", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendDice({
-            chat_id,
-            emoji,
-            ...other,
-        }, signal);
+        return await this.raw.sendDice({ chat_id, emoji, ...other }, signal);
     }
     /**
      * Use this method to stream a partial message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you **must** call {@link sendMessage} with the complete message to persist it in the user's chat. Returns `true` on success.
@@ -1235,12 +1176,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendMessageDraft", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendMessageDraft({
-            chat_id,
-            draft_id,
-            text,
-            ...other,
-        }, signal);
+        return await this.raw.sendMessageDraft(
+            { chat_id, draft_id, text, ...other },
+            signal,
+        );
     }
     /**
      * Use this method when you need to tell the user that something is happening on the bot's side. The status is set for 5 seconds or less (when a message arrives from your bot, Telegram clients clear its typing status). Returns `true` on success.
@@ -1272,11 +1211,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendChatAction", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendChatAction({
-            chat_id,
-            action,
-            ...other,
-        }, signal);
+        return await this.raw.sendChatAction(
+            { chat_id, action, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the chosen reactions on a message. Service messages of some types can't be reacted to. Automatically forwarded messages from a channel to its discussion group have the same available reactions as messages in the channel. Bots can't use paid reactions. Returns `true` on success.
@@ -1298,19 +1236,23 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMessageReaction", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMessageReaction({
-            chat_id,
-            message_id,
-            reaction: reaction === undefined
-                ? undefined
-                : (Array.isArray(reaction) ? reaction : [reaction])
-                    .map((emoji): ReactionType =>
-                        typeof emoji === "string"
-                            ? ({ type: "emoji", emoji })
-                            : emoji
-                    ),
-            ...other,
-        }, signal);
+        return await this.raw.setMessageReaction(
+            {
+                chat_id,
+                message_id,
+                reaction:
+                    reaction === undefined
+                        ? undefined
+                        : (Array.isArray(reaction) ? reaction : [reaction]).map(
+                              (emoji): ReactionType =>
+                                  typeof emoji === "string"
+                                      ? { type: "emoji", emoji }
+                                      : emoji,
+                          ),
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to get a list of profile pictures for a user. Returns a {@link UserProfilePhotos} object.
@@ -1325,10 +1267,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUserProfilePhotos", R>>,
         signal?: AbortSignal,
     ): Promise<UserProfilePhotos> {
-        return await this.raw.getUserProfilePhotos({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getUserProfilePhotos(
+            { user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get a list of profile audios for a user. Returns a {@link UserProfileAudios} object.
@@ -1343,10 +1285,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUserProfileAudios", R>>,
         signal?: AbortSignal,
     ): Promise<UserProfileAudios> {
-        return await this.raw.getUserProfileAudios({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getUserProfileAudios(
+            { user_id, ...other },
+            signal,
+        );
     }
     /**
      * Changes the emoji status for a given user that previously allowed the bot to manage their emoji status via the Mini App method {@link https://core.telegram.org/bots/webapps#initializing-mini-apps | requestEmojiStatusAccess}. Returns `true` on success.
@@ -1363,11 +1305,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setUserEmojiStatus", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setUserEmojiStatus({
-            user_id,
-            emoji_status_custom_emoji_id,
-            ...other,
-        }, signal);
+        return await this.raw.setUserEmojiStatus(
+            { user_id, emoji_status_custom_emoji_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get basic information about a file and prepare it for downloading. For the moment, bots can download files of up to 20MB in size. On success, a {@link File} object is returned. The file can then be downloaded via the link `https://api.telegram.org/file/bot<token>/<file_path>`, where `<file_path>` is taken from the response. It is guaranteed that the link will be valid for at least 1 hour. When the link expires, a new one can be requested by calling {@link getFile} again.
@@ -1384,10 +1325,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getFile", R>>,
         signal?: AbortSignal,
     ): Promise<File> {
-        return await this.raw.getFile({
-            file_id,
-            ...other,
-        }, signal);
+        return await this.raw.getFile({ file_id, ...other }, signal);
     }
     /**
      * Use this method to ban a user in a group, a supergroup or a channel. In the case of supergroups and channels, the user will not be able to return to the chat on their own using invite links, etc., unless {@link unbanChatMember | unbanned} first. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1404,11 +1342,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"banChatMember", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.banChatMember({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.banChatMember(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to unban a previously banned user in a supergroup or channel. The user will **not** return to the group or channel automatically, but will be able to join via link, etc. The bot must be an administrator for this to work. By default, this method guarantees that after the call the user is not a member of the chat, but will be able to join it. So if the user is a member of the chat they will also be **removed** from the chat. If you don't want this, use the parameter _only_if_banned_. Returns `true` on success.
@@ -1425,11 +1362,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unbanChatMember", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unbanChatMember({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.unbanChatMember(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to restrict a user in a supergroup. The bot must be an administrator in the supergroup for this to work and must have the appropriate administrator rights. Pass `true` for all permissions to lift restrictions from a user. Returns `true` on success.
@@ -1450,13 +1386,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"restrictChatMember", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.restrictChatMember({
-            chat_id,
-            user_id,
-            permissions,
-            use_independent_chat_permissions: true,
-            ...other,
-        }, signal);
+        return await this.raw.restrictChatMember(
+            {
+                chat_id,
+                user_id,
+                permissions,
+                use_independent_chat_permissions: true,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to promote or demote a user in a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Pass `false` for all boolean parameters to demote a user. Returns `true` on success.
@@ -1473,11 +1412,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"promoteChatMember", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.promoteChatMember({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.promoteChatMember(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set a custom title for an administrator in a supergroup promoted by the bot. Returns `true` on success.
@@ -1496,12 +1434,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatAdministratorCustomTitle", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatAdministratorCustomTitle({
-            chat_id,
-            user_id,
-            custom_title,
-            ...other,
-        }, signal);
+        return await this.raw.setChatAdministratorCustomTitle(
+            { chat_id, user_id, custom_title, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an administrator in the chat for this to work and must have the _can_manage_tags_ administrator right. Returns `true` on success.
@@ -1520,12 +1456,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatMemberTag", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatMemberTag({
-            chat_id,
-            user_id,
-            tag,
-            ...other,
-        }, signal);
+        return await this.raw.setChatMemberTag(
+            { chat_id, user_id, tag, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to ban a channel chat in a supergroup or a channel. Until the chat is {@link unbanChatSenderChat | unbanned}, the owner of the banned chat won't be able to send messages on behalf of **any of their channels**. The bot must be an administrator in the supergroup or channel for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1542,11 +1476,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"banChatSenderChat", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.banChatSenderChat({
-            chat_id,
-            sender_chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.banChatSenderChat(
+            { chat_id, sender_chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must be an administrator for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1563,11 +1496,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unbanChatSenderChat", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unbanChatSenderChat({
-            chat_id,
-            sender_chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.unbanChatSenderChat(
+            { chat_id, sender_chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the _can_restrict_members_ administrator right. Returns `true` on success.
@@ -1586,12 +1518,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatPermissions", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatPermissions({
-            chat_id,
-            permissions,
-            use_independent_chat_permissions: true,
-            ...other,
-        }, signal);
+        return await this.raw.setChatPermissions(
+            {
+                chat_id,
+                permissions,
+                use_independent_chat_permissions: true,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to generate a new primary invite link for a chat; any previously generated primary link is revoked. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the new invite link as `string` on success.
@@ -1608,10 +1543,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"exportChatInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<string> {
-        return await this.raw.exportChatInviteLink({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.exportChatInviteLink(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
@@ -1626,10 +1561,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"createChatInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<ChatInviteLink> {
-        return await this.raw.createChatInviteLink({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.createChatInviteLink(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit a non-primary invite link created by the bot. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the edited invite link as a {@link ChatInviteLink} object.
@@ -1646,11 +1581,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editChatInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<ChatInviteLink> {
-        return await this.raw.editChatInviteLink({
-            chat_id,
-            invite_link,
-            ...other,
-        }, signal);
+        return await this.raw.editChatInviteLink(
+            { chat_id, invite_link, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to create a {@link https://telegram.org/blog/superchannels-star-reactions-subscriptions#star-subscriptions | subscription invite link} for a channel chat. The bot must have the _can_invite_users_ administrator right. The link can be edited using the method {@link editChatSubscriptionInviteLink} or revoked using the method {@link revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
@@ -1669,12 +1603,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"createChatSubscriptionInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<ChatInviteLink> {
-        return await this.raw.createChatSubscriptionInviteLink({
-            chat_id,
-            subscription_period,
-            subscription_price,
-            ...other,
-        }, signal);
+        return await this.raw.createChatSubscriptionInviteLink(
+            { chat_id, subscription_period, subscription_price, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit a subscription invite link created by the bot. The bot must have the _can_invite_users_ administrator right. Returns the edited invite link as a {@link ChatInviteLink} object.
@@ -1691,11 +1623,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editChatSubscriptionInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<ChatInviteLink> {
-        return await this.raw.editChatSubscriptionInviteLink({
-            chat_id,
-            invite_link,
-            ...other,
-        }, signal);
+        return await this.raw.editChatSubscriptionInviteLink(
+            { chat_id, invite_link, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as a {@link ChatInviteLink} object.
@@ -1712,11 +1643,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"revokeChatInviteLink", R>>,
         signal?: AbortSignal,
     ): Promise<ChatInviteLink> {
-        return await this.raw.revokeChatInviteLink({
-            chat_id,
-            invite_link,
-            ...other,
-        }, signal);
+        return await this.raw.revokeChatInviteLink(
+            { chat_id, invite_link, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to approve a chat join request. The bot must be an administrator in the chat for this to work and must have the _can_invite_users_ administrator right. Returns `true` on success.
@@ -1733,11 +1663,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"approveChatJoinRequest", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.approveChatJoinRequest({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.approveChatJoinRequest(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to decline a chat join request. The bot must be an administrator in the chat for this to work and must have the _can_invite_users_ administrator right. Returns `true` on success.
@@ -1754,11 +1683,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"declineChatJoinRequest", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.declineChatJoinRequest({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.declineChatJoinRequest(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to process a received chat join request query. Returns `true` on success.
@@ -1775,11 +1703,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerChatJoinRequestQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerChatJoinRequestQuery({
-            chat_join_request_query_id,
-            result,
-            ...other,
-        }, signal);
+        return await this.raw.answerChatJoinRequestQuery(
+            { chat_join_request_query_id, result, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to process a received chat join request query by showing a Mini App to the user before deciding the outcome. Call {@link answerChatJoinRequestQuery} to resolve the join request query based on the user interaction with the Mini App. Returns `true` on success.
@@ -1796,11 +1723,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendChatJoinRequestWebApp", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendChatJoinRequestWebApp({
-            chat_join_request_query_id,
-            web_app_url,
-            ...other,
-        }, signal);
+        return await this.raw.sendChatJoinRequestWebApp(
+            { chat_join_request_query_id, web_app_url, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set a new profile photo for the chat. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1817,11 +1743,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatPhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatPhoto({
-            chat_id,
-            photo,
-            ...other,
-        }, signal);
+        return await this.raw.setChatPhoto(
+            { chat_id, photo, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1836,10 +1761,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteChatPhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteChatPhoto({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteChatPhoto({ chat_id, ...other }, signal);
     }
     /**
      * Use this method to change the title of a chat. Titles can't be changed for private chats. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1856,11 +1778,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatTitle", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatTitle({
-            chat_id,
-            title,
-            ...other,
-        }, signal);
+        return await this.raw.setChatTitle(
+            { chat_id, title, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the description of a group, a supergroup or a channel. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns `true` on success.
@@ -1877,11 +1798,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatDescription", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatDescription({
-            chat_id,
-            description,
-            ...other,
-        }, signal);
+        return await this.raw.setChatDescription(
+            { chat_id, description, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to add a message to the list of pinned messages in a chat. In private chats and channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin messages in groups and channels respectively. Returns `true` on success.
@@ -1898,11 +1818,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"pinChatMessage", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.pinChatMessage({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.pinChatMessage(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to remove a message from the list of pinned messages in a chat. In private chats and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages in groups and channels respectively. Returns `true` on success.
@@ -1919,11 +1838,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unpinChatMessage", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unpinChatMessage({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.unpinChatMessage(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to clear the list of pinned messages in a chat. In private chats and channel direct messages chats, no additional rights are required to unpin all pinned messages. Conversely, the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin all pinned messages in groups and channels respectively. Returns `true` on success.
@@ -1938,10 +1856,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unpinAllChatMessages", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unpinAllChatMessages({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.unpinAllChatMessages(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method for your bot to leave a group, supergroup or channel. Returns `true` on success.
@@ -1956,10 +1874,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"leaveChat", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.leaveChat({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.leaveChat({ chat_id, ...other }, signal);
     }
     /**
      * Use this method to get up-to-date information about the chat. Returns a {@link ChatFullInfo} object on success.
@@ -1974,10 +1889,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChat", R>>,
         signal?: AbortSignal,
     ): Promise<ChatFullInfo> {
-        return await this.raw.getChat({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.getChat({ chat_id, ...other }, signal);
     }
     /**
      * Use this method to get a list of administrators in a chat. Returns an Array of {@link ChatMember} objects.
@@ -1992,10 +1904,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatAdministrators", R>>,
         signal?: AbortSignal,
     ): Promise<Array<ChatMemberOwner | ChatMemberAdministrator>> {
-        return await this.raw.getChatAdministrators({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.getChatAdministrators(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the number of members in a chat. Returns `number` on success.
@@ -2010,10 +1922,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatMemberCount", R>>,
         signal?: AbortSignal,
     ): Promise<number> {
-        return await this.raw.getChatMemberCount({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.getChatMemberCount({ chat_id, ...other }, signal);
     }
     /**
      * Use this method to get information about a member of a chat. The method is only guaranteed to work for other users if the bot is an administrator in the chat. Returns a {@link ChatMember} object on success.
@@ -2030,11 +1939,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatMember", R>>,
         signal?: AbortSignal,
     ): Promise<ChatMember> {
-        return await this.raw.getChatMember({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getChatMember(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a {@link ChatShareThemeBackdrops} object.
@@ -2047,9 +1955,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatShareThemeBackdrops", R>>,
         signal?: AbortSignal,
     ): Promise<ChatShareThemeBackdrops> {
-        return await this.raw.getChatShareThemeBackdrops({
-            ...other,
-        }, signal);
+        return await this.raw.getChatShareThemeBackdrops({ ...other }, signal);
     }
     /**
      * Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of {@link Message} objects is returned.
@@ -2066,11 +1972,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUserPersonalChatMessages", R>>,
         signal?: AbortSignal,
     ): Promise<Message[]> {
-        return await this.raw.getUserPersonalChatMessages({
-            user_id,
-            limit,
-            ...other,
-        }, signal);
+        return await this.raw.getUserPersonalChatMessages(
+            { user_id, limit, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set a new group sticker set for a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field _can_set_sticker_set_ optionally returned in {@link getChat} requests to check if the bot can use this method. Returns `true` on success.
@@ -2087,11 +1992,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatStickerSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatStickerSet({
-            chat_id,
-            sticker_set_name,
-            ...other,
-        }, signal);
+        return await this.raw.setChatStickerSet(
+            { chat_id, sticker_set_name, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a group sticker set from a supergroup. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Use the field _can_set_sticker_set_ optionally returned in {@link getChat} requests to check if the bot can use this method. Returns `true` on success.
@@ -2106,10 +2010,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteChatStickerSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteChatStickerSet({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteChatStickerSet(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user. Requires no parameters. Returns an Array of {@link Sticker} objects.
@@ -2122,9 +2026,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getForumTopicIconStickers", R>>,
         signal?: AbortSignal,
     ): Promise<Sticker[]> {
-        return await this.raw.getForumTopicIconStickers({
-            ...other,
-        }, signal);
+        return await this.raw.getForumTopicIconStickers({ ...other }, signal);
     }
     /**
      * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. In the case of a private chat, a link to the topic can be created in the format `https://t.me/<bot_username>/<message_thread_id>`; the link opens the topic only for the user. Returns information about the created topic as a {@link ForumTopic} object.
@@ -2141,11 +2043,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"createForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<ForumTopic> {
-        return await this.raw.createForumTopic({
-            chat_id,
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.createForumTopic(
+            { chat_id, name, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit the name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
@@ -2162,11 +2063,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editForumTopic({
-            chat_id,
-            message_thread_id,
-            ...other,
-        }, signal);
+        return await this.raw.editForumTopic(
+            { chat_id, message_thread_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
@@ -2183,11 +2083,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"closeForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.closeForumTopic({
-            chat_id,
-            message_thread_id,
-            ...other,
-        }, signal);
+        return await this.raw.closeForumTopic(
+            { chat_id, message_thread_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
@@ -2204,11 +2103,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"reopenForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.reopenForumTopic({
-            chat_id,
-            message_thread_id,
-            ...other,
-        }, signal);
+        return await this.raw.reopenForumTopic(
+            { chat_id, message_thread_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_delete_messages_ administrator right. Returns `true` on success.
@@ -2225,11 +2123,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteForumTopic({
-            chat_id,
-            message_thread_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteForumTopic(
+            { chat_id, message_thread_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to clear the list of pinned messages in a forum topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_pin_messages_ administrator right in the supergroup. Returns `true` on success.
@@ -2246,11 +2143,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unpinAllForumTopicMessages", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unpinAllForumTopicMessages({
-            chat_id,
-            message_thread_id,
-            ...other,
-        }, signal);
+        return await this.raw.unpinAllForumTopicMessages(
+            { chat_id, message_thread_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
@@ -2267,11 +2163,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editGeneralForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editGeneralForumTopic({
-            chat_id,
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.editGeneralForumTopic(
+            { chat_id, name, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
@@ -2286,10 +2181,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"closeGeneralForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.closeGeneralForumTopic({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.closeGeneralForumTopic(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically unhidden if it was hidden. Returns `true` on success.
@@ -2304,10 +2199,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"reopenGeneralForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.reopenGeneralForumTopic({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.reopenGeneralForumTopic(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically closed if it was open. Returns `true` on success.
@@ -2322,10 +2217,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"hideGeneralForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.hideGeneralForumTopic({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.hideGeneralForumTopic(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
@@ -2340,10 +2235,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unhideGeneralForumTopic", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unhideGeneralForumTopic({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.unhideGeneralForumTopic(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to clear the list of pinned messages in a General forum topic. The bot must be an administrator in the chat for this to work and must have the _can_pin_messages_ administrator right in the supergroup. Returns `true` on success.
@@ -2358,10 +2253,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"unpinAllGeneralForumTopicMessages", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.unpinAllGeneralForumTopicMessages({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.unpinAllGeneralForumTopicMessages(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send answers to callback queries sent from {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboards} or {@link RichMessage | rich messages}. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, `true` is returned.
@@ -2378,10 +2273,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerCallbackQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerCallbackQuery({
-            callback_query_id,
-            ...other,
-        }, signal);
+        return await this.raw.answerCallbackQuery(
+            { callback_query_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use {@link editMessageWidgetData} or {@link editSharedWidgetData} to change it. On success, `true` is returned.
@@ -2396,10 +2291,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerWidgetQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerWidgetQuery({
-            widget_query_id,
-            ...other,
-        }, signal);
+        return await this.raw.answerWidgetQuery(
+            { widget_query_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to reply to a received guest message. On success, a {@link SentGuestMessage} object is returned.
@@ -2416,11 +2311,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerGuestQuery", R>>,
         signal?: AbortSignal,
     ): Promise<SentGuestMessage> {
-        return await this.raw.answerGuestQuery({
-            guest_query_id,
-            result,
-            ...other,
-        }, signal);
+        return await this.raw.answerGuestQuery(
+            { guest_query_id, result, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the list of boosts added to a chat by a user. Requires administrator rights in the chat. Returns a {@link UserChatBoosts} object.
@@ -2437,11 +2331,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUserChatBoosts", R>>,
         signal?: AbortSignal,
     ): Promise<UserChatBoosts> {
-        return await this.raw.getUserChatBoosts({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getUserChatBoosts(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get information about the connection of the bot with a business account. Returns a {@link BusinessConnection} object on success.
@@ -2456,10 +2349,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getBusinessConnection", R>>,
         signal?: AbortSignal,
     ): Promise<BusinessConnection> {
-        return await this.raw.getBusinessConnection({
-            business_connection_id,
-            ...other,
-        }, signal);
+        return await this.raw.getBusinessConnection(
+            { business_connection_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the token of a managed bot. Returns the token as `string` on success.
@@ -2474,10 +2367,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getManagedBotToken", R>>,
         signal?: AbortSignal,
     ): Promise<string> {
-        return await this.raw.getManagedBotToken({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getManagedBotToken({ user_id, ...other }, signal);
     }
     /**
      * Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as `string` on success.
@@ -2492,10 +2382,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"replaceManagedBotToken", R>>,
         signal?: AbortSignal,
     ): Promise<string> {
-        return await this.raw.replaceManagedBotToken({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.replaceManagedBotToken(
+            { user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the access settings of a managed bot. Returns a {@link BotAccessSettings} object on success.
@@ -2510,10 +2400,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getManagedBotAccessSettings", R>>,
         signal?: AbortSignal,
     ): Promise<BotAccessSettings> {
-        return await this.raw.getManagedBotAccessSettings({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getManagedBotAccessSettings(
+            { user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the access settings of a managed bot. Returns `true` on success.
@@ -2528,11 +2418,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setManagedBotAccessSettings", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setManagedBotAccessSettings({
-            user_id,
-            is_access_restricted: true,
-            ...other,
-        }, signal);
+        return await this.raw.setManagedBotAccessSettings(
+            { user_id, is_access_restricted: true, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the access settings of a managed bot. Returns `true` on success.
@@ -2547,11 +2436,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setManagedBotAccessSettings", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setManagedBotAccessSettings({
-            user_id,
-            is_access_restricted: false,
-            ...other,
-        }, signal);
+        return await this.raw.setManagedBotAccessSettings(
+            { user_id, is_access_restricted: false, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the settings of the bot. Settings that aren't specified remain unchanged. Returns `true` on success.
@@ -2564,9 +2452,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMySettings", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMySettings({
-            ...other,
-        }, signal);
+        return await this.raw.setMySettings({ ...other }, signal);
     }
     /**
      * Use this method to change the list of the bot's commands. See {@link https://core.telegram.org/bots/features#commands | this manual} for more details about bot commands. Returns `true` on success.
@@ -2581,10 +2467,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyCommands", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyCommands({
-            commands,
-            ...other,
-        }, signal);
+        return await this.raw.setMyCommands({ commands, ...other }, signal);
     }
     /**
      * Use this method to delete the list of the bot's commands for the given scope and user language. After deletion, {@link https://core.telegram.org/bots/api#determining-list-of-commands | higher level commands} will be shown to affected users. Returns `true` on success.
@@ -2597,9 +2480,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteMyCommands", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteMyCommands({
-            ...other,
-        }, signal);
+        return await this.raw.deleteMyCommands({ ...other }, signal);
     }
     /**
      * Use this method to get the current list of the bot's commands for the given scope and user language. Returns an Array of {@link BotCommand} objects. If commands aren't set, an empty list is returned.
@@ -2612,9 +2493,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyCommands", R>>,
         signal?: AbortSignal,
     ): Promise<BotCommand[]> {
-        return await this.raw.getMyCommands({
-            ...other,
-        }, signal);
+        return await this.raw.getMyCommands({ ...other }, signal);
     }
     /**
      * Use this method to change the bot's name. Returns `true` on success.
@@ -2629,10 +2508,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyName", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyName({
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.setMyName({ name, ...other }, signal);
     }
     /**
      * Use this method to get the current bot name for the given user language. Returns {@link BotName} on success.
@@ -2645,9 +2521,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyName", R>>,
         signal?: AbortSignal,
     ): Promise<BotName> {
-        return await this.raw.getMyName({
-            ...other,
-        }, signal);
+        return await this.raw.getMyName({ ...other }, signal);
     }
     /**
      * Use this method to change the bot's description, which is shown in the chat with the bot if the chat is empty. Returns `true` on success.
@@ -2662,10 +2536,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyDescription", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyDescription({
-            description,
-            ...other,
-        }, signal);
+        return await this.raw.setMyDescription(
+            { description, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the current bot description for the given user language. Returns {@link BotDescription} on success.
@@ -2678,9 +2552,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyDescription", R>>,
         signal?: AbortSignal,
     ): Promise<BotDescription> {
-        return await this.raw.getMyDescription({
-            ...other,
-        }, signal);
+        return await this.raw.getMyDescription({ ...other }, signal);
     }
     /**
      * Use this method to change the bot's short description, which is shown on the bot's profile page and is sent together with the link when users share the bot. Returns `true` on success.
@@ -2695,10 +2567,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyShortDescription", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyShortDescription({
-            short_description,
-            ...other,
-        }, signal);
+        return await this.raw.setMyShortDescription(
+            { short_description, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the current bot short description for the given user language. Returns {@link BotShortDescription} on success.
@@ -2711,9 +2583,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyShortDescription", R>>,
         signal?: AbortSignal,
     ): Promise<BotShortDescription> {
-        return await this.raw.getMyShortDescription({
-            ...other,
-        }, signal);
+        return await this.raw.getMyShortDescription({ ...other }, signal);
     }
     /**
      * Changes the profile photo of the bot. Returns `true` on success.
@@ -2728,10 +2598,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyProfilePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyProfilePhoto({
-            photo,
-            ...other,
-        }, signal);
+        return await this.raw.setMyProfilePhoto({ photo, ...other }, signal);
     }
     /**
      * Removes the profile photo of the bot. Requires no parameters. Returns `true` on success.
@@ -2744,9 +2611,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"removeMyProfilePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.removeMyProfilePhoto({
-            ...other,
-        }, signal);
+        return await this.raw.removeMyProfilePhoto({ ...other }, signal);
     }
     /**
      * Use this method to change the bot's menu button in a private chat, or the default menu button. Returns `true` on success.
@@ -2761,10 +2626,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setChatMenuButton", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setChatMenuButton({
-            menu_button,
-            ...other,
-        }, signal);
+        return await this.raw.setChatMenuButton(
+            { menu_button, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the current value of the bot's menu button in a private chat, or the default menu button. Returns {@link MenuButton} on success.
@@ -2777,9 +2642,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatMenuButton", R>>,
         signal?: AbortSignal,
     ): Promise<MenuButton> {
-        return await this.raw.getChatMenuButton({
-            ...other,
-        }, signal);
+        return await this.raw.getChatMenuButton({ ...other }, signal);
     }
     /**
      * Use this method to change the default administrator rights requested by the bot when it's added as an administrator to groups or channels. These rights will be suggested to users, but they are free to modify the list before adding the bot. Returns `true` on success.
@@ -2794,10 +2657,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setMyDefaultAdministratorRights", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setMyDefaultAdministratorRights({
-            rights,
-            ...other,
-        }, signal);
+        return await this.raw.setMyDefaultAdministratorRights(
+            { rights, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get the current default administrator rights of the bot. Returns {@link ChatAdministratorRights} on success.
@@ -2810,9 +2673,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyDefaultAdministratorRights", R>>,
         signal?: AbortSignal,
     ): Promise<ChatAdministratorRights> {
-        return await this.raw.getMyDefaultAdministratorRights({
-            ...other,
-        }, signal);
+        return await this.raw.getMyDefaultAdministratorRights(
+            { ...other },
+            signal,
+        );
     }
     /**
      * Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no parameters. Returns a {@link Gifts} object.
@@ -2825,9 +2689,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getAvailableGifts", R>>,
         signal?: AbortSignal,
     ): Promise<Gifts> {
-        return await this.raw.getAvailableGifts({
-            ...other,
-        }, signal);
+        return await this.raw.getAvailableGifts({ ...other }, signal);
     }
     /**
      * Sends a gift to the given user. The gift can't be converted to Telegram Stars by the receiver. Returns `true` on success.
@@ -2844,11 +2706,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendGift", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendGift({
-            user_id,
-            gift_id,
-            ...other,
-        }, signal);
+        return await this.raw.sendGift({ user_id, gift_id, ...other }, signal);
     }
     /**
      * Sends a gift to the given channel chat. The gift can't be converted to Telegram Stars by the receiver. Returns `true` on success.
@@ -2865,11 +2723,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendGift", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendGift({
-            chat_id,
-            gift_id,
-            ...other,
-        }, signal);
+        return await this.raw.sendGift({ chat_id, gift_id, ...other }, signal);
     }
     /**
      * Gifts a Telegram Premium subscription to the given user. Returns `true` on success.
@@ -2888,12 +2742,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"giftPremiumSubscription", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.giftPremiumSubscription({
-            user_id,
-            month_count,
-            star_count,
-            ...other,
-        }, signal);
+        return await this.raw.giftPremiumSubscription(
+            { user_id, month_count, star_count, ...other },
+            signal,
+        );
     }
     /**
      * Verifies a user {@link https://telegram.org/verify#third-party-verification | on behalf of the organization} which is represented by the bot. Returns `true` on success.
@@ -2908,10 +2760,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"verifyUser", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.verifyUser({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.verifyUser({ user_id, ...other }, signal);
     }
     /**
      * Verifies a chat {@link https://telegram.org/verify#third-party-verification | on behalf of the organization} which is represented by the bot. Returns `true` on success.
@@ -2926,10 +2775,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"verifyChat", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.verifyChat({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.verifyChat({ chat_id, ...other }, signal);
     }
     /**
      * Removes verification from a user who is currently verified {@link https://telegram.org/verify#third-party-verification | on behalf of the organization} represented by the bot. Returns `true` on success.
@@ -2944,10 +2790,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"removeUserVerification", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.removeUserVerification({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.removeUserVerification(
+            { user_id, ...other },
+            signal,
+        );
     }
     /**
      * Removes verification from a chat that is currently verified {@link https://telegram.org/verify#third-party-verification | on behalf of the organization} represented by the bot. Returns `true` on success.
@@ -2962,10 +2808,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"removeChatVerification", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.removeChatVerification({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.removeChatVerification(
+            { chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Marks an incoming message as read on behalf of a business account. Requires the _can_read_messages_ business bot right. Returns `true` on success.
@@ -2984,12 +2830,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"readBusinessMessage", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.readBusinessMessage({
-            business_connection_id,
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.readBusinessMessage(
+            { business_connection_id, chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Deletes messages on behalf of a business account. Requires the _can_delete_sent_messages_ business bot right to delete messages sent by the bot itself, or the _can_delete_all_messages_ business bot right to delete any message. Returns `true` on success.
@@ -3006,11 +2850,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteBusinessMessages", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteBusinessMessages({
-            business_connection_id,
-            message_ids,
-            ...other,
-        }, signal);
+        return await this.raw.deleteBusinessMessages(
+            { business_connection_id, message_ids, ...other },
+            signal,
+        );
     }
     /**
      * Changes the first and last name of a managed business account. Requires the _can_edit_name_ business bot right. Returns `true` on success.
@@ -3027,11 +2870,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setBusinessAccountName", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setBusinessAccountName({
-            business_connection_id,
-            first_name,
-            ...other,
-        }, signal);
+        return await this.raw.setBusinessAccountName(
+            { business_connection_id, first_name, ...other },
+            signal,
+        );
     }
     /**
      * Changes the username of a managed business account. Requires the _can_edit_username_ business bot right. Returns `true` on success.
@@ -3048,11 +2890,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setBusinessAccountUsername", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setBusinessAccountUsername({
-            business_connection_id,
-            username,
-            ...other,
-        }, signal);
+        return await this.raw.setBusinessAccountUsername(
+            { business_connection_id, username, ...other },
+            signal,
+        );
     }
     /**
      * Changes the bio of a managed business account. Requires the _can_edit_bio_ business bot right. Returns `true` on success.
@@ -3069,11 +2910,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setBusinessAccountBio", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setBusinessAccountBio({
-            business_connection_id,
-            bio,
-            ...other,
-        }, signal);
+        return await this.raw.setBusinessAccountBio(
+            { business_connection_id, bio, ...other },
+            signal,
+        );
     }
     /**
      * Changes the profile photo of a managed business account. Requires the _can_edit_profile_photo_ business bot right. Returns `true` on success.
@@ -3090,11 +2930,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setBusinessAccountProfilePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setBusinessAccountProfilePhoto({
-            business_connection_id,
-            photo,
-            ...other,
-        }, signal);
+        return await this.raw.setBusinessAccountProfilePhoto(
+            { business_connection_id, photo, ...other },
+            signal,
+        );
     }
     /**
      * Removes the current profile photo of a managed business account. Requires the _can_edit_profile_photo_ business bot right. Returns `true` on success.
@@ -3109,10 +2948,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"removeBusinessAccountProfilePhoto", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.removeBusinessAccountProfilePhoto({
-            business_connection_id,
-            ...other,
-        }, signal);
+        return await this.raw.removeBusinessAccountProfilePhoto(
+            { business_connection_id, ...other },
+            signal,
+        );
     }
     /**
      * Changes the privacy settings pertaining to incoming gifts in a managed business account. Requires the _can_change_gift_settings_ business bot right. Returns `true` on success.
@@ -3131,12 +2970,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setBusinessAccountGiftSettings", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setBusinessAccountGiftSettings({
-            business_connection_id,
-            show_gift_button,
-            accepted_gift_types,
-            ...other,
-        }, signal);
+        return await this.raw.setBusinessAccountGiftSettings(
+            {
+                business_connection_id,
+                show_gift_button,
+                accepted_gift_types,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Returns the amount of Telegram Stars owned by a managed business account. Requires the _can_view_gifts_and_stars_ business bot right. Returns {@link StarAmount} on success.
@@ -3151,10 +2993,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getBusinessAccountStarBalance", R>>,
         signal?: AbortSignal,
     ): Promise<StarAmount> {
-        return await this.raw.getBusinessAccountStarBalance({
-            business_connection_id,
-            ...other,
-        }, signal);
+        return await this.raw.getBusinessAccountStarBalance(
+            { business_connection_id, ...other },
+            signal,
+        );
     }
     /**
      * Transfers Telegram Stars from the business account balance to the bot's balance. Requires the _can_transfer_stars_ business bot right. Returns `true` on success.
@@ -3171,11 +3013,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"transferBusinessAccountStars", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.transferBusinessAccountStars({
-            business_connection_id,
-            star_count,
-            ...other,
-        }, signal);
+        return await this.raw.transferBusinessAccountStars(
+            { business_connection_id, star_count, ...other },
+            signal,
+        );
     }
     /**
      * Returns the gifts received and owned by a managed business account. Requires the _can_view_gifts_and_stars_ business bot right. Returns {@link OwnedGifts} on success.
@@ -3190,10 +3031,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getBusinessAccountGifts", R>>,
         signal?: AbortSignal,
     ): Promise<OwnedGifts> {
-        return await this.raw.getBusinessAccountGifts({
-            business_connection_id,
-            ...other,
-        }, signal);
+        return await this.raw.getBusinessAccountGifts(
+            { business_connection_id, ...other },
+            signal,
+        );
     }
     /**
      * Returns the gifts owned and hosted by a user. Returns {@link OwnedGifts} on success.
@@ -3208,10 +3049,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUserGifts", R>>,
         signal?: AbortSignal,
     ): Promise<OwnedGifts> {
-        return await this.raw.getUserGifts({
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.getUserGifts({ user_id, ...other }, signal);
     }
     /**
      * Returns the gifts owned by a chat. Returns {@link OwnedGifts} on success.
@@ -3226,10 +3064,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getChatGifts", R>>,
         signal?: AbortSignal,
     ): Promise<OwnedGifts> {
-        return await this.raw.getChatGifts({
-            chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.getChatGifts({ chat_id, ...other }, signal);
     }
     /**
      * Use this method to get information about a unique gift by its name. Returns a {@link UniqueGift} object on success.
@@ -3244,10 +3079,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getUniqueGift", R>>,
         signal?: AbortSignal,
     ): Promise<UniqueGift> {
-        return await this.raw.getUniqueGift({
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.getUniqueGift({ name, ...other }, signal);
     }
     /**
      * Converts a given regular gift to Telegram Stars. Requires the _can_convert_gifts_to_stars_ business bot right. Returns `true` on success.
@@ -3264,11 +3096,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"convertGiftToStars", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.convertGiftToStars({
-            business_connection_id,
-            owned_gift_id,
-            ...other,
-        }, signal);
+        return await this.raw.convertGiftToStars(
+            { business_connection_id, owned_gift_id, ...other },
+            signal,
+        );
     }
     /**
      * Upgrades a given regular gift to a unique gift. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Additionally requires the _can_transfer_stars_ business bot right if the upgrade is paid. Returns `true` on success.
@@ -3285,11 +3116,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"upgradeGift", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.upgradeGift({
-            business_connection_id,
-            owned_gift_id,
-            ...other,
-        }, signal);
+        return await this.raw.upgradeGift(
+            { business_connection_id, owned_gift_id, ...other },
+            signal,
+        );
     }
     /**
      * Transfers an owned unique gift to another user. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Requires the _can_transfer_stars_ business bot right if the transfer is paid. Returns `true` on success.
@@ -3308,12 +3138,15 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"transferGift", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.transferGift({
-            business_connection_id,
-            owned_gift_id,
-            new_owner_chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.transferGift(
+            {
+                business_connection_id,
+                owned_gift_id,
+                new_owner_chat_id,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the _can_convert_gifts_to_stars_ business bot right. The gift can be deleted only if it isn't limited (the field _total_count_ of the {@link Gift} is omitted) and wasn't refunded. Returns `true` on success.
@@ -3330,11 +3163,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteBusinessAccountGift", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteBusinessAccountGift({
-            business_connection_id,
-            owned_gift_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteBusinessAccountGift(
+            { business_connection_id, owned_gift_id, ...other },
+            signal,
+        );
     }
     /**
      * Posts a story on behalf of a managed business account. Requires the _can_manage_stories_ business bot right. Returns {@link Story} on success.
@@ -3353,12 +3185,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"postStory", R>>,
         signal?: AbortSignal,
     ): Promise<Story> {
-        return await this.raw.postStory({
-            business_connection_id,
-            content,
-            active_period,
-            ...other,
-        }, signal);
+        return await this.raw.postStory(
+            { business_connection_id, content, active_period, ...other },
+            signal,
+        );
     }
     /**
      * Reposts a story on behalf of a business account from another business account. Both business accounts must be managed by the same bot, and the story on the source account must have been posted (or reposted) by the bot. Requires the _can_manage_stories_ business bot right for both business accounts. Returns {@link Story} on success.
@@ -3379,13 +3209,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"repostStory", R>>,
         signal?: AbortSignal,
     ): Promise<Story> {
-        return await this.raw.repostStory({
-            business_connection_id,
-            from_chat_id,
-            from_story_id,
-            active_period,
-            ...other,
-        }, signal);
+        return await this.raw.repostStory(
+            {
+                business_connection_id,
+                from_chat_id,
+                from_story_id,
+                active_period,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Edits a story previously posted by the bot on behalf of a managed business account. Requires the _can_manage_stories_ business bot right. Returns {@link Story} on success.
@@ -3404,12 +3237,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editStory", R>>,
         signal?: AbortSignal,
     ): Promise<Story> {
-        return await this.raw.editStory({
-            business_connection_id,
-            story_id,
-            content,
-            ...other,
-        }, signal);
+        return await this.raw.editStory(
+            { business_connection_id, story_id, content, ...other },
+            signal,
+        );
     }
     /**
      * Deletes a story previously posted by the bot on behalf of a managed business account. Requires the _can_manage_stories_ business bot right. Returns `true` on success.
@@ -3426,11 +3257,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteStory", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteStory({
-            business_connection_id,
-            story_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteStory(
+            { business_connection_id, story_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set the result of an interaction with a {@link https://core.telegram.org/bots/webapps | Web App} and send a corresponding message on behalf of the user to the chat from which the query originated. On success, a {@link SentWebAppMessage} object is returned.
@@ -3447,11 +3277,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerWebAppQuery", R>>,
         signal?: AbortSignal,
     ): Promise<SentWebAppMessage> {
-        return await this.raw.answerWebAppQuery({
-            web_app_query_id,
-            result,
-            ...other,
-        }, signal);
+        return await this.raw.answerWebAppQuery(
+            { web_app_query_id, result, ...other },
+            signal,
+        );
     }
     /**
      * Stores a message that can be sent by a user of a Mini App. Returns a {@link PreparedInlineMessage} object.
@@ -3468,11 +3297,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"savePreparedInlineMessage", R>>,
         signal?: AbortSignal,
     ): Promise<PreparedInlineMessage> {
-        return await this.raw.savePreparedInlineMessage({
-            user_id,
-            result,
-            ...other,
-        }, signal);
+        return await this.raw.savePreparedInlineMessage(
+            { user_id, result, ...other },
+            signal,
+        );
     }
     /**
      * Stores a keyboard button that can be used by a user within a Mini App. Returns a {@link PreparedKeyboardButton} object.
@@ -3492,11 +3320,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"savePreparedKeyboardButton", R>>,
         signal?: AbortSignal,
     ): Promise<PreparedKeyboardButton> {
-        return await this.raw.savePreparedKeyboardButton({
-            user_id,
-            button,
-            ...other,
-        }, signal);
+        return await this.raw.savePreparedKeyboardButton(
+            { user_id, button, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} messages. On success, the edited {@link Message} is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
@@ -3515,14 +3342,17 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageText", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.editMessageText({
-            chat_id,
-            message_id,
-            ...(typeof text_or_rich_message === "string"
-                ? { text: text_or_rich_message }
-                : { rich_message: text_or_rich_message }),
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.editMessageText(
+            {
+                chat_id,
+                message_id,
+                ...(typeof text_or_rich_message === "string"
+                    ? { text: text_or_rich_message }
+                    : { rich_message: text_or_rich_message }),
+                ...other,
+            },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} inline messages. On success, `true` is returned.
@@ -3539,13 +3369,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageText", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageText({
-            inline_message_id,
-            ...(typeof text_or_rich_message === "string"
-                ? { text: text_or_rich_message }
-                : { rich_message: text_or_rich_message }),
-            ...other,
-        }, signal) as true;
+        return (await this.raw.editMessageText(
+            {
+                inline_message_id,
+                ...(typeof text_or_rich_message === "string"
+                    ? { text: text_or_rich_message }
+                    : { rich_message: text_or_rich_message }),
+                ...other,
+            },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to edit captions of messages. On success, the edited {@link Message} is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
@@ -3564,12 +3397,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageCaption", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.editMessageCaption({
-            chat_id,
-            message_id,
-            caption,
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.editMessageCaption(
+            { chat_id, message_id, caption, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to edit captions of inline messages. On success, `true` is returned.
@@ -3586,11 +3417,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageCaption", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageCaption({
-            inline_message_id,
-            caption,
-            ...other,
-        }, signal) as true;
+        return (await this.raw.editMessageCaption(
+            { inline_message_id, caption, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. On success, the edited {@link Message} is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
@@ -3609,12 +3439,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageMedia", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.editMessageMedia({
-            chat_id,
-            message_id,
-            media,
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.editMessageMedia(
+            { chat_id, message_id, media, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to edit animation, audio, document, live photo, photo, or video inline messages, or to replace a text or a rich inline message with media. A new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, `true` is returned.
@@ -3631,11 +3459,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageMedia", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageMedia({
-            inline_message_id,
-            media,
-            ...other,
-        }, signal) as true;
+        return (await this.raw.editMessageMedia(
+            { inline_message_id, media, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to edit live location messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link stopMessageLiveLocation}. On success, the edited {@link Message} is returned.
@@ -3656,14 +3483,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageLiveLocation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw
-            .editMessageLiveLocation({
-                chat_id,
-                message_id,
-                latitude,
-                longitude,
-                ...other,
-            }, signal) as Message;
+        return (await this.raw.editMessageLiveLocation(
+            { chat_id, message_id, latitude, longitude, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to edit live location inline messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link stopMessageLiveLocationInline}. On success, `true` is returned.
@@ -3682,13 +3505,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageLiveLocation", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw
-            .editMessageLiveLocation({
-                inline_message_id,
-                latitude,
-                longitude,
-                ...other,
-            }, signal) as true;
+        return (await this.raw.editMessageLiveLocation(
+            { inline_message_id, latitude, longitude, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to stop updating a live location message before _live_period_ expires. On success, the edited {@link Message} is returned.
@@ -3705,11 +3525,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"stopMessageLiveLocation", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.stopMessageLiveLocation({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.stopMessageLiveLocation(
+            { chat_id, message_id, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to stop updating a live location inline message before _live_period_ expires. On success, `true` is returned.
@@ -3724,10 +3543,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"stopMessageLiveLocation", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.stopMessageLiveLocation({
-            inline_message_id,
-            ...other,
-        }, signal) as true;
+        return (await this.raw.stopMessageLiveLocation(
+            { inline_message_id, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to edit a checklist on behalf of a connected business account. On success, the edited {@link Message} is returned.
@@ -3748,13 +3567,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageChecklist", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.editMessageChecklist({
-            business_connection_id,
-            chat_id,
-            message_id,
-            checklist,
-            ...other,
-        }, signal);
+        return await this.raw.editMessageChecklist(
+            {
+                business_connection_id,
+                chat_id,
+                message_id,
+                checklist,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to edit data of a widget in a message sent by the bot. Public data of a shared widget can be changed at most once per second. On success, `true` is returned.
@@ -3771,11 +3593,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageWidgetData", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageWidgetData({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.editMessageWidgetData(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit data of a widget in an inline message sent via the bot. Public data of a shared widget can be changed at most once per second. On success, `true` is returned.
@@ -3790,10 +3611,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageWidgetData", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageWidgetData({
-            inline_message_id,
-            ...other,
-        }, signal);
+        return await this.raw.editMessageWidgetData(
+            { inline_message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, `true` is returned.
@@ -3810,11 +3631,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editSharedWidgetData", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editSharedWidgetData({
-            widget_id,
-            public_data,
-            ...other,
-        }, signal);
+        return await this.raw.editSharedWidgetData(
+            { widget_id, public_data, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit only the reply markup of messages. On success, the edited {@link Message} is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
@@ -3833,12 +3653,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageReplyMarkup", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.editMessageReplyMarkup({
-            chat_id,
-            message_id,
-            reply_markup,
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.editMessageReplyMarkup(
+            { chat_id, message_id, reply_markup, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to edit only the reply markup of inline messages. On success, `true` is returned.
@@ -3855,11 +3673,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editMessageReplyMarkup", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editMessageReplyMarkup({
-            inline_message_id,
-            reply_markup,
-            ...other,
-        }, signal) as true;
+        return (await this.raw.editMessageReplyMarkup(
+            { inline_message_id, reply_markup, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to stop a poll which was sent by the bot. On success, the stopped {@link Poll} is returned.
@@ -3876,11 +3693,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"stopPoll", R>>,
         signal?: AbortSignal,
     ): Promise<Poll> {
-        return await this.raw.stopPoll({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.stopPoll(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
@@ -3901,15 +3717,18 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editEphemeralMessageText", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editEphemeralMessageText({
-            chat_id,
-            receiver_user_id,
-            ephemeral_message_id,
-            ...(typeof text_or_rich_message === "string"
-                ? { text: text_or_rich_message }
-                : { rich_message: text_or_rich_message }),
-            ...other,
-        }, signal);
+        return await this.raw.editEphemeralMessageText(
+            {
+                chat_id,
+                receiver_user_id,
+                ephemeral_message_id,
+                ...(typeof text_or_rich_message === "string"
+                    ? { text: text_or_rich_message }
+                    : { rich_message: text_or_rich_message }),
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
@@ -3930,13 +3749,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editEphemeralMessageMedia", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editEphemeralMessageMedia({
-            chat_id,
-            receiver_user_id,
-            ephemeral_message_id,
-            media,
-            ...other,
-        }, signal);
+        return await this.raw.editEphemeralMessageMedia(
+            {
+                chat_id,
+                receiver_user_id,
+                ephemeral_message_id,
+                media,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
@@ -3957,13 +3779,16 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editEphemeralMessageCaption", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editEphemeralMessageCaption({
-            chat_id,
-            receiver_user_id,
-            ephemeral_message_id,
-            caption,
-            ...other,
-        }, signal);
+        return await this.raw.editEphemeralMessageCaption(
+            {
+                chat_id,
+                receiver_user_id,
+                ephemeral_message_id,
+                caption,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to edit only the reply markup of an ephemeral message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
@@ -3982,12 +3807,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editEphemeralMessageReplyMarkup", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editEphemeralMessageReplyMarkup({
-            chat_id,
-            receiver_user_id,
-            ephemeral_message_id,
-            ...other,
-        }, signal);
+        return await this.raw.editEphemeralMessageReplyMarkup(
+            { chat_id, receiver_user_id, ephemeral_message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat. Returns `true` on success.
@@ -4004,11 +3827,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"approveSuggestedPost", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.approveSuggestedPost({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.approveSuggestedPost(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to decline a suggested post in a direct messages chat. The bot must have the 'can_manage_direct_messages' administrator right in the corresponding channel chat. Returns `true` on success.
@@ -4025,11 +3847,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"declineSuggestedPost", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.declineSuggestedPost({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.declineSuggestedPost(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a message, including service messages, with the following limitations:
@@ -4058,11 +3879,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteMessage", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteMessage({
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteMessage(
+            { chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete multiple messages simultaneously. If some of the specified messages can't be found, they are skipped. Returns `true` on success.
@@ -4079,11 +3899,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteMessages", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteMessages({
-            chat_id,
-            message_ids,
-            ...other,
-        }, signal);
+        return await this.raw.deleteMessages(
+            { chat_id, message_ids, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will receive the message deletion event, especially if they are offline. Returns `true` on success.
@@ -4102,12 +3921,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteEphemeralMessage", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteEphemeralMessage({
-            chat_id,
-            receiver_user_id,
-            ephemeral_message_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteEphemeralMessage(
+            { chat_id, receiver_user_id, ephemeral_message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns `true` on success.
@@ -4126,12 +3943,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteMessageReaction", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteMessageReaction({
-            chat_id,
-            message_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteMessageReaction(
+            { chat_id, message_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns `true` on success.
@@ -4150,12 +3965,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteMessageReaction", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteMessageReaction({
-            chat_id,
-            message_id,
-            actor_chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteMessageReaction(
+            { chat_id, message_id, actor_chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user. The bot must have the 'can_delete_messages' administrator right in the chat. Returns `true` on success.
@@ -4172,11 +3985,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteAllMessageReactions", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteAllMessageReactions({
-            chat_id,
-            user_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteAllMessageReactions(
+            { chat_id, user_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given chat. The bot must have the 'can_delete_messages' administrator right in the chat. Returns `true` on success.
@@ -4193,11 +4005,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteAllMessageReactions", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteAllMessageReactions({
-            chat_id,
-            actor_chat_id,
-            ...other,
-        }, signal);
+        return await this.raw.deleteAllMessageReactions(
+            { chat_id, actor_chat_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send static .WEBP, {@link https://telegram.org/blog/animated-stickers | animated} .TGS, or {@link https://telegram.org/blog/video-stickers-better-reactions | video} .WEBM stickers. On success, the sent {@link Message} is returned.
@@ -4214,11 +4025,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendSticker", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendSticker({
-            chat_id,
-            sticker,
-            ...other,
-        }, signal);
+        return await this.raw.sendSticker(
+            { chat_id, sticker, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral static .WEBP, animated .TGS, or video .WEBM stickers in reply to a callback query. On success, the sent {@link Message} is returned.
@@ -4235,11 +4045,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendSticker", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendSticker({
-            sticker,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendSticker(
+            { sticker, ...other, ...ephemeralReply(callback_query_id, other) },
+            signal,
+        );
     }
     /**
      * Use this method to get a sticker set. On success, a {@link StickerSet} object is returned.
@@ -4254,10 +4063,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getStickerSet", R>>,
         signal?: AbortSignal,
     ): Promise<StickerSet> {
-        return await this.raw.getStickerSet({
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.getStickerSet({ name, ...other }, signal);
     }
     /**
      * Use this method to get information about custom emoji stickers by their identifiers. Returns an Array of {@link Sticker} objects.
@@ -4272,10 +4078,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getCustomEmojiStickers", R>>,
         signal?: AbortSignal,
     ): Promise<Sticker[]> {
-        return await this.raw.getCustomEmojiStickers({
-            custom_emoji_ids,
-            ...other,
-        }, signal);
+        return await this.raw.getCustomEmojiStickers(
+            { custom_emoji_ids, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to upload a file with a sticker for later use in the {@link createNewStickerSet}, {@link addStickerToSet}, or {@link replaceStickerInSet} methods (the file can be used multiple times). Returns the uploaded {@link File} on success.
@@ -4294,12 +4100,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"uploadStickerFile", R>>,
         signal?: AbortSignal,
     ): Promise<File> {
-        return await this.raw.uploadStickerFile({
-            user_id,
-            sticker,
-            sticker_format,
-            ...other,
-        }, signal);
+        return await this.raw.uploadStickerFile(
+            { user_id, sticker, sticker_format, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to create a new sticker set owned by a user. The bot will be able to edit the sticker set thus created. Returns `true` on success.
@@ -4320,13 +4124,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"createNewStickerSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.createNewStickerSet({
-            user_id,
-            name,
-            title,
-            stickers,
-            ...other,
-        }, signal);
+        return await this.raw.createNewStickerSet(
+            { user_id, name, title, stickers, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to add a new sticker to a set created by the bot. Emoji sticker sets can have up to 200 stickers. Other sticker sets can have up to 120 stickers. Returns `true` on success.
@@ -4345,12 +4146,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"addStickerToSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.addStickerToSet({
-            user_id,
-            name,
-            sticker,
-            ...other,
-        }, signal);
+        return await this.raw.addStickerToSet(
+            { user_id, name, sticker, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to move a sticker in a set created by the bot to a specific position. Returns `true` on success.
@@ -4367,11 +4166,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerPositionInSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerPositionInSet({
-            sticker,
-            position,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerPositionInSet(
+            { sticker, position, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a sticker from a set created by the bot. Returns `true` on success.
@@ -4386,10 +4184,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteStickerFromSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteStickerFromSet({
-            sticker,
-            ...other,
-        }, signal);
+        return await this.raw.deleteStickerFromSet(
+            { sticker, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to replace an existing sticker in a sticker set with a new one. The method is equivalent to calling {@link deleteStickerFromSet}, then {@link addStickerToSet}, then {@link setStickerPositionInSet}. Returns `true` on success.
@@ -4410,13 +4208,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"replaceStickerInSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.replaceStickerInSet({
-            user_id,
-            name,
-            old_sticker,
-            sticker,
-            ...other,
-        }, signal);
+        return await this.raw.replaceStickerInSet(
+            { user_id, name, old_sticker, sticker, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns `true` on success.
@@ -4433,11 +4228,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerEmojiList", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerEmojiList({
-            sticker,
-            emoji_list,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerEmojiList(
+            { sticker, emoji_list, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change search keywords assigned to a regular or custom emoji sticker. The sticker must belong to a sticker set created by the bot. Returns `true` on success.
@@ -4454,11 +4248,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerKeywords", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerKeywords({
-            sticker,
-            keywords,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerKeywords(
+            { sticker, keywords, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to change the {@link MaskPosition | mask position} of a mask sticker. The sticker must belong to a sticker set that was created by the bot. Returns `true` on success.
@@ -4475,11 +4268,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerMaskPosition", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerMaskPosition({
-            sticker,
-            mask_position,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerMaskPosition(
+            { sticker, mask_position, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set the title of a created sticker set. Returns `true` on success.
@@ -4496,11 +4288,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerSetTitle", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerSetTitle({
-            name,
-            title,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerSetTitle(
+            { name, title, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail file must match the format of the stickers in the set. Returns `true` on success.
@@ -4521,13 +4312,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setStickerSetThumbnail", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setStickerSetThumbnail({
-            name,
-            user_id,
-            thumbnail,
-            format,
-            ...other,
-        }, signal);
+        return await this.raw.setStickerSetThumbnail(
+            { name, user_id, thumbnail, format, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set the thumbnail of a custom emoji sticker set. Returns `true` on success.
@@ -4544,11 +4332,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setCustomEmojiStickerSetThumbnail", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setCustomEmojiStickerSetThumbnail({
-            name,
-            custom_emoji_id,
-            ...other,
-        }, signal);
+        return await this.raw.setCustomEmojiStickerSetThumbnail(
+            { name, custom_emoji_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to delete a sticker set that was created by the bot. Returns `true` on success.
@@ -4563,10 +4350,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"deleteStickerSet", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.deleteStickerSet({
-            name,
-            ...other,
-        }, signal);
+        return await this.raw.deleteStickerSet({ name, ...other }, signal);
     }
     /**
      * Use this method to send rich messages. If the message contains a block with a media element, then the bot must have the right to send the media to the chat. On success, the sent {@link Message} is returned.
@@ -4583,11 +4367,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendRichMessage", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendRichMessage({
-            chat_id,
-            rich_message,
-            ...other,
-        }, signal);
+        return await this.raw.sendRichMessage(
+            { chat_id, rich_message, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send ephemeral rich messages in reply to a callback query. If the message contains a block with a media element, then the bot must have the right to send the media to the chat. On success, the sent {@link Message} is returned.
@@ -4604,11 +4387,14 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendRichMessage", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendRichMessage({
-            rich_message,
-            ...other,
-            ...ephemeralReply(callback_query_id, other),
-        }, signal);
+        return await this.raw.sendRichMessage(
+            {
+                rich_message,
+                ...other,
+                ...ephemeralReply(callback_query_id, other),
+            },
+            signal,
+        );
     }
     /**
      * Use this method to stream a partial rich message to a user while the message is being generated. Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized, you **must** call {@link sendRichMessage} with the complete message to persist it in the user's chat. Returns `true` on success.
@@ -4627,12 +4413,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendRichMessageDraft", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.sendRichMessageDraft({
-            chat_id,
-            draft_id,
-            rich_message,
-            ...other,
-        }, signal);
+        return await this.raw.sendRichMessageDraft(
+            { chat_id, draft_id, rich_message, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send answers to an inline query. On success, `true` is returned.
@@ -4651,11 +4435,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerInlineQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerInlineQuery({
-            inline_query_id,
-            results,
-            ...other,
-        }, signal);
+        return await this.raw.answerInlineQuery(
+            { inline_query_id, results, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send invoices. On success, the sent {@link Message} is returned.
@@ -4680,15 +4463,18 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendInvoice", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendInvoice({
-            chat_id,
-            title,
-            description,
-            payload,
-            currency,
-            prices,
-            ...other,
-        }, signal);
+        return await this.raw.sendInvoice(
+            {
+                chat_id,
+                title,
+                description,
+                payload,
+                currency,
+                prices,
+                ...other,
+            },
+            signal,
+        );
     }
     /**
      * Use this method to create a link for an invoice. Returns the created invoice link as `string` on success.
@@ -4711,14 +4497,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"createInvoiceLink", R>>,
         signal?: AbortSignal,
     ): Promise<string> {
-        return await this.raw.createInvoiceLink({
-            title,
-            description,
-            payload,
-            currency,
-            prices,
-            ...other,
-        }, signal);
+        return await this.raw.createInvoiceLink(
+            { title, description, payload, currency, prices, ...other },
+            signal,
+        );
     }
     /**
      * If you sent an invoice requesting a shipping address and the parameter _is_flexible_ was specified, the Bot API will send an {@link Update} with a _shipping_query_ field to the bot. Use this method to reply to shipping queries. On success, `true` is returned.
@@ -4735,12 +4517,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerShippingQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerShippingQuery({
-            shipping_query_id,
-            ok: true,
-            shipping_options,
-            ...other,
-        }, signal);
+        return await this.raw.answerShippingQuery(
+            { shipping_query_id, ok: true, shipping_options, ...other },
+            signal,
+        );
     }
     /**
      * If you sent an invoice requesting a shipping address and the parameter _is_flexible_ was specified, the Bot API will send an {@link Update} with a _shipping_query_ field to the bot. Use this method to reply to shipping queries. On success, `true` is returned.
@@ -4757,12 +4537,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerShippingQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerShippingQuery({
-            shipping_query_id,
-            ok: false,
-            error_message,
-            ...other,
-        }, signal);
+        return await this.raw.answerShippingQuery(
+            { shipping_query_id, ok: false, error_message, ...other },
+            signal,
+        );
     }
     /**
      * Once the user has confirmed their payment and shipping details, the Bot API sends the final confirmation in the form of an {@link Update} with the field _pre_checkout_query_. Use this method to respond to such pre-checkout queries. On success, `true` is returned. **Note:** The Bot API must receive an answer within 10 seconds after the pre-checkout query was sent.
@@ -4777,11 +4555,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerPreCheckoutQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerPreCheckoutQuery({
-            pre_checkout_query_id,
-            ok: true,
-            ...other,
-        }, signal);
+        return await this.raw.answerPreCheckoutQuery(
+            { pre_checkout_query_id, ok: true, ...other },
+            signal,
+        );
     }
     /**
      * Once the user has confirmed their payment and shipping details, the Bot API sends the final confirmation in the form of an {@link Update} with the field _pre_checkout_query_. Use this method to respond to such pre-checkout queries. On success, `true` is returned. **Note:** The Bot API must receive an answer within 10 seconds after the pre-checkout query was sent.
@@ -4798,12 +4575,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"answerPreCheckoutQuery", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.answerPreCheckoutQuery({
-            pre_checkout_query_id,
-            ok: false,
-            error_message,
-            ...other,
-        }, signal);
+        return await this.raw.answerPreCheckoutQuery(
+            { pre_checkout_query_id, ok: false, error_message, ...other },
+            signal,
+        );
     }
     /**
      * A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success, returns a {@link StarAmount} object.
@@ -4816,9 +4591,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getMyStarBalance", R>>,
         signal?: AbortSignal,
     ): Promise<StarAmount> {
-        return await this.raw.getMyStarBalance({
-            ...other,
-        }, signal);
+        return await this.raw.getMyStarBalance({ ...other }, signal);
     }
     /**
      * Returns the bot's Telegram Star transactions in chronological order. On success, returns a {@link StarTransactions} object.
@@ -4831,9 +4604,7 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getStarTransactions", R>>,
         signal?: AbortSignal,
     ): Promise<StarTransactions> {
-        return await this.raw.getStarTransactions({
-            ...other,
-        }, signal);
+        return await this.raw.getStarTransactions({ ...other }, signal);
     }
     /**
      * Refunds a successful payment in {@link https://t.me/BotNews/90 | Telegram Stars}. Returns `true` on success.
@@ -4850,11 +4621,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"refundStarPayment", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.refundStarPayment({
-            user_id,
-            telegram_payment_charge_id,
-            ...other,
-        }, signal);
+        return await this.raw.refundStarPayment(
+            { user_id, telegram_payment_charge_id, ...other },
+            signal,
+        );
     }
     /**
      * Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns `true` on success.
@@ -4873,12 +4643,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"editUserStarSubscription", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.editUserStarSubscription({
-            user_id,
-            telegram_payment_charge_id,
-            is_canceled,
-            ...other,
-        }, signal);
+        return await this.raw.editUserStarSubscription(
+            { user_id, telegram_payment_charge_id, is_canceled, ...other },
+            signal,
+        );
     }
     /**
      * Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns `true` on success.
@@ -4897,11 +4665,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setPassportDataErrors", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setPassportDataErrors({
-            user_id,
-            errors,
-            ...other,
-        }, signal);
+        return await this.raw.setPassportDataErrors(
+            { user_id, errors, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to send a game. On success, the sent {@link Message} is returned.
@@ -4918,11 +4685,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"sendGame", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.sendGame({
-            chat_id,
-            game_short_name,
-            ...other,
-        }, signal);
+        return await this.raw.sendGame(
+            { chat_id, game_short_name, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to set the score of the specified user in a game message. On success, the {@link Message} is returned. Returns an error if the new score is not greater than the user's current score in the chat and _force_ is `false`.
@@ -4943,13 +4709,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setGameScore", R>>,
         signal?: AbortSignal,
     ): Promise<Message> {
-        return await this.raw.setGameScore({
-            user_id,
-            score,
-            chat_id,
-            message_id,
-            ...other,
-        }, signal) as Message;
+        return (await this.raw.setGameScore(
+            { user_id, score, chat_id, message_id, ...other },
+            signal,
+        )) as Message;
     }
     /**
      * Use this method to set the score of the specified user in a game inline message. On success, `true` is returned. Returns an error if the new score is not greater than the user's current score in the chat and _force_ is `false`.
@@ -4968,12 +4731,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"setGameScore", R>>,
         signal?: AbortSignal,
     ): Promise<true> {
-        return await this.raw.setGameScore({
-            user_id,
-            score,
-            inline_message_id,
-            ...other,
-        }, signal) as true;
+        return (await this.raw.setGameScore(
+            { user_id, score, inline_message_id, ...other },
+            signal,
+        )) as true;
     }
     /**
      * Use this method to get data for high score tables. Will return the score of the specified user and several of their neighbors in a game. Returns an Array of {@link GameHighScore} objects.
@@ -4994,12 +4755,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getGameHighScores", R>>,
         signal?: AbortSignal,
     ): Promise<GameHighScore[]> {
-        return await this.raw.getGameHighScores({
-            user_id,
-            chat_id,
-            message_id,
-            ...other,
-        }, signal);
+        return await this.raw.getGameHighScores(
+            { user_id, chat_id, message_id, ...other },
+            signal,
+        );
     }
     /**
      * Use this method to get data for high score tables. Will return the score of the specified user and several of their neighbors in a game. Returns an Array of {@link GameHighScore} objects.
@@ -5018,11 +4777,10 @@ export class Api<R extends RawApi = RawApi> {
         other?: Partial<ApiParameters<"getGameHighScores", R>>,
         signal?: AbortSignal,
     ): Promise<GameHighScore[]> {
-        return await this.raw.getGameHighScores({
-            user_id,
-            inline_message_id,
-            ...other,
-        }, signal);
+        return await this.raw.getGameHighScores(
+            { user_id, inline_message_id, ...other },
+            signal,
+        );
     }
 }
 

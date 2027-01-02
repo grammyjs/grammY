@@ -1,6 +1,4 @@
-import {
-    InlineQueryResultBuilder,
-} from "../../src/convenience/inline_query.ts";
+import { InlineQueryResultBuilder } from "../../src/convenience/inline_query.ts";
 
 import { assertEquals, assertObjectMatch, describe, it } from "../deps.ts";
 
@@ -15,16 +13,13 @@ describe("InlineQueryResultBuilder", () => {
             });
         });
         it("should support widgets", () => {
-            assertEquals(
-                article.widget("<p>hi</p>", { allow_queries: true }),
-                {
-                    ...base,
-                    input_message_content: {
-                        html: "<p>hi</p>",
-                        allow_queries: true,
-                    },
+            assertEquals(article.widget("<p>hi</p>", { allow_queries: true }), {
+                ...base,
+                input_message_content: {
+                    html: "<p>hi</p>",
+                    allow_queries: true,
                 },
-            );
+            });
         });
         it("should support shared widgets", () => {
             assertEquals(article.sharedWidget("shared", { chat_data: "a" }), {
@@ -36,11 +31,9 @@ describe("InlineQueryResultBuilder", () => {
 
     describe("article", () => {
         it("should build an InlineQueryResultArticle from string", () => {
-            const article = InlineQueryResultBuilder.article(
-                "id",
-                "title",
-                { description: "description" },
-            ).text("text");
+            const article = InlineQueryResultBuilder.article("id", "title", {
+                description: "description",
+            }).text("text");
             assertObjectMatch(article, {
                 type: "article",
                 id: "id",

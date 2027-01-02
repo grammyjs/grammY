@@ -13,14 +13,8 @@ import {
 
 describe("InputFile", () => {
     it("file name inference", () => {
-        assertEquals(
-            new InputFile({ path: "/tmp/file.txt" }).name,
-            "file.txt",
-        );
-        assertEquals(
-            new InputFile((async function* () {})()).name,
-            undefined,
-        );
+        assertEquals(new InputFile({ path: "/tmp/file.txt" }).name, "file.txt");
+        assertEquals(new InputFile((async function* () {})()).name, undefined);
         assertEquals(
             new InputFile({ url: "https://grammy.dev/file.txt" }).name,
             "file.txt",
@@ -112,10 +106,8 @@ describe("InputFile", () => {
     });
 
     it("handle invalid URLs", async () => {
-        const source = stub(
-            globalThis,
-            "fetch",
-            () => Promise.resolve(new Response(null)),
+        const source = stub(globalThis, "fetch", () =>
+            Promise.resolve(new Response(null)),
         );
         const file = new InputFile({ url: "https://grammy.dev" });
 

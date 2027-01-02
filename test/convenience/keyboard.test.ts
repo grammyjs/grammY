@@ -16,8 +16,10 @@ describe("Keyboard", () => {
 
     it("should create rows and columns", () => {
         const keyboard = new Keyboard([[{ text: "0" }]])
-            .add({ text: "1" }, { text: "2" }).row()
-            .add({ text: "3" }, { text: "4" }).add({ text: "5" });
+            .add({ text: "1" }, { text: "2" })
+            .row()
+            .add({ text: "3" }, { text: "4" })
+            .add({ text: "5" });
         assertEquals(keyboard.keyboard, [
             [{ text: "0" }, { text: "1" }, { text: "2" }],
             [{ text: "3" }, { text: "4" }, { text: "5" }],
@@ -33,21 +35,23 @@ describe("Keyboard", () => {
             .webApp("web app", "https://grammy.dev")
             .requestUsers("user", 12, { user_is_bot: true })
             .requestChat("chat", 42);
-        assertEquals(keyboard.keyboard, [[
-            { text: "button" },
-            { text: "contact", request_contact: true },
-            { text: "location", request_location: true },
-            { text: "poll", request_poll: { type: "quiz" } },
-            { text: "web app", web_app: { url: "https://grammy.dev" } },
-            {
-                text: "user",
-                request_users: { request_id: 12, user_is_bot: true },
-            },
-            {
-                text: "chat",
-                request_chat: { request_id: 42, chat_is_channel: false },
-            },
-        ]]);
+        assertEquals(keyboard.keyboard, [
+            [
+                { text: "button" },
+                { text: "contact", request_contact: true },
+                { text: "location", request_location: true },
+                { text: "poll", request_poll: { type: "quiz" } },
+                { text: "web app", web_app: { url: "https://grammy.dev" } },
+                {
+                    text: "user",
+                    request_users: { request_id: 12, user_is_bot: true },
+                },
+                {
+                    text: "chat",
+                    request_chat: { request_id: 42, chat_is_channel: false },
+                },
+            ],
+        ]);
     });
 
     it("should support reply markup options", () => {
@@ -79,7 +83,13 @@ describe("Keyboard", () => {
         }
         t([["a"]], [["a"]]);
         t([["a", "b", "c"]], [["a"], ["b"], ["c"]]);
-        t([["a", "b"], ["c", "d"], ["e"]], [["a", "c", "e"], ["b", "d"]]);
+        t(
+            [["a", "b"], ["c", "d"], ["e"]],
+            [
+                ["a", "c", "e"],
+                ["b", "d"],
+            ],
+        );
         t(
             [["a", "b"], ["c"], ["d", "e", "f"]],
             [["a", "c", "d"], ["b", "e"], ["f"]],
@@ -104,10 +114,15 @@ describe("Keyboard", () => {
         }
         r(4, "top", [["a"]], [["a"]]);
         r(1, "top", [["a", "b", "c"]], [["a"], ["b"], ["c"]]);
-        r(3, "top", [["a", "b"], ["c", "d"], ["e"]], [["a", "b", "c"], [
-            "d",
-            "e",
-        ]]);
+        r(
+            3,
+            "top",
+            [["a", "b"], ["c", "d"], ["e"]],
+            [
+                ["a", "b", "c"],
+                ["d", "e"],
+            ],
+        );
         r(
             5,
             "top",
@@ -121,25 +136,24 @@ describe("Keyboard", () => {
             [["a"], ["b", "c", "d"], ["e", "f", "g"], ["h", "i", "j"]],
         );
         const keyboard = Keyboard.from([["a", "b", "c"], ["d", "e"], ["f"]]);
-        assertEquals(
-            keyboard.toFlowed(3).toFlowed(3),
-            keyboard.toFlowed(3),
-        );
+        assertEquals(keyboard.toFlowed(3).toFlowed(3), keyboard.toFlowed(3));
     });
 
     it("can be created from data sources", () => {
-        const data = [["a", "b"], ["c", "d"]].map((row) =>
-            row.map((text) => ({ text }))
-        );
+        const data = [
+            ["a", "b"],
+            ["c", "d"],
+        ].map((row) => row.map((text) => ({ text })));
         assertEquals(Keyboard.from(data).keyboard, data);
     });
 
     it("can be appended", () => {
         const initial = Keyboard.from([["a", "b"], ["c"]]);
-        assertEquals(
-            initial.clone().append(initial).append(initial).keyboard,
-            [...initial.keyboard, ...initial.keyboard, ...initial.keyboard],
-        );
+        assertEquals(initial.clone().append(initial).append(initial).keyboard, [
+            ...initial.keyboard,
+            ...initial.keyboard,
+            ...initial.keyboard,
+        ]);
     });
 
     it("can force replies", () => {
@@ -152,10 +166,17 @@ describe("Keyboard", () => {
 
     it("can style buttons", () => {
         const keyboard = new Keyboard()
-            .text("a").danger().text("b").success().row()
-            .text("c").primary().icon("id").text("d").style("danger").style(
-                undefined,
-            );
+            .text("a")
+            .danger()
+            .text("b")
+            .success()
+            .row()
+            .text("c")
+            .primary()
+            .icon("id")
+            .text("d")
+            .style("danger")
+            .style(undefined);
         assertEquals(JSON.parse(JSON.stringify(keyboard.keyboard)), [
             [
                 { text: "a", style: "danger" },
@@ -182,10 +203,9 @@ describe("Keyboard", () => {
         const text = { text: "a" };
         const keyboard = new Keyboard().text(text).danger().text(text);
         assertEquals(text, { text: "a" });
-        assertEquals(keyboard.keyboard, [[
-            { text: "a", style: "danger" },
-            { text: "a" },
-        ]]);
+        assertEquals(keyboard.keyboard, [
+            [{ text: "a", style: "danger" }, { text: "a" }],
+        ]);
     });
 
     it("can style string buttons", () => {
@@ -199,34 +219,47 @@ describe("Keyboard", () => {
             style: "danger",
             icon_custom_emoji_id: "id",
         } as const;
-        const keyboard = new Keyboard().text(text).requestUsers(text, 1)
-            .requestChat(text, 2).requestContact(text).requestLocation(text)
-            .requestPoll(text, "quiz").webApp(text, "url");
-        assertEquals(keyboard.keyboard, [[
-            text,
-            { ...text, request_users: { request_id: 1 } },
-            {
-                ...text,
-                request_chat: { request_id: 2, chat_is_channel: false },
-            },
-            { ...text, request_contact: true },
-            { ...text, request_location: true },
-            { ...text, request_poll: { type: "quiz" } },
-            { ...text, web_app: { url: "url" } },
-        ]]);
+        const keyboard = new Keyboard()
+            .text(text)
+            .requestUsers(text, 1)
+            .requestChat(text, 2)
+            .requestContact(text)
+            .requestLocation(text)
+            .requestPoll(text, "quiz")
+            .webApp(text, "url");
+        assertEquals(keyboard.keyboard, [
+            [
+                text,
+                { ...text, request_users: { request_id: 1 } },
+                {
+                    ...text,
+                    request_chat: { request_id: 2, chat_is_channel: false },
+                },
+                { ...text, request_contact: true },
+                { ...text, request_location: true },
+                { ...text, request_poll: { type: "quiz" } },
+                { ...text, web_app: { url: "url" } },
+            ],
+        ]);
     });
 
     it("can request managed bots", () => {
         const text = { text: "b", style: "primary" } as const;
-        const keyboard = new Keyboard().requestManagedBot("a", 1)
+        const keyboard = new Keyboard()
+            .requestManagedBot("a", 1)
             .requestManagedBot(text, 2, { suggested_name: "name" });
-        assertEquals(keyboard.keyboard, [[
-            { text: "a", request_managed_bot: { request_id: 1 } },
-            {
-                ...text,
-                request_managed_bot: { request_id: 2, suggested_name: "name" },
-            },
-        ]]);
+        assertEquals(keyboard.keyboard, [
+            [
+                { text: "a", request_managed_bot: { request_id: 1 } },
+                {
+                    ...text,
+                    request_managed_bot: {
+                        request_id: 2,
+                        suggested_name: "name",
+                    },
+                },
+            ],
+        ]);
     });
 });
 
@@ -240,8 +273,10 @@ describe("InlineKeyboard", () => {
 
     it("should create rows and columns", () => {
         const keyboard = new InlineKeyboard([[btn]])
-            .add(btn, btn).row()
-            .add(btn, btn).add(btn);
+            .add(btn, btn)
+            .row()
+            .add(btn, btn)
+            .add(btn);
         assertEquals(keyboard.inline_keyboard, [
             [btn, btn, btn],
             [btn, btn, btn],
@@ -267,9 +302,7 @@ describe("InlineKeyboard", () => {
             .switchInlineCurrent("inline current")
             .switchInlineCurrent("inline current", "query")
             .switchInlineChosen("inline chosen chat")
-            .switchInlineChosen("inline chosen chat", {
-                allow_bot_chats: true,
-            })
+            .switchInlineChosen("inline chosen chat", { allow_bot_chats: true })
             .game("game")
             .pay("pay");
         assertEquals(keyboard.inline_keyboard, [
@@ -308,12 +341,12 @@ describe("InlineKeyboard", () => {
         function t(btns: string[][], target: string[][]) {
             const actual = InlineKeyboard.from(
                 btns.map((row) =>
-                    row.map((data) => InlineKeyboard.text(data, data))
+                    row.map((data) => InlineKeyboard.text(data, data)),
                 ),
             );
             const expected = InlineKeyboard.from(
                 target.map((row) =>
-                    row.map((data) => InlineKeyboard.text(data, data))
+                    row.map((data) => InlineKeyboard.text(data, data)),
                 ),
             );
             assertEquals(
@@ -323,15 +356,25 @@ describe("InlineKeyboard", () => {
         }
         t([["a"]], [["a"]]);
         t([["a", "b", "c"]], [["a"], ["b"], ["c"]]);
-        t([["a", "b"], ["c", "d"], ["e"]], [["a", "c", "e"], ["b", "d"]]);
+        t(
+            [["a", "b"], ["c", "d"], ["e"]],
+            [
+                ["a", "c", "e"],
+                ["b", "d"],
+            ],
+        );
         t(
             [["a", "b"], ["c"], ["d", "e", "f"]],
             [["a", "c", "d"], ["b", "e"], ["f"]],
         );
         const keyboard = new InlineKeyboard()
-            .text("a", "a").text("b", "b").text("c", "c")
+            .text("a", "a")
+            .text("b", "b")
+            .text("c", "c")
             .row()
-            .text("d", "d").text("e", "e").row()
+            .text("d", "d")
+            .text("e", "e")
+            .row()
             .text("f", "f");
         assertEquals(keyboard.toTransposed().toTransposed(), keyboard);
     });
@@ -345,12 +388,12 @@ describe("InlineKeyboard", () => {
         ) {
             const actual = InlineKeyboard.from(
                 btns.map((row) =>
-                    row.map((data) => InlineKeyboard.text(data, data))
+                    row.map((data) => InlineKeyboard.text(data, data)),
                 ),
             );
             const expected = InlineKeyboard.from(
                 target.map((row) =>
-                    row.map((data) => InlineKeyboard.text(data, data))
+                    row.map((data) => InlineKeyboard.text(data, data)),
                 ),
             );
             assertEquals(
@@ -364,7 +407,10 @@ describe("InlineKeyboard", () => {
             3,
             "top",
             [["a", "b"], ["c", "d"], ["e"]],
-            [["a", "b", "c"], ["d", "e"]],
+            [
+                ["a", "b", "c"],
+                ["d", "e"],
+            ],
         );
         r(
             5,
@@ -379,19 +425,24 @@ describe("InlineKeyboard", () => {
             [["a"], ["b", "c", "d"], ["e", "f", "g"], ["h", "i", "j"]],
         );
         const keyboard = new InlineKeyboard()
-            .text("a", "a").text("b", "b").text("c", "c").row()
-            .text("d", "d").text("e", "e").row()
+            .text("a", "a")
+            .text("b", "b")
+            .text("c", "c")
+            .row()
+            .text("d", "d")
+            .text("e", "e")
+            .row()
             .text("f", "f");
-        assertEquals(
-            keyboard.toFlowed(3).toFlowed(3),
-            keyboard.toFlowed(3),
-        );
+        assertEquals(keyboard.toFlowed(3).toFlowed(3), keyboard.toFlowed(3));
     });
 
     it("can be created from data sources", () => {
-        const labels = [["a", "b"], ["c", "d"]];
+        const labels = [
+            ["a", "b"],
+            ["c", "d"],
+        ];
         const raw = labels.map((row) =>
-            row.map((text) => ({ text, callback_data: text }))
+            row.map((text) => ({ text, callback_data: text })),
         );
         assertEquals(InlineKeyboard.from(raw).inline_keyboard, raw);
 
@@ -402,7 +453,9 @@ describe("InlineKeyboard", () => {
 
     it("can be appended", () => {
         const initial = new InlineKeyboard()
-            .text("a", "a").text("b", "b").text("c", "c");
+            .text("a", "a")
+            .text("b", "b")
+            .text("c", "c");
         assertEquals(
             initial.clone().append(initial).append(initial).inline_keyboard,
             [
@@ -415,20 +468,24 @@ describe("InlineKeyboard", () => {
 
     it("can disable buttons", () => {
         const keyboard = new InlineKeyboard().disabled("button");
-        assertEquals(keyboard.inline_keyboard, [[
-            { text: "button", disabled: {} },
-        ]]);
+        assertEquals(keyboard.inline_keyboard, [
+            [{ text: "button", disabled: {} }],
+        ]);
     });
 
     it("can force replies", () => {
-        const keyboard = new InlineKeyboard().disabled("a").disabled("b")
+        const keyboard = new InlineKeyboard()
+            .disabled("a")
+            .disabled("b")
             .forceReply();
         assertEquals(JSON.parse(JSON.stringify(keyboard)), {
             force_reply: true,
-            inline_keyboard: [[
-                { text: "a", disabled: {} },
-                { text: "b", disabled: {} },
-            ]],
+            inline_keyboard: [
+                [
+                    { text: "a", disabled: {} },
+                    { text: "b", disabled: {} },
+                ],
+            ],
         });
         assertEquals(keyboard.clone().force_reply, true);
         assertEquals(keyboard.toFlowed(1).force_reply, true);
@@ -439,8 +496,16 @@ describe("InlineKeyboard", () => {
 
     it("can style buttons", () => {
         const keyboard = new InlineKeyboard()
-            .text("a", "x").danger().text("b", "x").success().row()
-            .text("c", "x").primary().icon("id").text("d", "x").style("danger")
+            .text("a", "x")
+            .danger()
+            .text("b", "x")
+            .success()
+            .row()
+            .text("c", "x")
+            .primary()
+            .icon("id")
+            .text("d", "x")
+            .style("danger")
             .style(undefined);
         assertEquals(JSON.parse(JSON.stringify(keyboard.inline_keyboard)), [
             [
@@ -475,26 +540,32 @@ describe("InlineKeyboard", () => {
             style: "danger",
             icon_custom_emoji_id: "id",
         } as const;
-        const keyboard = new InlineKeyboard().url(text, "url").text(
-            text,
-            "data",
-        )
-            .webApp(text, "url").login(text, "url").disabled(text)
-            .switchInline(text, "q").switchInlineCurrent(text, "q")
-            .switchInlineChosen(text, { query: "q" }).copyText(text, "copy")
-            .game(text).pay(text);
-        assertEquals(keyboard.inline_keyboard, [[
-            { ...text, url: "url" },
-            { ...text, callback_data: "data" },
-            { ...text, web_app: { url: "url" } },
-            { ...text, login_url: { url: "url" } },
-            { ...text, disabled: {} },
-            { ...text, switch_inline_query: "q" },
-            { ...text, switch_inline_query_current_chat: "q" },
-            { ...text, switch_inline_query_chosen_chat: { query: "q" } },
-            { ...text, copy_text: { text: "copy" } },
-            { ...text, callback_game: {} },
-            { ...text, pay: true },
-        ]]);
+        const keyboard = new InlineKeyboard()
+            .url(text, "url")
+            .text(text, "data")
+            .webApp(text, "url")
+            .login(text, "url")
+            .disabled(text)
+            .switchInline(text, "q")
+            .switchInlineCurrent(text, "q")
+            .switchInlineChosen(text, { query: "q" })
+            .copyText(text, "copy")
+            .game(text)
+            .pay(text);
+        assertEquals(keyboard.inline_keyboard, [
+            [
+                { ...text, url: "url" },
+                { ...text, callback_data: "data" },
+                { ...text, web_app: { url: "url" } },
+                { ...text, login_url: { url: "url" } },
+                { ...text, disabled: {} },
+                { ...text, switch_inline_query: "q" },
+                { ...text, switch_inline_query_current_chat: "q" },
+                { ...text, switch_inline_query_chosen_chat: { query: "q" } },
+                { ...text, copy_text: { text: "copy" } },
+                { ...text, callback_game: {} },
+                { ...text, pay: true },
+            ],
+        ]);
     });
 });

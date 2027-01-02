@@ -105,7 +105,10 @@ export type Middleware<C extends Context = Context> =
  * respective context object that was processed while the error occurred.
  */
 export class BotError<C extends Context = Context> extends Error {
-    constructor(public readonly error: unknown, public readonly ctx: C) {
+    constructor(
+        public readonly error: unknown,
+        public readonly ctx: C,
+    ) {
         super(generateBotErrorMessage(error));
         this.name = "BotError";
         if (error instanceof Error) this.stack = error.stack;
@@ -146,14 +149,17 @@ function concat<C extends Context>(
     first: MiddlewareFn<C>,
     andThen: MiddlewareFn<C>,
 ): MiddlewareFn<C> {
-    return first === pass ? andThen : async (ctx, next) => {
-        let nextCalled = false;
-        await first(ctx, async () => {
-            if (nextCalled) throw new Error("`next` already called before!");
-            else nextCalled = true;
-            await andThen(ctx, next);
-        });
-    };
+    return first === pass
+        ? andThen
+        : async (ctx, next) => {
+              let nextCalled = false;
+              await first(ctx, async () => {
+                  if (nextCalled)
+                      throw new Error("`next` already called before!");
+                  else nextCalled = true;
+                  await andThen(ctx, next);
+              });
+          };
 }
 function pass<C extends Context>(_ctx: C, next: NextFunction) {
     return next();
@@ -198,9 +204,10 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * @param middleware The middleware to compose
      */
     constructor(...middleware: Array<Middleware<C>>) {
-        this.handler = middleware.length === 0
-            ? pass
-            : middleware.map(flatten).reduce(concat);
+        this.handler =
+            middleware.length === 0
+                ? pass
+                : middleware.map(flatten).reduce(concat);
     }
 
     middleware(): MiddlewareFn<C> {
@@ -957,9 +964,11 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
     ): Composer<C> {
         return this.lazy(async (ctx) => {
             const route = await router(ctx);
-            return (route === undefined || !routeHandlers[route]
-                ? fallback
-                : routeHandlers[route]) ?? [];
+            return (
+                (route === undefined || !routeHandlers[route]
+                    ? fallback
+                    : routeHandlers[route]) ?? []
+            );
         });
     }
 
@@ -1034,9 +1043,8 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
             : new Composer(falseMiddleware);
         this.lazy(async (ctx) => {
             const condition = await predicate(ctx);
-            const satisfied = typeof condition === "function"
-                ? condition(ctx)
-                : condition;
+            const satisfied =
+                typeof condition === "function" ? condition(ctx) : condition;
             return satisfied ? then : otherwise;
         });
         return otherwise;
@@ -1232,5 +1240,7 @@ export type ShippingQueryMiddleware<C extends Context> = Middleware<
  * `bot.chatType` in a different place. For instance, this allows for more
  * modular code where handlers are defined in separate files.
  */
-export type ChatTypeMiddleware<C extends Context, T extends Chat["type"]> =
-    Middleware<ChatTypeContext<C, T>>;
+export type ChatTypeMiddleware<
+    C extends Context,
+    T extends Chat["type"],
+> = Middleware<ChatTypeContext<C, T>>;

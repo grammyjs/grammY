@@ -24,20 +24,22 @@ describe("API client", () => {
     let fetchStub: Stub<typeof globalThis>;
 
     beforeEach(() => {
-        fetchStub = stub(
-            globalThis,
-            "fetch",
-            () => Promise.resolve(new Response(JSON.stringify(response))),
+        fetchStub = stub(globalThis, "fetch", () =>
+            Promise.resolve(new Response(JSON.stringify(response))),
         );
         canUseWebhookReply = false;
-        api = createRawApi(token, {
-            apiRoot: "my-api-root",
-            buildUrl: spy((root, token, method) => `${root}${token}${method}`),
-            canUseWebhookReply: () => canUseWebhookReply,
-            timeoutSeconds: 1,
-        }, {
-            send: spy(() => {}),
-        });
+        api = createRawApi(
+            token,
+            {
+                apiRoot: "my-api-root",
+                buildUrl: spy(
+                    (root, token, method) => `${root}${token}${method}`,
+                ),
+                canUseWebhookReply: () => canUseWebhookReply,
+                timeoutSeconds: 1,
+            },
+            { send: spy(() => {}) },
+        );
     });
 
     afterEach(() => {
@@ -88,7 +90,7 @@ describe("API client", () => {
 
         it("should convert responses without valid JSON", async () => {
             stubFetch(() =>
-                Promise.resolve(new Response("Bad Gateway", { status: 502 }))
+                Promise.resolve(new Response("Bad Gateway", { status: 502 })),
             );
             const err = await assertRejects(() => api.raw.getMe({}), HttpError);
             assertInstanceOf(err.error, SyntaxError);

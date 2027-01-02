@@ -155,9 +155,10 @@ export type ReactionTrigger = ReactionTypeEmoji["emoji"] | ReactionType;
  *
  * @internal
  */
-export type SnakeToCamelCase<S extends string> = S extends
-    `${infer L}_${infer R}` ? `${L}${Capitalize<SnakeToCamelCase<R>>}`
-    : S;
+export type SnakeToCamelCase<S extends string> =
+    S extends `${infer L}_${infer R}`
+        ? `${L}${Capitalize<SnakeToCamelCase<R>>}`
+        : S;
 /**
  * Internal helper type to rename all properties of an object from `snake_case`
  * to `camelCase`.
@@ -180,47 +181,39 @@ export type CamelCaseUpdate = AliasProps<Omit<Update, "update_id">>;
 // === Context probing logic
 export type MatchResult<T extends Trigger> =
     | {
-        hasMatch: false;
-        match: undefined;
-        stringMatch: undefined;
-        regexMatch: undefined;
-    }
-    | (T extends string ? {
-            hasMatch: true;
-            match: T;
-            stringMatch: T;
-            regexMatch: undefined;
-        }
-        : {
-            hasMatch: true;
-            match: RegExpMatchArray;
-            stringMatch: undefined;
-            regexMatch: RegExpMatchArray;
-        });
+          hasMatch: false;
+          match: undefined;
+          stringMatch: undefined;
+          regexMatch: undefined;
+      }
+    | (T extends string
+          ? { hasMatch: true; match: T; stringMatch: T; regexMatch: undefined }
+          : {
+                hasMatch: true;
+                match: RegExpMatchArray;
+                stringMatch: undefined;
+                regexMatch: RegExpMatchArray;
+            });
 export type CommandMatchResult<T extends string> =
     | {
-        hasMatch: false;
-        match: undefined;
-        bareMatch: undefined;
-        args: undefined;
-    }
-    | (T extends `${infer B}@${string}` ? {
-            hasMatch: true;
-            match: T;
-            bareMatch: B;
-            args: string;
-        }
-        : {
-            hasMatch: true;
-            match: T | `${T}@${string}`;
-            bareMatch: T;
-            args: string;
-        });
+          hasMatch: false;
+          match: undefined;
+          bareMatch: undefined;
+          args: undefined;
+      }
+    | (T extends `${infer B}@${string}`
+          ? { hasMatch: true; match: T; bareMatch: B; args: string }
+          : {
+                hasMatch: true;
+                match: T | `${T}@${string}`;
+                bareMatch: T;
+                args: string;
+            });
 export type ReactionMatchResult<T extends ReactionTrigger> =
     | { hasMatch: false; match: undefined }
     | (T extends ReactionTypeEmoji["emoji"]
-        ? { hasMatch: true; match: ReactionTypeEmoji & Record<"emoji", T> }
-        : { hasMatch: true; match: T });
+          ? { hasMatch: true; match: ReactionTypeEmoji & Record<"emoji", T> }
+          : { hasMatch: true; match: T });
 
 export type MatchExtractor<T extends Trigger> = (
     ctx: Context,
@@ -578,9 +571,7 @@ const checker: StaticHas = {
     },
     preCheckoutQuery(trigger: MaybeArray<Trigger>) {
         const check = Context.match.preCheckoutQuery(trigger);
-        return <C extends Context>(
-            ctx: C,
-        ): ctx is PreCheckoutQueryContext<C> =>
+        return <C extends Context>(ctx: C): ctx is PreCheckoutQueryContext<C> =>
             assignMatchResult(ctx, check(ctx));
     },
     shippingQuery(trigger: MaybeArray<Trigger>) {
@@ -865,13 +856,13 @@ export class Context implements CamelCaseUpdate {
         // Keep in sync with types in `filter.ts`.
         return (
             this.message ??
-                this.editedMessage ??
-                this.channelPost ??
-                this.editedChannelPost ??
-                this.businessMessage ??
-                this.editedBusinessMessage ??
-                this.guestMessage ??
-                this.callbackQuery?.message
+            this.editedMessage ??
+            this.channelPost ??
+            this.editedChannelPost ??
+            this.businessMessage ??
+            this.editedBusinessMessage ??
+            this.guestMessage ??
+            this.callbackQuery?.message
         );
     }
     /**
@@ -897,9 +888,9 @@ export class Context implements CamelCaseUpdate {
         // Keep in sync with types in `filter.ts`.
         return (
             this.msg ??
-                this.widgetQuery ??
-                this.messageReaction ??
-                this.messageReactionCount
+            this.widgetQuery ??
+            this.messageReaction ??
+            this.messageReactionCount
         )?.message_id;
     }
     /**
@@ -912,8 +903,8 @@ export class Context implements CamelCaseUpdate {
     get inlineMessageId(): string | undefined {
         return (
             this.callbackQuery ??
-                this.widgetQuery ??
-                this.chosenInlineResult
+            this.widgetQuery ??
+            this.chosenInlineResult
         )?.inline_message_id;
     }
     /**
@@ -935,16 +926,16 @@ export class Context implements CamelCaseUpdate {
         // Keep in sync with types in `filter.ts`.
         return (
             this.msg ??
-                this.widgetQuery ??
-                this.deletedBusinessMessages ??
-                this.stoppedMessageGeneration ??
-                this.messageReaction ??
-                this.messageReactionCount ??
-                this.myChatMember ??
-                this.chatMember ??
-                this.chatJoinRequest ??
-                this.chatBoost ??
-                this.removedChatBoost
+            this.widgetQuery ??
+            this.deletedBusinessMessages ??
+            this.stoppedMessageGeneration ??
+            this.messageReaction ??
+            this.messageReactionCount ??
+            this.myChatMember ??
+            this.chatMember ??
+            this.chatJoinRequest ??
+            this.chatBoost ??
+            this.removedChatBoost
         )?.chat;
     }
     /**
@@ -956,8 +947,11 @@ export class Context implements CamelCaseUpdate {
      */
     get chatId(): number | undefined {
         // Keep in sync with types in `filter.ts`.
-        return this.chatJoinRequest?.user_chat_id ?? this.chat?.id ??
-            this.businessConnection?.user_chat_id;
+        return (
+            this.chatJoinRequest?.user_chat_id ??
+            this.chat?.id ??
+            this.businessConnection?.user_chat_id
+        );
     }
     /**
      * Get the user object from wherever possible. Sources are:
@@ -991,27 +985,29 @@ export class Context implements CamelCaseUpdate {
     get from(): User | undefined {
         // Keep in sync with types in `filter.ts`.
         return (
-            this.businessConnection ??
+            (
+                this.businessConnection ??
                 this.messageReaction ??
                 this.managedBot ??
                 (this.chatBoost?.boost ?? this.removedChatBoost)?.source ??
                 this.subscription ??
                 this.pollAnswer
-        )?.user ??
+            )?.user ??
             (
                 this.callbackQuery ??
-                    this.widgetQuery ??
-                    this.sharedWidgetQuery ??
-                    this.msg ??
-                    this.inlineQuery ??
-                    this.chosenInlineResult ??
-                    this.shippingQuery ??
-                    this.preCheckoutQuery ??
-                    this.myChatMember ??
-                    this.chatMember ??
-                    this.chatJoinRequest ??
-                    this.purchasedPaidMedia
-            )?.from;
+                this.widgetQuery ??
+                this.sharedWidgetQuery ??
+                this.msg ??
+                this.inlineQuery ??
+                this.chosenInlineResult ??
+                this.shippingQuery ??
+                this.preCheckoutQuery ??
+                this.myChatMember ??
+                this.chatMember ??
+                this.chatJoinRequest ??
+                this.purchasedPaidMedia
+            )?.from
+        );
     }
     /**
      * Get the user identifier from wherever possible. Sources are:
@@ -1041,9 +1037,11 @@ export class Context implements CamelCaseUpdate {
      */
     get businessConnectionId(): string | undefined {
         // Keep in sync with types in `filter.ts`.
-        return this.msg?.business_connection_id ??
+        return (
+            this.msg?.business_connection_id ??
             this.businessConnection?.id ??
-            this.deletedBusinessMessages?.business_connection_id;
+            this.deletedBusinessMessages?.business_connection_id
+        );
     }
     /**
      * Get entities and their text. Extracts the text from
@@ -1249,9 +1247,7 @@ export class Context implements CamelCaseUpdate {
     // PROBING SHORTCUTS
 
     static match: StaticMatch = matcher;
-    matchText<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): MatchResult<T> {
+    matchText<T extends Trigger>(trigger: MaybeArray<T>): MatchResult<T> {
         return Context.match.text(trigger)(this);
     }
     matchCommand<T extends CommandTrigger>(
@@ -1291,9 +1287,7 @@ export class Context implements CamelCaseUpdate {
     ): MatchResult<T> {
         return Context.match.sharedWidgetQuery(trigger)(this);
     }
-    matchGameQuery<T extends Trigger>(
-        trigger: MaybeArray<T>,
-    ): MatchResult<T> {
+    matchGameQuery<T extends Trigger>(trigger: MaybeArray<T>): MatchResult<T> {
         return Context.match.gameQuery(trigger)(this);
     }
     matchInlineQuery<T extends Trigger>(
@@ -1433,9 +1427,7 @@ export class Context implements CamelCaseUpdate {
      *
      * @param trigger The string or regex to match
      */
-    hasGameQuery(
-        trigger: MaybeArray<Trigger>,
-    ): this is GameQueryContextCore {
+    hasGameQuery(trigger: MaybeArray<Trigger>): this is GameQueryContextCore {
         return Context.has.gameQuery(trigger)(this);
     }
     /**
@@ -1492,15 +1484,16 @@ export class Context implements CamelCaseUpdate {
 
     // SEND DATA/EDIT DATA
     async send(data: SendData, signal?: AbortSignal): Promise<Message> {
-        const { chat_id, ...rest } = typeof data === "string"
-            ? { text: data }
-            : data;
-        const cbQueryId = "ephemeral_message_parameters" in rest
-            ? ephemeralCallbackQueryId(rest)
-            : undefined;
-        const target = cbQueryId === undefined
-            ? ensureChatId("send", this, { chat_id })
-            : { callback_query_id: cbQueryId };
+        const { chat_id, ...rest } =
+            typeof data === "string" ? { text: data } : data;
+        const cbQueryId =
+            "ephemeral_message_parameters" in rest
+                ? ephemeralCallbackQueryId(rest)
+                : undefined;
+        const target =
+            cbQueryId === undefined
+                ? ensureChatId("send", this, { chat_id })
+                : { callback_query_id: cbQueryId };
         return await this.api.send(
             target,
             { ...fillConnectionThreadTopic(this), ...rest },
@@ -1511,13 +1504,14 @@ export class Context implements CamelCaseUpdate {
         const { chat_id, message_id, inline_message_id, ...rest } =
             typeof data === "string" ? { text: data } : data;
         const inlineMessageId = inline_message_id ?? this.inlineMessageId;
-        const target = inlineMessageId === undefined ||
-                (chat_id !== undefined && message_id !== undefined)
-            ? {
-                chat_id: ensureChatId("edit", this, { chat_id }),
-                message_id: ensureMessageId("edit", this, { message_id }),
-            }
-            : { inline_message_id: inlineMessageId };
+        const target =
+            inlineMessageId === undefined ||
+            (chat_id !== undefined && message_id !== undefined)
+                ? {
+                      chat_id: ensureChatId("edit", this, { chat_id }),
+                      message_id: ensureMessageId("edit", this, { message_id }),
+                  }
+                : { inline_message_id: inlineMessageId };
         return await this.api.edit(
             target,
             { ...fillConnection(this), ...rest },
@@ -4060,9 +4054,10 @@ export class Context implements CamelCaseUpdate {
         textOrOther?: string | Partial<ApiParameters<"answerCallbackQuery">>,
         signal?: AbortSignal,
     ): Promise<true> {
-        const other = typeof textOrOther === "string"
-            ? { text: textOrOther }
-            : textOrOther;
+        const other =
+            typeof textOrOther === "string"
+                ? { text: textOrOther }
+                : textOrOther;
         return await this.api.answerCallbackQuery(
             ensureCallbackQueryId("answerCallbackQuery", this, other),
             other,
@@ -4086,9 +4081,10 @@ export class Context implements CamelCaseUpdate {
         dataOrOther?: string | Partial<ApiParameters<"answerWidgetQuery">>,
         signal?: AbortSignal,
     ): Promise<true> {
-        const other = typeof dataOrOther === "string"
-            ? { data: dataOrOther }
-            : dataOrOther;
+        const other =
+            typeof dataOrOther === "string"
+                ? { data: dataOrOther }
+                : dataOrOther;
         return await this.api.answerWidgetQuery(
             ensureWidgetQueryId("answerWidgetQuery", this, other),
             other,
@@ -5260,8 +5256,7 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"editMessageMedia">>,
         signal?: AbortSignal,
     ): Promise<true | Message> {
-        const ilMsgId = other?.inline_message_id ??
-            this.inlineMessageId;
+        const ilMsgId = other?.inline_message_id ?? this.inlineMessageId;
         if (
             ilMsgId === undefined ||
             (other?.chat_id !== undefined && other.message_id !== undefined)
@@ -6828,8 +6823,7 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"setGameScore">>,
         signal?: AbortSignal,
     ): Promise<true | Message> {
-        const ilMsgId = other?.inline_message_id ??
-            this.inlineMessageId;
+        const ilMsgId = other?.inline_message_id ?? this.inlineMessageId;
         if (
             ilMsgId === undefined ||
             (other?.chat_id !== undefined && other.message_id !== undefined)
@@ -6874,8 +6868,7 @@ export class Context implements CamelCaseUpdate {
         other?: Partial<ApiParameters<"getGameHighScores">>,
         signal?: AbortSignal,
     ): Promise<GameHighScore[]> {
-        const ilMsgId = other?.inline_message_id ??
-            this.inlineMessageId;
+        const ilMsgId = other?.inline_message_id ?? this.inlineMessageId;
         if (
             ilMsgId === undefined ||
             (other?.chat_id !== undefined && other.message_id !== undefined)
@@ -6900,59 +6893,49 @@ export class Context implements CamelCaseUpdate {
 
 // === Filtered context types
 export type MatchContextCore = { match: Present };
-export type MatchContext<C extends Context> =
-    & C
-    & MatchContextCore;
+export type MatchContext<C extends Context> = C & MatchContextCore;
 export type CommandMatchContextCore = { match: Present; args: Present };
-export type CommandMatchContext<C extends Context> =
-    & C
-    & CommandMatchContextCore;
+export type CommandMatchContext<C extends Context> = C &
+    CommandMatchContextCore;
 
-export type HearsContextCore =
-    & FilterQueryContextCore<":text" | ":caption">
-    & MatchContextCore;
+export type HearsContextCore = FilterQueryContextCore<":text" | ":caption"> &
+    MatchContextCore;
 export type HearsContext<C extends Context> = MatchContext<
     FilterQueryContext<C, ":text" | ":caption">
 >;
 
-export type CommandContextCore =
-    & FilterQueryContextCore<"::bot_command">
-    & CommandMatchContextCore;
+export type CommandContextCore = FilterQueryContextCore<"::bot_command"> &
+    CommandMatchContextCore;
 export type CommandContext<C extends Context> = CommandMatchContext<
     FilterQueryContext<C, "::bot_command">
 >;
 
 export type CallbackQueryContextCore =
-    & FilterQueryContextCore<"callback_query:data">
-    & MatchContextCore;
+    FilterQueryContextCore<"callback_query:data"> & MatchContextCore;
 export type CallbackQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "callback_query:data">
 >;
 
-export type WidgetQueryContextCore =
-    & FilterQueryContextCore<"widget_query">
-    & MatchContextCore;
+export type WidgetQueryContextCore = FilterQueryContextCore<"widget_query"> &
+    MatchContextCore;
 export type WidgetQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "widget_query">
 >;
 
 export type SharedWidgetQueryContextCore =
-    & FilterQueryContextCore<"shared_widget_query">
-    & MatchContextCore;
+    FilterQueryContextCore<"shared_widget_query"> & MatchContextCore;
 export type SharedWidgetQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "shared_widget_query">
 >;
 
 export type GameQueryContextCore =
-    & FilterQueryContextCore<"callback_query:game_short_name">
-    & MatchContextCore;
+    FilterQueryContextCore<"callback_query:game_short_name"> & MatchContextCore;
 export type GameQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "callback_query:game_short_name">
 >;
 
-export type InlineQueryContextCore =
-    & FilterQueryContextCore<"inline_query">
-    & MatchContextCore;
+export type InlineQueryContextCore = FilterQueryContextCore<"inline_query"> &
+    MatchContextCore;
 export type InlineQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "inline_query">
 >;
@@ -6963,59 +6946,58 @@ export type ReactionContext<C extends Context> = FilterQueryContext<
     "message_reaction"
 >;
 export type ChosenInlineResultContextCore =
-    & FilterQueryContextCore<"chosen_inline_result">
-    & MatchContextCore;
+    FilterQueryContextCore<"chosen_inline_result"> & MatchContextCore;
 export type ChosenInlineResultContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "chosen_inline_result">
 >;
 export type PreCheckoutQueryContextCore =
-    & FilterQueryContextCore<"pre_checkout_query">
-    & MatchContextCore;
-export type PreCheckoutQueryContext<
-    C extends Context,
-> = MatchContext<FilterQueryContext<C, "pre_checkout_query">>;
+    FilterQueryContextCore<"pre_checkout_query"> & MatchContextCore;
+export type PreCheckoutQueryContext<C extends Context> = MatchContext<
+    FilterQueryContext<C, "pre_checkout_query">
+>;
 
 export type ShippingQueryContextCore =
-    & FilterQueryContextCore<"shipping_query">
-    & MatchContextCore;
+    FilterQueryContextCore<"shipping_query"> & MatchContextCore;
 export type ShippingQueryContext<C extends Context> = MatchContext<
     FilterQueryContext<C, "shipping_query">
 >;
 
-export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown ?
-        & Record<"update", ChatTypeUpdate<T>> // ctx.update
-        & ChatType<T> // ctx.chat
-        & Record<"chatId", number> // ctx.chatId
-        & ChatTypeRecord<"msg", T> // ctx.msg
-        & AliasProps<ChatTypeUpdate<T>> // ctx.message etc
+export type ChatTypeContextCore<T extends Chat["type"]> = T extends unknown
+    ? Record<"update", ChatTypeUpdate<T>> & // ctx.update
+          ChatType<T> & // ctx.chat
+          Record<"chatId", number> & // ctx.chatId
+          ChatTypeRecord<"msg", T> & // ctx.msg
+          AliasProps<ChatTypeUpdate<T>> // ctx.message etc
     : never;
-export type ChatTypeContext<C extends Context, T extends Chat["type"]> =
-    T extends unknown ? C & ChatTypeContextCore<T> : never;
-type ChatTypeUpdate<T extends Chat["type"]> =
-    & ChatTypeRecord<
-        | "message"
-        | "edited_message"
-        | "channel_post"
-        | "edited_channel_post"
-        | "guest_message"
-        | "message_reaction"
-        | "message_reaction_count"
-        | "widget_query"
-        | "my_chat_member"
-        | "chat_member"
-        | "chat_join_request"
-        | "chat_boost"
-        | "removed_chat_boost",
-        T
-    >
-    & Partial<Record<"callback_query", ChatTypeRecord<"message", T>>>
-    & ConstrainUpdatesByChatType<T>;
+export type ChatTypeContext<
+    C extends Context,
+    T extends Chat["type"],
+> = T extends unknown ? C & ChatTypeContextCore<T> : never;
+type ChatTypeUpdate<T extends Chat["type"]> = ChatTypeRecord<
+    | "message"
+    | "edited_message"
+    | "channel_post"
+    | "edited_channel_post"
+    | "guest_message"
+    | "message_reaction"
+    | "message_reaction_count"
+    | "widget_query"
+    | "my_chat_member"
+    | "chat_member"
+    | "chat_join_request"
+    | "chat_boost"
+    | "removed_chat_boost",
+    T
+> &
+    Partial<Record<"callback_query", ChatTypeRecord<"message", T>>> &
+    ConstrainUpdatesByChatType<T>;
 type ConstrainUpdatesByChatType<T extends Chat["type"]> = Record<
-    | ([T] extends ["channel"] ? "message" | "edited_message" | "guest_message"
-        : "channel_post" | "edited_channel_post")
-    | ([T] extends ["private"] ? never
-        :
-            | "business_message"
+    | ([T] extends ["channel"]
+          ? "message" | "edited_message" | "guest_message"
+          : "channel_post" | "edited_channel_post")
+    | ([T] extends ["private"]
+          ? never
+          : | "business_message"
             | "edited_business_message"
             | "deleted_business_messages"
             | "stopped_message_generation"),
@@ -7048,9 +7030,9 @@ function ensureChatId<T extends number | string>(
  * messages are not addressed by a chat, because callback queries from inline
  * messages do not contain it.
  */
-function ephemeralCallbackQueryId(
-    other?: { ephemeral_message_parameters?: EphemeralMessageParameters },
-): string | undefined {
+function ephemeralCallbackQueryId(other?: {
+    ephemeral_message_parameters?: EphemeralMessageParameters;
+}): string | undefined {
     const params = other?.ephemeral_message_parameters;
     return params?.receiver_user_id === undefined
         ? params?.callback_query_id
@@ -7058,10 +7040,7 @@ function ephemeralCallbackQueryId(
 }
 function ensureCurrentChatId<T extends number | string>(
     method: keyof ApiMethods,
-    ctx: {
-        chatId?: number;
-        chatJoinRequest?: { chat: { id: number } };
-    },
+    ctx: { chatId?: number; chatJoinRequest?: { chat: { id: number } } },
     other?: { chat_id?: T },
 ): T | number {
     const chatId = other?.chat_id ?? ctx.chatJoinRequest?.chat.id ?? ctx.chatId;
@@ -7087,14 +7066,11 @@ function ensureFromChatId<T extends number | string>(
 }
 function ensureFromStoryChatId(
     method: "repostStory",
-    ctx: {
-        chatId?: number;
-        msg?: { story?: { chat: { id: number } } };
-    },
+    ctx: { chatId?: number; msg?: { story?: { chat: { id: number } } } },
     other?: { from_chat_id?: number },
 ) {
-    const fromChatId = other?.from_chat_id ?? ctx.msg?.story?.chat.id ??
-        ctx.chatId;
+    const fromChatId =
+        other?.from_chat_id ?? ctx.msg?.story?.chat.id ?? ctx.chatId;
     if (fromChatId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a story message, so there is no known value for the parameter 'from_chat_id' to identify the chat which posted the story`,
@@ -7120,8 +7096,8 @@ function ensureBusinessConnectionId(
     ctx: { businessConnectionId?: string },
     other?: { business_connection_id?: string },
 ) {
-    const businessConnectionId = other?.business_connection_id ??
-        ctx.businessConnectionId;
+    const businessConnectionId =
+        other?.business_connection_id ?? ctx.businessConnectionId;
     if (businessConnectionId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a business connection, so there is no known value for the parameter 'business_connection_id'`,
@@ -7161,18 +7137,20 @@ function ensureFileId(
     other?: { file_id?: string },
 ) {
     let m: Message | undefined;
-    const fileId = other?.file_id ??
+    const fileId =
+        other?.file_id ??
         ((m = ctx.msg) === undefined
             ? undefined
             : m.photo !== undefined
-            ? m.photo[m.photo.length - 1]
-            : m.animation ??
+              ? m.photo[m.photo.length - 1]
+              : (m.animation ??
                 m.audio ??
                 m.document ??
                 m.video ??
                 m.video_note ??
                 m.voice ??
-                m.sticker)?.file_id;
+                m.sticker)
+        )?.file_id;
     if (fileId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a file, so there is no known value for the parameter 'file_id'`,
@@ -7198,8 +7176,8 @@ function ensureActorChatId(
     ctx: { messageReaction?: { actor_chat?: Chat } },
     other?: { actor_chat_id?: number },
 ) {
-    const actorChatId = other?.actor_chat_id ??
-        ctx.messageReaction?.actor_chat?.id;
+    const actorChatId =
+        other?.actor_chat_id ?? ctx.messageReaction?.actor_chat?.id;
     if (actorChatId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain an actor chat, so there is no known value for the parameter 'actor_chat_id'`,
@@ -7215,7 +7193,8 @@ function ensureMessageThreadId(
     },
     other?: { message_thread_id?: number },
 ) {
-    const messageThreadId = other?.message_thread_id ??
+    const messageThreadId =
+        other?.message_thread_id ??
         (ctx.msg ?? ctx.stoppedMessageGeneration)?.message_thread_id;
     if (messageThreadId === undefined) {
         throw new Error(
@@ -7242,7 +7221,9 @@ function ensureWidgetQueryId(
     ctx: { widgetQuery?: { id: string }; sharedWidgetQuery?: { id: string } },
     other?: { widget_query_id?: string },
 ) {
-    const widgetQueryId = other?.widget_query_id ?? ctx.widgetQuery?.id ??
+    const widgetQueryId =
+        other?.widget_query_id ??
+        ctx.widgetQuery?.id ??
         ctx.sharedWidgetQuery?.id;
     if (widgetQueryId === undefined) {
         throw new Error(
@@ -7260,8 +7241,11 @@ function ensureWidgetId(
     },
     other?: { widget_id?: string },
 ) {
-    const widgetId = other?.widget_id ?? ctx.widgetQuery?.widget_id ??
-        ctx.sharedWidgetQuery?.widget_id ?? ctx.msg?.widget?.id;
+    const widgetId =
+        other?.widget_id ??
+        ctx.widgetQuery?.widget_id ??
+        ctx.sharedWidgetQuery?.widget_id ??
+        ctx.msg?.widget?.id;
     if (widgetId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a shared widget, so there is no known value for the parameter 'widget_id'`,
@@ -7274,8 +7258,8 @@ function ensureChatJoinRequestQueryId(
     ctx: { chatJoinRequest?: { query_id?: string } },
     other?: { chat_join_request_query_id?: string },
 ) {
-    const queryId = other?.chat_join_request_query_id ??
-        ctx.chatJoinRequest?.query_id;
+    const queryId =
+        other?.chat_join_request_query_id ?? ctx.chatJoinRequest?.query_id;
     if (queryId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a chat join request query, so there is no known value for the parameter 'chat_join_request_query_id'`,
@@ -7301,8 +7285,8 @@ function ensureReceiverUserId(
     ctx: { msg?: { receiver_user?: User } },
     other?: { receiver_user_id?: number },
 ) {
-    const receiverUserId = other?.receiver_user_id ??
-        ctx.msg?.receiver_user?.id;
+    const receiverUserId =
+        other?.receiver_user_id ?? ctx.msg?.receiver_user?.id;
     if (receiverUserId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a receiver user, so there is no known value for the parameter 'receiver_user_id'`,
@@ -7315,8 +7299,8 @@ function ensureEphemeralMessageId(
     ctx: { msg?: { ephemeral_message_id?: number } },
     other?: { ephemeral_message_id?: number },
 ) {
-    const ephemeralMessageId = other?.ephemeral_message_id ??
-        ctx.msg?.ephemeral_message_id;
+    const ephemeralMessageId =
+        other?.ephemeral_message_id ?? ctx.msg?.ephemeral_message_id;
     if (ephemeralMessageId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain an ephemeral message, so there is no known value for the parameter 'ephemeral_message_id'`,
@@ -7420,8 +7404,8 @@ function ensurePreCheckoutQueryId(
     ctx: { preCheckoutQuery?: { id?: string } },
     other?: { pre_checkout_query_id?: string },
 ) {
-    const preCheckoutQueryId = other?.pre_checkout_query_id ??
-        ctx.preCheckoutQuery?.id;
+    const preCheckoutQueryId =
+        other?.pre_checkout_query_id ?? ctx.preCheckoutQuery?.id;
     if (preCheckoutQueryId === undefined) {
         throw new Error(
             `Cannot call '${method}' because this update does not contain a pre-checkout query, so there is no known value for the parameter 'pre_checkout_query_id'`,
@@ -7444,20 +7428,14 @@ function fillConnection<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    return {
-        business_connection_id: ctx.businessConnectionId,
-        ...other,
-    };
+    return { business_connection_id: ctx.businessConnectionId, ...other };
 }
 /** message_thread_id */
 function fillThread<T extends Record<string, unknown>>(
     ctx: Context,
     other?: T,
 ) {
-    return {
-        ...currentThread(ctx),
-        ...other,
-    };
+    return { ...currentThread(ctx), ...other };
 }
 /** business_connection_id, message_thread_id */
 function fillConnectionThread<T extends Record<string, unknown>>(
@@ -7512,10 +7490,7 @@ function assignCommandMatchResult(
     return result.hasMatch;
 }
 
-function noMatch(): Extract<
-    MatchResult<never>,
-    { hasMatch: false }
-> {
+function noMatch(): Extract<MatchResult<never>, { hasMatch: false }> {
     return {
         hasMatch: false,
         match: undefined,
@@ -7538,10 +7513,7 @@ function noReactionMatch(): Extract<
     ReactionMatchResult<never>,
     { hasMatch: false }
 > {
-    return {
-        hasMatch: false,
-        match: undefined,
-    };
+    return { hasMatch: false, match: undefined };
 }
 
 function commandSet(
@@ -7568,17 +7540,18 @@ function reactionSets(
     reactions?: MaybeArray<ReactionTrigger>,
 ): ReactionSets | undefined {
     if (reactions === undefined) return undefined;
-    const normalized: ReactionType[] = typeof reactions === "string"
-        ? [{ type: "emoji", emoji: reactions }]
-        : toArray(reactions).map((emoji) =>
-            typeof emoji === "string" ? { type: "emoji", emoji } : emoji
-        );
+    const normalized: ReactionType[] =
+        typeof reactions === "string"
+            ? [{ type: "emoji", emoji: reactions }]
+            : toArray(reactions).map((emoji) =>
+                  typeof emoji === "string" ? { type: "emoji", emoji } : emoji,
+              );
     const emoji = new Set(
-        normalized.filter((r) => r.type === "emoji")
-            .map((r) => r.emoji),
+        normalized.filter((r) => r.type === "emoji").map((r) => r.emoji),
     );
     const customEmoji = new Set(
-        normalized.filter((r) => r.type === "custom_emoji")
+        normalized
+            .filter((r) => r.type === "custom_emoji")
             .map((r) => r.custom_emoji_id),
     );
     const paid = normalized.some((r) => r.type === "paid");
@@ -7627,8 +7600,10 @@ function matchCommandTriggers(
 }
 function isOwnUsername(me: BotFullInfo, username: string): boolean {
     const target = username.toLowerCase();
-    return me.username?.toLowerCase() === target ||
-        (me.active_usernames?.some((u) => u.toLowerCase() === target) ?? false);
+    return (
+        me.username?.toLowerCase() === target ||
+        (me.active_usernames?.some((u) => u.toLowerCase() === target) ?? false)
+    );
 }
 function extractCommandMatch(
     ctx: FilterQueryContext<Context, "::bot_command">,
@@ -7637,8 +7612,8 @@ function extractCommandMatch(
     const msg = ctx.message ?? ctx.channelPost;
     const txt = msg.text ?? msg.caption;
     const entities = msg.entities ?? msg.caption_entities;
-    const entity = entities.find((entity) =>
-        entity.offset === 0 && entity.type === "bot_command"
+    const entity = entities.find(
+        (entity) => entity.offset === 0 && entity.type === "bot_command",
     );
     if (entity === undefined) return undefined;
     const length = entity.length;

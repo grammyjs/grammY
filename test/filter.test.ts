@@ -114,9 +114,7 @@ describe("matchFilter", () => {
 
     it("should match new object and discriminant filters", () => {
         let ctx = {
-            update: {
-                message: { chat_owner_left: { new_owner: {} } },
-            },
+            update: { message: { chat_owner_left: { new_owner: {} } } },
         } as Context;
         assert(matchFilter("message:chat_owner_left:new_owner")(ctx));
 
@@ -136,7 +134,7 @@ describe("matchFilter", () => {
         assert(!matchFilter("subscription:state:canceled")(ctx));
         assert(!matchFilter("subscription:state:failed")(ctx));
         assertThrows(() =>
-            matchFilter("subscription:state:paused" as "subscription")
+            matchFilter("subscription:state:paused" as "subscription"),
         );
     });
 
@@ -196,14 +194,14 @@ describe("matchFilter", () => {
             undefined as any,
         );
         if (matchFilter([":text", ":caption"])(ctx)) {
-            assertType<IsNullable<typeof ctx["msg"]>>(false);
-            assertType<IsNullable<typeof ctx["txt"]>>(false);
-            assertType<IsNullable<typeof ctx["chat"]>>(false);
-            assertType<IsNullable<typeof ctx["msgId"]>>(false);
-            assertType<IsNullable<typeof ctx["chatId"]>>(false);
+            assertType<IsNullable<(typeof ctx)["msg"]>>(false);
+            assertType<IsNullable<(typeof ctx)["txt"]>>(false);
+            assertType<IsNullable<(typeof ctx)["chat"]>>(false);
+            assertType<IsNullable<(typeof ctx)["msgId"]>>(false);
+            assertType<IsNullable<(typeof ctx)["chatId"]>>(false);
         }
         if (matchFilter("message")(ctx)) {
-            assertType<IsNullable<typeof ctx["from"]>>(false);
+            assertType<IsNullable<(typeof ctx)["from"]>>(false);
         }
         if (
             matchFilter(["message:entities", "message:is_topic_message"])(ctx)
