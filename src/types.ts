@@ -516,7 +516,7 @@ export interface ApiSuccess<T> {
  */
 export interface Update {
     /**
-     * The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using {@link ApiMethods.setWebhook | webhooks}, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then identifier of the next update will be chosen randomly instead of sequentially.
+     * The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using {@link ApiMethods.setWebhook | webhooks}, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then the identifier of the next update will be chosen randomly instead of sequentially.
      */
     update_id: number;
     /**
@@ -581,7 +581,7 @@ export interface Update {
      */
     message_reaction?: MessageReactionUpdated;
     /**
-     * Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify `"message_reaction_count"` in the list of _allowed_updates_ to receive these updates. The updates are grouped and can be sent with delay up to a few minutes.
+     * Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify `"message_reaction_count"` in the list of _allowed_updates_ to receive these updates. The updates are grouped and can be sent with a delay of up to a few minutes.
      */
     message_reaction_count?: MessageReactionCountUpdated;
     /**
@@ -589,13 +589,21 @@ export interface Update {
      */
     inline_query?: InlineQuery;
     /**
-     * The result of an {@link https://core.telegram.org/bots/api#inline-mode | inline} query that was chosen by a user and sent to their chat partner. Please see our documentation on the {@link https://core.telegram.org/bots/inline#collecting-feedback | feedback collecting} for details on how to enable these updates for your bot.
+     * The result of an {@link https://core.telegram.org/bots/api#inline-mode | inline} query that was chosen by a user and sent to their chat partner. Please see our documentation on the {@link https://core.telegram.org/bots/inline#collecting-feedback | feedback collecting} for details on how to enable these updates for your bot. The updates can also be enabled using the parameter _inline_feedback_share_denominator_ of the method {@link ApiMethods.setMySettings | setMySettings}.
      */
     chosen_inline_result?: ChosenInlineResult;
     /**
      * New incoming callback query
      */
     callback_query?: CallbackQuery;
+    /**
+     * New incoming query from a widget in a message sent by the bot or via the bot
+     */
+    widget_query?: WidgetQuery;
+    /**
+     * New incoming query from a forwarded message with a shared widget
+     */
+    shared_widget_query?: SharedWidgetQuery;
     /**
      * New incoming shipping query. Only for invoices with flexible price.
      */
@@ -609,7 +617,7 @@ export interface Update {
      */
     purchased_paid_media?: PaidMediaPurchased;
     /**
-     * New poll state. Bots receive only updates about manually stopped polls and polls, which are sent by the bot.
+     * New poll state. Bots receive only updates about manually stopped polls and polls which are sent by the bot.
      */
     poll?: Poll;
     /**
@@ -637,13 +645,17 @@ export interface Update {
      */
     removed_chat_boost?: ChatBoostRemoved;
     /**
-     * A new bot was created to be managed by the bot, or token or owner of a managed bot was changed
+     * A new bot was created to be managed by the bot, or the token or owner of a managed bot was changed
      */
     managed_bot?: ManagedBotUpdated;
     /**
      * User payment subscription has changed
      */
     subscription?: BotSubscriptionUpdated;
+    /**
+     * A user asked the bot to stop the generation of a message
+     */
+    stopped_message_generation?: MessageGenerationStopped;
 }
 /**
  * Wrapper type to bundle all methods of the Telegram Bot API.
@@ -669,7 +681,7 @@ export interface ApiMethods {
          */
         limit?: number;
         /**
-         * Timeout in seconds for long polling. Defaults to 0, i.e. usual short polling. Should be positive, short polling should be used for testing purposes only.
+         * Timeout in seconds for long polling. Defaults to 0, i.e. usual short polling. Should be positive; short polling should be used for testing purposes only.
          */
         timeout?: number;
         /**
@@ -682,14 +694,14 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized {@link Update}. In case of an unsuccessful request (a request with response {@link https://en.wikipedia.org/wiki/List_of_HTTP_status_codes | HTTP status code} different from `2XY`), we will repeat the request and give up after a reasonable amount of attempts. Returns `true` on success.
+     * Use this method to specify a URL and receive incoming updates via an outgoing webhook. Whenever there is an update for the bot, we will send an HTTPS POST request to the specified URL, containing a JSON-serialized {@link Update}. In case of an unsuccessful request (a request with response {@link https://en.wikipedia.org/wiki/List_of_HTTP_status_codes | HTTP status code} different from `2XY`), we will repeat the request and give up after a reasonable number of attempts. Returns `true` on success.
      *
      * If you'd like to make sure that the webhook was set by you, you can specify secret data in the parameter _secret_token_. If specified, the request will contain a header “X-Telegram-Bot-Api-Secret-Token” with the secret token as content.
      *
      * > **Notes**
      * >
      * > 1. You will not be able to receive updates using {@link ApiMethods.getUpdates | getUpdates} for as long as an outgoing webhook is set up.
-     * > 2. To use a self-signed certificate, you need to upload your {@link https://core.telegram.org/bots/self-signed | public key certificate} using _certificate_ parameter. Please upload as InputFile, sending a String will not work.
+     * > 2. To use a self-signed certificate, you need to upload your {@link https://core.telegram.org/bots/self-signed | public key certificate} using the _certificate_ parameter. Please upload it as InputFile; sending a String will not work.
      * > 3. Ports currently supported _for webhooks_: **443, 80, 88, 8443**.
      * >
      * > If you're having any trouble setting up webhooks, please check out this {@link https://core.telegram.org/bots/webhooks | amazing guide to webhooks}.
@@ -716,7 +728,7 @@ export interface ApiMethods {
         /**
          * A list of the update types you want your bot to receive. For example, specify `["message", "edited_channel_post", "callback_query"]` to only receive updates of these types. See {@link Update} for a complete list of available update types. Specify an empty list to receive all update types except _chat_member_, _message_reaction_, and _message_reaction_count_ (default). If not specified, the previous setting will be used.
          *
-         * Please note that this parameter doesn't affect updates created before the call to the setWebhook, so unwanted updates may be received for a short period of time.
+         * Please note that this parameter doesn't affect updates created before the call to setWebhook, so unwanted updates may be received for a short period of time.
          */
         allowed_updates?: Array<Exclude<keyof Update, "update_id">>;
         /**
@@ -744,7 +756,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to get current webhook status. Requires no parameters. On success, returns a {@link WebhookInfo} object. If the bot is using {@link ApiMethods.getUpdates | getUpdates}, will return an object with the _url_ field empty.
+     * Use this method to get the current webhook status. Requires no parameters. On success, returns a {@link WebhookInfo} object. If the bot is using {@link ApiMethods.getUpdates | getUpdates}, it will return an object with the _url_ field empty.
      *
      * @see {@link https://core.telegram.org/bots/api#getwebhookinfo}
      */
@@ -795,6 +807,85 @@ export interface WebhookInfo {
 }
 // === AVAILABLE TYPES ===
 /**
+ * This object contains full information about the bot itself.
+ *
+ * @see {@link https://core.telegram.org/bots/api#botfullinfo}
+ */
+export interface BotFullInfo {
+    /**
+     * Unique identifier for this bot.
+     */
+    id: number;
+    /**
+     * Always `true`
+     */
+    is_bot: true;
+    /**
+     * Bot's first name
+     */
+    first_name: string;
+    /**
+     * Bot's username
+     */
+    username?: string;
+    /**
+     * If non-empty, the list of all {@link https://telegram.org/blog/topics-in-groups-collectible-usernames#collectible-usernames | active usernames} of the bot
+     */
+    active_usernames?: string[];
+    /**
+     * `true`, if the bot can be added to groups
+     */
+    can_join_groups: boolean;
+    /**
+     * `true`, if {@link https://core.telegram.org/bots/features#privacy-mode | privacy mode} is disabled for the bot
+     */
+    can_read_all_group_messages: boolean;
+    /**
+     * `true`, if the bot supports guest queries from chats it is not a member of
+     */
+    supports_guest_queries: boolean;
+    /**
+     * `true`, if the bot supports inline queries
+     */
+    supports_inline_queries: boolean;
+    /**
+     * Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used
+     */
+    inline_query_placeholder?: string;
+    /**
+     * `true`, if the bot requests the location of the user with every inline query
+     */
+    needs_inline_query_location: boolean;
+    /**
+     * `true`, if the bot can be connected to a user account to manage it
+     */
+    can_connect_to_business: boolean;
+    /**
+     * `true`, if the bot has a main Web App
+     */
+    has_main_web_app: boolean;
+    /**
+     * `true`, if the bot has forum topic mode enabled in private chats
+     */
+    has_topics_enabled: boolean;
+    /**
+     * `true`, if the bot allows users to create and delete topics in private chats
+     */
+    allows_users_to_create_topics: boolean;
+    /**
+     * `true`, if topics in private chats with the bot are shown in a sidebar
+     */
+    has_topic_sidebar: boolean;
+    /**
+     * `true`, if other bots can be created to be controlled by the bot
+     */
+    can_manage_bots: boolean;
+    /**
+     * `true`, if the bot supports join request queries and can be assigned to process them
+     */
+    supports_join_request_queries: boolean;
+}
+/**
  * This object represents a Telegram user or bot.
  *
  * @see {@link https://core.telegram.org/bots/api#user}
@@ -832,55 +923,6 @@ export interface User {
      * `true`, if this user added the bot to the attachment menu
      */
     added_to_attachment_menu?: true;
-}
-/**
- * This object represents a Telegram user or bot.
- *
- * @see {@link https://core.telegram.org/bots/api#user}
- */
-export interface UserFromGetMe extends User {
-    is_bot: true;
-    username: string;
-    /**
-     * `true`, if the bot can be invited to groups. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    can_join_groups: boolean;
-    /**
-     * `true`, if {@link https://core.telegram.org/bots/features#privacy-mode | privacy mode} is disabled for the bot. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    can_read_all_group_messages: boolean;
-    /**
-     * `true`, if the bot supports guest queries from chats it is not a member of. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    supports_guest_queries: boolean;
-    /**
-     * `true`, if the bot supports inline queries. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    supports_inline_queries: boolean;
-    /**
-     * `true`, if the bot can be connected to a user account to manage it. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    can_connect_to_business: boolean;
-    /**
-     * `true`, if the bot has a main Web App. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    has_main_web_app: boolean;
-    /**
-     * `true`, if the bot has forum topic mode enabled in private chats. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    has_topics_enabled: boolean;
-    /**
-     * `true`, if the bot allows users to create and delete topics in private chats. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    allows_users_to_create_topics: boolean;
-    /**
-     * `true`, if other bots can be created to be controlled by the bot. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    can_manage_bots: boolean;
-    /**
-     * `true`, if the bot supports join request queries and can be assigned to process them. Returned only in {@link ApiMethods.getMe | getMe}.
-     */
-    supports_join_request_queries: boolean;
 }
 /**
  * This object represents a chat.
@@ -1168,7 +1210,7 @@ export declare namespace ChatFullInfo {
          */
         bio?: string;
         /**
-         * `true`, if privacy settings of the other party in the private chat allows to use `tg://user?id=<user_id>` links only in chats with the user
+         * `true`, if the privacy settings of the other party in the private chat allow using `tg://user?id=<user_id>` links only in chats with the user
          */
         has_private_forwards?: true;
         /**
@@ -1279,6 +1321,14 @@ export declare namespace ChatFullInfo {
          * The {@link Community} to which the chat belongs
          */
         community?: Community;
+        /**
+         * For private chats, the TON wallet card of the user, which is shown on their profile page
+         */
+        ton_wallet_card?: TonWalletCard;
+        /**
+         * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+         */
+        share_theme?: ChatShareTheme;
     }
     /**
      * This object contains full information about a group chat.
@@ -1387,7 +1437,7 @@ export declare namespace ChatFullInfo {
          */
         bio?: undefined;
         /**
-         * `true`, if privacy settings of the other party in the private chat allows to use `tg://user?id=<user_id>` links only in chats with the user
+         * `true`, if the privacy settings of the other party in the private chat allow using `tg://user?id=<user_id>` links only in chats with the user
          */
         has_private_forwards?: undefined;
         /**
@@ -1498,6 +1548,14 @@ export declare namespace ChatFullInfo {
          * The {@link Community} to which the chat belongs
          */
         community?: Community;
+        /**
+         * For private chats, the TON wallet card of the user, which is shown on their profile page
+         */
+        ton_wallet_card?: undefined;
+        /**
+         * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+         */
+        share_theme?: undefined;
     }
     /**
      * This object contains full information about a supergroup chat.
@@ -1606,7 +1664,7 @@ export declare namespace ChatFullInfo {
          */
         bio?: undefined;
         /**
-         * `true`, if privacy settings of the other party in the private chat allows to use `tg://user?id=<user_id>` links only in chats with the user
+         * `true`, if the privacy settings of the other party in the private chat allow using `tg://user?id=<user_id>` links only in chats with the user
          */
         has_private_forwards?: undefined;
         /**
@@ -1717,6 +1775,14 @@ export declare namespace ChatFullInfo {
          * The {@link Community} to which the chat belongs
          */
         community?: Community;
+        /**
+         * For private chats, the TON wallet card of the user, which is shown on their profile page
+         */
+        ton_wallet_card?: undefined;
+        /**
+         * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+         */
+        share_theme?: ChatShareTheme;
     }
     /**
      * This object contains full information about a channel chat.
@@ -1825,7 +1891,7 @@ export declare namespace ChatFullInfo {
          */
         bio?: undefined;
         /**
-         * `true`, if privacy settings of the other party in the private chat allows to use `tg://user?id=<user_id>` links only in chats with the user
+         * `true`, if the privacy settings of the other party in the private chat allow using `tg://user?id=<user_id>` links only in chats with the user
          */
         has_private_forwards?: undefined;
         /**
@@ -1936,6 +2002,14 @@ export declare namespace ChatFullInfo {
          * The {@link Community} to which the chat belongs
          */
         community?: Community;
+        /**
+         * For private chats, the TON wallet card of the user, which is shown on their profile page
+         */
+        ton_wallet_card?: undefined;
+        /**
+         * For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+         */
+        share_theme?: ChatShareTheme;
     }
 }
 /**
@@ -2145,7 +2219,11 @@ export interface Message {
      */
     voice?: Voice;
     /**
-     * Caption for the animation, audio, document, paid media, photo, video or voice
+     * Message is an HTML widget, information about the widget
+     */
+    widget?: Widget;
+    /**
+     * Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget
      */
     caption?: string;
     /**
@@ -2153,7 +2231,7 @@ export interface Message {
      */
     caption_entities?: MessageEntity[];
     /**
-     * `true`, if the caption must be shown above the message media
+     * `true`, if the caption must be shown above the message media or the widget
      */
     show_caption_above_media?: true;
     /**
@@ -2209,7 +2287,7 @@ export interface Message {
      */
     new_chat_title?: string;
     /**
-     * A chat photo was change to this value
+     * A chat photo was changed to this value
      */
     new_chat_photo?: PhotoSize[];
     /**
@@ -2221,11 +2299,11 @@ export interface Message {
      */
     group_chat_created?: true;
     /**
-     * Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup.
+     * Service message: the supergroup has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to the very first message in a directly created supergroup.
      */
     supergroup_chat_created?: true;
     /**
-     * Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel.
+     * Service message: the channel has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to the very first message in a channel.
      */
     channel_chat_created?: true;
     /**
@@ -2281,7 +2359,7 @@ export interface Message {
      */
     connected_website?: string;
     /**
-     * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method {@link https://core.telegram.org/bots/webapps#initializing-mini-apps | requestWriteAccess}
+     * Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method {@link https://core.telegram.org/bots/webapps#initializing-mini-apps | requestWriteAccess}, or the user was invited to the private chat with the bot by the owner of the bot
      */
     write_access_allowed?: WriteAccessAllowed;
     /**
@@ -2309,11 +2387,15 @@ export interface Message {
      */
     checklist_tasks_added?: ChecklistTasksAdded;
     /**
-     * Service message: chat added to a {@link Community}
+     * Service message: chat or bot added to a {@link Community}
      */
     community_chat_added?: CommunityChatAdded;
     /**
-     * Service message: chat removed from a {@link Community}
+     * Service message: chat was joined by a user from a {@link Community}
+     */
+    community_chat_joined?: CommunityChatJoined;
+    /**
+     * Service message: chat or bot removed from a {@link Community}
      */
     community_chat_removed?: CommunityChatRemoved;
     /**
@@ -2369,6 +2451,10 @@ export interface Message {
      */
     paid_message_price_changed?: PaidMessagePriceChanged;
     /**
+     * Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars
+     */
+    paid_messages_waived?: PaidMessagesWaived;
+    /**
      * Service message: answer option was added to a poll
      */
     poll_option_added?: PollOptionAdded;
@@ -2396,6 +2482,10 @@ export interface Message {
      * Service message: payment for a suggested post was refunded
      */
     suggested_post_refunded?: SuggestedPostRefunded;
+    /**
+     * Service message: a transfer with a TON wallet
+     */
+    ton_wallet_transfer?: TonWalletTransfer;
     /**
      * Service message: video chat scheduled
      */
@@ -2428,7 +2518,7 @@ export interface Message {
  */
 export interface MessageId {
     /**
-     * Unique message identifier. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
+     * Unique message identifier. In specific instances (e.g., a message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
      */
     message_id: number;
 }
@@ -2484,6 +2574,8 @@ export type MessageEntity =
     | MessageEntity.Url
     | MessageEntity.Email
     | MessageEntity.PhoneNumber
+    | MessageEntity.BankCardNumber
+    | MessageEntity.TonAddress
     | MessageEntity.Bold
     | MessageEntity.Italic
     | MessageEntity.Underline
@@ -2500,7 +2592,7 @@ export type MessageEntity =
 export declare namespace MessageEntity {
     export interface Mention {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "mention";
         /**
@@ -2514,7 +2606,7 @@ export declare namespace MessageEntity {
     }
     export interface Hashtag {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "hashtag";
         /**
@@ -2528,7 +2620,7 @@ export declare namespace MessageEntity {
     }
     export interface Cashtag {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "cashtag";
         /**
@@ -2542,7 +2634,7 @@ export declare namespace MessageEntity {
     }
     export interface BotCommand {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "bot_command";
         /**
@@ -2556,7 +2648,7 @@ export declare namespace MessageEntity {
     }
     export interface Url {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "url";
         /**
@@ -2570,7 +2662,7 @@ export declare namespace MessageEntity {
     }
     export interface Email {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "email";
         /**
@@ -2584,7 +2676,7 @@ export declare namespace MessageEntity {
     }
     export interface PhoneNumber {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "phone_number";
         /**
@@ -2596,9 +2688,37 @@ export declare namespace MessageEntity {
          */
         length: number;
     }
+    export interface BankCardNumber {
+        /**
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         */
+        type: "bank_card_number";
+        /**
+         * Offset in {@link https://core.telegram.org/api/entities#entity-length | UTF-16 code units} to the start of the entity
+         */
+        offset: number;
+        /**
+         * Length of the entity in {@link https://core.telegram.org/api/entities#entity-length | UTF-16 code units}
+         */
+        length: number;
+    }
+    export interface TonAddress {
+        /**
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         */
+        type: "ton_address";
+        /**
+         * Offset in {@link https://core.telegram.org/api/entities#entity-length | UTF-16 code units} to the start of the entity
+         */
+        offset: number;
+        /**
+         * Length of the entity in {@link https://core.telegram.org/api/entities#entity-length | UTF-16 code units}
+         */
+        length: number;
+    }
     export interface Bold {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "bold";
         /**
@@ -2612,7 +2732,7 @@ export declare namespace MessageEntity {
     }
     export interface Italic {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "italic";
         /**
@@ -2626,7 +2746,7 @@ export declare namespace MessageEntity {
     }
     export interface Underline {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "underline";
         /**
@@ -2640,7 +2760,7 @@ export declare namespace MessageEntity {
     }
     export interface Strikethrough {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "strikethrough";
         /**
@@ -2654,7 +2774,7 @@ export declare namespace MessageEntity {
     }
     export interface Spoiler {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "spoiler";
         /**
@@ -2668,7 +2788,7 @@ export declare namespace MessageEntity {
     }
     export interface Blockquote {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "blockquote";
         /**
@@ -2682,7 +2802,7 @@ export declare namespace MessageEntity {
     }
     export interface ExpandableBlockquote {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "expandable_blockquote";
         /**
@@ -2696,7 +2816,7 @@ export declare namespace MessageEntity {
     }
     export interface Code {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "code";
         /**
@@ -2710,7 +2830,7 @@ export declare namespace MessageEntity {
     }
     export interface Pre {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "pre";
         /**
@@ -2728,7 +2848,7 @@ export declare namespace MessageEntity {
     }
     export interface TextLink {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "text_link";
         /**
@@ -2740,13 +2860,13 @@ export declare namespace MessageEntity {
          */
         length: number;
         /**
-         * For “text_link” only, URL that will be opened after user taps on the text
+         * For “text_link” only, URL that will be opened after the user taps on the text
          */
         url: string;
     }
     export interface TextMention {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "text_mention";
         /**
@@ -2764,7 +2884,7 @@ export declare namespace MessageEntity {
     }
     export interface CustomEmoji {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "custom_emoji";
         /**
@@ -2782,7 +2902,7 @@ export declare namespace MessageEntity {
     }
     export interface DateTime {
         /**
-         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+         * Type of the entity. Currently, can be “mention” (`@username`), “hashtag” (`#hashtag` or `#hashtag@chatusername`), “cashtag” (`$USD` or `$USD@chatusername`), “bot_command” (`/start@jobs_bot`), “url” (`https://telegram.org`), “email” (`do-not-reply@telegram.org`), “phone_number” (`+1-212-555-0123`), “bank_card_number” (bank card number), “ton_address” (address in the TON blockchain), “bold” (**bold text**), “italic” (_italic text_), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users {@link https://telegram.org/blog/edit#new-mentions | without usernames}), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
          */
         type: "date_time";
         /**
@@ -2810,7 +2930,7 @@ export declare namespace MessageEntity {
  */
 export interface TextQuote {
     /**
-     * Text of the quoted part of a message that is replied to by the given message
+     * Text of the quoted part of a message that is replied to by the given message; may be empty if the quote was chosen from a rich message
      */
     text: string;
     /**
@@ -2818,7 +2938,11 @@ export interface TextQuote {
      */
     entities?: MessageEntity[];
     /**
-     * Approximate quote position in the original message in UTF-16 code units as specified by the sender
+     * Rich text of the quote if it was chosen from a {@link RichMessage | rich message}. May contain only plain text, {@link RichTextBold}, {@link RichTextItalic}, {@link RichTextUnderline}, {@link RichTextStrikethrough}, {@link RichTextSpoiler}, {@link RichTextSubscript}, {@link RichTextSuperscript}, {@link RichTextDateTime}, {@link RichTextCustomEmoji}, {@link RichTextMathematicalExpression}, and arrays of them.
+     */
+    rich_texts?: RichText[];
+    /**
+     * Approximate quote position in the original message in UTF-16 code units as specified by the sender. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
      */
     position: number;
     /**
@@ -2893,6 +3017,10 @@ export interface ExternalReplyInfo {
      */
     voice?: Voice;
     /**
+     * Message is an HTML widget, information about the widget
+     */
+    widget?: Widget;
+    /**
      * `true`, if the message media is covered by a spoiler animation
      */
     has_media_spoiler?: true;
@@ -2948,7 +3076,7 @@ export interface ReplyParameters {
      */
     message_id?: number;
     /**
-     * If the message to be replied to is from a different chat, unique identifier for the chat or username of the bot, supergroup or channel in the format `@username`. Not supported for messages sent on behalf of a business account, messages from channel direct messages chats and ephemeral messages.
+     * If the message to be replied to is from a different chat, unique identifier for the chat or username of the bot, supergroup, or channel in the format `@username`. Not supported for messages sent on behalf of a business account, messages from channel direct messages chats and ephemeral messages.
      */
     chat_id?: number | string;
     /**
@@ -2972,7 +3100,11 @@ export interface ReplyParameters {
      */
     quote_entities?: MessageEntity[];
     /**
-     * Position of the quote in the original message in UTF-16 code units
+     * A list of quoted parts of the {@link RichMessage | rich message} to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in {@link RichBlockButtons}, anchors and dividers can't be quoted. Up to 32 quoted texts with a total length of up to 1024 characters can be specified. Only plain text, {@link RichTextBold}, {@link RichTextItalic}, {@link RichTextUnderline}, {@link RichTextStrikethrough}, {@link RichTextSpoiler}, {@link RichTextSubscript}, {@link RichTextSuperscript}, {@link RichTextDateTime}, {@link RichTextCustomEmoji}, {@link RichTextMathematicalExpression}, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then _quote_, _quote_parse_mode_ and _quote_entities_ are ignored.
+     */
+    quote_rich_texts?: RichText[];
+    /**
+     * Position of the quote in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
      */
     quote_position?: number;
     /**
@@ -2983,6 +3115,25 @@ export interface ReplyParameters {
      * Persistent identifier of the specific poll option to be replied to
      */
     poll_option_id?: string;
+}
+/**
+ * Describes the parameters of an ephemeral message to be sent.
+ *
+ * @see {@link https://core.telegram.org/bots/api#ephemeralmessageparameters}
+ */
+export interface EphemeralMessageParameters {
+    /**
+     * Identifier of the user who will receive the message; required unless the message is sent as an ephemeral reply to a callback query. If omitted, then the parameter _chat_id_ of the method is ignored. If specified together with _callback_query_id_, then it must be the identifier of the user who pressed the button. Must be omitted for messages sent in chats where the bot isn't a member, unless the message is a reply to an ephemeral message. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | here} for more details.
+     */
+    receiver_user_id?: number;
+    /**
+     * Identifier of the callback query which triggered the message, if any. If specified and _receiver_user_id_ is omitted, then the message is sent as an ephemeral reply to the callback query and will be shown only to the user who pressed the button. Ephemeral replies can't be sent to callback queries from messages in channel direct messages chats. The bot must still answer the callback query using {@link ApiMethods.answerCallbackQuery | answerCallbackQuery}.
+     */
+    callback_query_id?: string;
+    /**
+     * Pass `true` if the ephemeral message must be shown in place of the original message. Must be `false` for callback queries from ephemeral messages, which must be edited using regular _editEphemeralMessage…_ methods.
+     */
+    replace_callback_query_message?: boolean;
 }
 /**
  * This object describes the origin of a message. It can be one of
@@ -3242,11 +3393,11 @@ export interface LivePhoto {
      */
     photo?: PhotoSize[];
     /**
-     * Identifier for the video file which can be used to download or reuse the file
+     * Identifier for the video file, which can be used to download or reuse the file
      */
     file_id: string;
     /**
-     * Unique identifier for the video file which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.
+     * Unique identifier for the video file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.
      */
     file_unique_id: string;
     /**
@@ -3372,7 +3523,7 @@ export interface Video {
     file_size?: number;
 }
 /**
- * This object represents a {@link https://telegram.org/blog/video-messages-and-telescope | video message} (available in Telegram apps as of {@link https://telegram.org/blog/video-messages-and-telescope | v.4.0}).
+ * This object represents a {@link https://telegram.org/blog/video-messages-and-telescope | video message}.
  *
  * @see {@link https://core.telegram.org/bots/api#videonote}
  */
@@ -3428,6 +3579,37 @@ export interface Voice {
      * File size in bytes.
      */
     file_size?: number;
+}
+/**
+ * This object describes an {@link https://core.telegram.org/bots/widgets | HTML widget}.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widget}
+ */
+export interface Widget {
+    /**
+     * Unique identifier of the shared widget, which can be used to send the widget again using the method {@link ApiMethods.sendSharedWidget | sendSharedWidget}; omitted if the widget isn't shared
+     */
+    id?: string;
+    /**
+     * Width of the widget in logical pixels; omitted if the widget must occupy the whole width of the message bubble
+     */
+    width?: number;
+    /**
+     * Height of the widget in logical pixels; omitted if the height of the widget isn't fixed
+     */
+    height?: number;
+    /**
+     * HTML code of the widget
+     */
+    html: string;
+    /**
+     * Public data of the widget, which is available wherever the widget is shown. All messages with a shared widget have the same public data.
+     */
+    public_data?: string;
+    /**
+     * Data of the widget, which is specific to the message
+     */
+    chat_data?: string;
 }
 /**
  * Describes the paid media added to a message.
@@ -3805,11 +3987,11 @@ export interface Poll {
      */
     allows_multiple_answers: boolean;
     /**
-     * `true`, if the poll allows to change the chosen answer options
+     * `true`, if the poll allows changing the chosen answer options
      */
     allows_revoting: boolean;
     /**
-     * `true` if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours
+     * `true`, if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours
      */
     members_only: boolean;
     /**
@@ -3988,7 +4170,7 @@ export interface Location {
      */
     live_period?: number;
     /**
-     * The direction in which user is moving, in degrees; 1-360. For active live locations only.
+     * The direction in which the user is moving, in degrees; 1-360. For active live locations only.
      */
     heading?: number;
     /**
@@ -4098,7 +4280,7 @@ export interface ManagedBotUpdated {
      */
     user: User;
     /**
-     * Information about the bot. Token of the bot can be fetched using the method {@link ApiMethods.getManagedBotToken | getManagedBotToken}.
+     * Information about the bot. The token of the bot can be fetched using the method {@link ApiMethods.getManagedBotToken | getManagedBotToken}.
      */
     bot: User;
 }
@@ -4120,6 +4302,25 @@ export interface BotSubscriptionUpdated {
      * The new state of the subscription. Currently, it can be one of “canceled” if the user canceled the subscription, “active” if the user re-enabled a previously canceled subscription, or “failed” if payment for the subscription failed.
      */
     state: "canceled" | "active" | "failed";
+}
+/**
+ * This object describes an update about a user stopping message generation.
+ *
+ * @see {@link https://core.telegram.org/bots/api#messagegenerationstopped}
+ */
+export interface MessageGenerationStopped {
+    /**
+     * Chat in which the message is generated
+     */
+    chat: Chat.Private;
+    /**
+     * Unique identifier of the message thread in which the message is generated
+     */
+    message_thread_id?: number;
+    /**
+     * Unique identifier of the message draft which was stopped
+     */
+    draft_id: number;
 }
 /**
  * Describes a service message about an option added to a poll.
@@ -4397,18 +4598,29 @@ export interface ChecklistTasksAdded {
     tasks: ChecklistTask[];
 }
 /**
- * Describes a service message about a chat being added to a community.
+ * Describes a service message about a chat or a bot being added to a community.
  *
  * @see {@link https://core.telegram.org/bots/api#communitychatadded}
  */
 export interface CommunityChatAdded {
     /**
-     * The new community to which the chat belongs
+     * The new community to which the chat or the bot belongs
      */
     community: Community;
 }
 /**
- * Describes a service message about a chat being removed from a community. Currently holds no information.
+ * Describes a service message about a chat being joined by a user from a community.
+ *
+ * @see {@link https://core.telegram.org/bots/api#communitychatjoined}
+ */
+export interface CommunityChatJoined {
+    /**
+     * The community from which the chat was joined
+     */
+    community: Community;
+}
+/**
+ * Describes a service message about a chat or a bot being removed from a community. Currently holds no information.
  *
  * @see {@link https://core.telegram.org/bots/api#communitychatremoved}
  */
@@ -4464,13 +4676,13 @@ export interface ForumTopicEdited {
  */
 export type ForumTopicReopened = Empty;
 /**
- * This object represents a service message about General forum topic hidden in the chat. Currently holds no information.
+ * This object represents a service message about the General forum topic hidden in the chat. Currently holds no information.
  *
  * @see {@link https://core.telegram.org/bots/api#generalforumtopichidden}
  */
 export type GeneralForumTopicHidden = Empty;
 /**
- * This object represents a service message about General forum topic unhidden in the chat. Currently holds no information.
+ * This object represents a service message about the General forum topic unhidden in the chat. Currently holds no information.
  *
  * @see {@link https://core.telegram.org/bots/api#generalforumtopicunhidden}
  */
@@ -4545,7 +4757,7 @@ export interface ChatShared {
     photo?: PhotoSize[];
 }
 /**
- * This object represents a service message about a user allowing a bot to write messages after adding it to the attachment menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method {@link https://core.telegram.org/bots/webapps#initializing-mini-apps | requestWriteAccess}.
+ * This object represents a service message about a user allowing a bot to write messages after adding it to the attachment menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method {@link https://core.telegram.org/bots/webapps#initializing-mini-apps | requestWriteAccess}, or about a user being invited to the private chat with the bot by the owner of the bot.
  *
  * @see {@link https://core.telegram.org/bots/api#writeaccessallowed}
  */
@@ -4562,6 +4774,10 @@ export interface WriteAccessAllowed {
      * `true`, if the access was granted when the bot was added to the attachment or side menu
      */
     from_attachment_menu?: boolean;
+    /**
+     * The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link `https://t.me/botinvite/<bot_username>`.
+     */
+    inviter?: User;
 }
 /**
  * This object represents a service message about a video chat scheduled in the chat.
@@ -4716,6 +4932,35 @@ export interface SuggestedPostRefunded {
     reason: "post_deleted" | "payment_refunded";
 }
 /**
+ * Describes a service message about the sender of the message using a link of the other user, which allows sending messages to the user without paying Telegram Stars. Currently holds no information.
+ *
+ * @see {@link https://core.telegram.org/bots/api#paidmessageswaived}
+ */
+export type PaidMessagesWaived = Empty;
+/**
+ * Describes a service message about a transfer with a TON wallet.
+ *
+ * @see {@link https://core.telegram.org/bots/api#tonwallettransfer}
+ */
+export interface TonWalletTransfer {
+    /**
+     * Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet
+     */
+    transaction_id: string;
+    /**
+     * Address of the transfer peer in the TON blockchain
+     */
+    peer_address: string;
+    /**
+     * The amount of transferred cryptocurrency, in the _smallest units_ of the cryptocurrency, as a decimal number; negative for outgoing transfers
+     */
+    amount: string;
+    /**
+     * Comment added to the transfer; omitted if the comment is encrypted
+     */
+    comment?: string;
+}
+/**
  * This object represents a service message about the creation of a scheduled giveaway.
  *
  * @see {@link https://core.telegram.org/bots/api#giveawaycreated}
@@ -4741,7 +4986,7 @@ export interface Giveaway {
      */
     winners_selection_date: number;
     /**
-     * The number of users which are supposed to be selected as winners of the giveaway
+     * The number of users who are supposed to be selected as winners of the giveaway
      */
     winner_count: number;
     /**
@@ -4753,7 +4998,7 @@ export interface Giveaway {
      */
     has_public_winners?: true;
     /**
-     * Description of additional giveaway prize
+     * Description of an additional giveaway prize
      */
     prize_description?: string;
     /**
@@ -4820,7 +5065,7 @@ export interface GiveawayWinners {
      */
     was_refunded?: true;
     /**
-     * Description of additional giveaway prize
+     * Description of an additional giveaway prize
      */
     prize_description?: string;
 }
@@ -4919,7 +5164,7 @@ export interface SuggestedPostParameters {
      */
     price?: SuggestedPostPrice;
     /**
-     * Proposed send date of the post. If specified, then the date must be between 300 second and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
+     * Proposed send date of the post. If specified, then the date must be between 300 seconds and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
      */
     send_date?: number;
 }
@@ -4939,7 +5184,7 @@ export interface DirectMessagesTopic {
     user?: User;
 }
 /**
- * This object represent a user's profile pictures.
+ * This object represents a user's profile pictures.
  *
  * @see {@link https://core.telegram.org/bots/api#userprofilephotos}
  */
@@ -5033,9 +5278,13 @@ export interface ReplyKeyboardMarkup {
     /**
      * Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are \@mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
      *
-     * _Example:_ A user requests to change the bot's language, bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
+     * _Example:_ A user requests to change the bot's language, and the bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
      */
     selective?: boolean;
+    /**
+     * Pass `true` if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'
+     */
+    force_reply?: boolean;
 }
 /**
  * This object represents one button of the reply keyboard. At most one of the fields other than _text_, _icon_custom_emoji_id_, and _style_ must be used to specify the type of the button. For simple text buttons, `string` can be used instead of this object to specify the button text.
@@ -5117,7 +5366,7 @@ export declare namespace KeyboardButton {
          */
         style?: "danger" | "success" | "primary";
         /**
-         * If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the {@link https://t.me/BotFather | \@BotFather} Mini App. Available in private chats only.
+         * If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the {@link https://t.me/BotFather | \@BotFather} Mini App or using the parameter _can_manage_bots_ of the method {@link ApiMethods.setMySettings | setMySettings}. Available in private chats only.
          */
         request_managed_bot: KeyboardButtonRequestManagedBot;
     }
@@ -5230,7 +5479,7 @@ export interface KeyboardButtonRequestUsers {
     request_photo?: boolean;
 }
 /**
- * This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted requested rights in the chat if appropriate. {@link https://core.telegram.org/bots/features#chat-and-user-selection | More about requesting chats »}.
+ * This object defines the criteria used to request a suitable chat. Information about the selected chat will be shared with the bot when the corresponding button is pressed. The bot will be granted the requested rights in the chat if appropriate. {@link https://core.telegram.org/bots/features#chat-and-user-selection | More about requesting chats »}.
  *
  * @see {@link https://core.telegram.org/bots/api#keyboardbuttonrequestchat}
  */
@@ -5295,12 +5544,12 @@ export interface KeyboardButtonRequestManagedBot {
      */
     suggested_name?: string;
     /**
-     * Suggested username for the bot
+     * Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically.
      */
     suggested_username?: string;
 }
 /**
- * This object represents type of a poll, which is allowed to be created and sent when the corresponding button is pressed.
+ * This object represents the type of a poll, which is allowed to be created and sent when the corresponding button is pressed.
  *
  * @see {@link https://core.telegram.org/bots/api#keyboardbuttonpolltype}
  */
@@ -5317,13 +5566,13 @@ export interface KeyboardButtonPollType {
  */
 export interface ReplyKeyboardRemove {
     /**
-     * Requests clients to remove the custom keyboard (user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use _one_time_keyboard_ in {@link ReplyKeyboardMarkup})
+     * Requests clients to remove the custom keyboard (the user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use _one_time_keyboard_ in {@link ReplyKeyboardMarkup})
      */
     remove_keyboard: true;
     /**
      * Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are \@mentioned in the _text_ of the {@link Message} object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.
      *
-     * _Example:_ A user votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
+     * _Example:_ A user votes in a poll, and the bot returns a confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
      */
     selective?: boolean;
 }
@@ -5337,6 +5586,10 @@ export interface InlineKeyboardMarkup {
      * Array of button rows, each represented by an Array of {@link InlineKeyboardButton} objects
      */
     inline_keyboard: InlineKeyboardButton[][];
+    /**
+     * Pass `true` if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'. The value of the field can't be changed when the inline keyboard is edited.
+     */
+    force_reply?: boolean;
 }
 /**
  * This object represents one button of an inline keyboard. Exactly one of the fields other than _text_, _icon_custom_emoji_id_, and _style_ must be used to specify the type of the button.
@@ -5353,7 +5606,8 @@ export type InlineKeyboardButton =
     | InlineKeyboardButton.WithSwitchInlineQueryChosenChat
     | InlineKeyboardButton.WithCopyText
     | InlineKeyboardButton.WithCallbackGame
-    | InlineKeyboardButton.WithPay;
+    | InlineKeyboardButton.WithPay
+    | InlineKeyboardButton.WithDisabled;
 export declare namespace InlineKeyboardButton {
     export interface WithUrl {
         /**
@@ -5405,7 +5659,7 @@ export declare namespace InlineKeyboardButton {
          */
         style?: "danger" | "success" | "primary";
         /**
-         * Description of the {@link https://core.telegram.org/bots/webapps | Web App} that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method {@link ApiMethods.answerWebAppQuery | answerWebAppQuery}. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account.
+         * Description of the {@link https://core.telegram.org/bots/webapps | Web App} that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method {@link ApiMethods.answerWebAppQuery | answerWebAppQuery}. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account and ephemeral messages.
          */
         web_app: WebAppInfo;
     }
@@ -5423,7 +5677,7 @@ export declare namespace InlineKeyboardButton {
          */
         style?: "danger" | "success" | "primary";
         /**
-         * An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the {@link https://core.telegram.org/widgets/login | Telegram Login Widget}.
+         * An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the {@link https://core.telegram.org/widgets/login | Telegram Login Widget}. Not supported for ephemeral messages.
          */
         login_url: LoginUrl;
     }
@@ -5535,21 +5789,37 @@ export declare namespace InlineKeyboardButton {
          */
         style?: "danger" | "success" | "primary";
         /**
-         * Specify `true`, to send a {@link https://core.telegram.org/bots/api#payments | Pay button}. Substrings “⭐” and “XTR” in the buttons's text will be replaced with a Telegram Star icon.
+         * Specify `true` to send a {@link https://core.telegram.org/bots/api#payments | Pay button}. Substrings “⭐” and “XTR” in the button's text will be replaced with a Telegram Star icon.
          *
          * **NOTE:** This type of button **must** always be the first button in the first row and can only be used in invoice messages.
          */
         pay: boolean;
     }
+    export interface WithDisabled {
+        /**
+         * Label text on the button
+         */
+        text: string;
+        /**
+         * Unique identifier of the custom emoji shown before the text of the button. Can only be used by bots that purchased additional usernames on {@link https://fragment.com | Fragment} or in the messages directly sent by the bot to private, group and supergroup chats if the owner of the bot has a Telegram Premium subscription.
+         */
+        icon_custom_emoji_id?: string;
+        /**
+         * Style of the button. Must be one of “danger” (red), “success” (green) or “primary” (blue). If omitted, then an app-specific style is used.
+         */
+        style?: "danger" | "success" | "primary";
+        /**
+         * If set, then the button is disabled and does nothing
+         */
+        disabled: DisabledButton;
+    }
 }
 /**
- * This object represents a parameter of the inline keyboard button used to automatically authorize a user. Serves as a great replacement for the {@link https://core.telegram.org/widgets/login | Telegram Login Widget} when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in:
+ * This object represents a parameter of the inline keyboard button used to automatically authorize a user. It serves as a great replacement for the {@link https://core.telegram.org/widgets/login | Telegram Login Widget} when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in:
  *
  * [![TITLE](https://core.telegram.org/file/811140015/1734/8VZFkwWXalM.97872/6127fa62d8a0bf2b3c)](https://core.telegram.org/file/811140015/1734/8VZFkwWXalM.97872/6127fa62d8a0bf2b3c)
  *
- * Telegram apps support these buttons as of {@link https://telegram.org/blog/privacy-discussions-web-bots#meet-seamless-web-bots | version 5.7}.
- *
- * > Sample bot: {@link https://t.me/discussbot | \@discussbot}
+ * > Sample bot: {@link https://t.me/discussbot | \@DiscussBot}
  *
  * @see {@link https://core.telegram.org/bots/api#loginurl}
  */
@@ -5565,7 +5835,7 @@ export interface LoginUrl {
      */
     forward_text?: string;
     /**
-     * Username of a bot, which will be used for user authorization. See {@link https://core.telegram.org/widgets/login#setting-up-a-bot | Setting up a bot} for more details. If not specified, the current bot's username will be assumed. The _url_'s domain must be the same as the domain linked with the bot. See {@link https://core.telegram.org/widgets/login#linking-your-domain-to-the-bot | Linking your domain to the bot} for more details.
+     * Username of a bot, which will be used for user authorization; not supported in {@link RichMessageButton}. See {@link https://core.telegram.org/widgets/login#setting-up-a-bot | Setting up a bot} for more details. If not specified, the current bot's username will be assumed. The _url_'s domain must be the same as the domain linked with the bot. See {@link https://core.telegram.org/widgets/login#linking-your-domain-to-the-bot | Linking your domain to the bot} for more details.
      */
     bot_username?: string;
     /**
@@ -5612,7 +5882,13 @@ export interface CopyTextButton {
     text: string;
 }
 /**
- * This object represents an incoming callback query from a callback button in an {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboard}. If the button that originated the query was attached to a message sent by the bot, the field _message_ will be present. If the button was attached to a message sent via the bot (in {@link https://core.telegram.org/bots/api#inline-mode | inline mode}), the field _inline_message_id_ will be present. Exactly one of the fields _data_ or _game_short_name_ will be present.
+ * This object represents a disabled button which does nothing. Currently holds no information.
+ *
+ * @see {@link https://core.telegram.org/bots/api#disabledbutton}
+ */
+export type DisabledButton = Empty;
+/**
+ * This object represents an incoming callback query from a callback button in an {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboard} or in a {@link RichMessage | rich message}. If the button that originated the query belongs to a message sent by the bot, the field _message_ will be present, unless the field _inline_message_id_ is used instead as specified by the parameter _callback_query_mode_ of the method {@link ApiMethods.setMySettings | setMySettings}. If the button belongs to a message sent via the bot (in {@link https://core.telegram.org/bots/api#inline-mode | inline mode}), the field _inline_message_id_ will be present. Exactly one of the fields _data_ or _game_short_name_ will be present.
  *
  * > **NOTE:** After the user presses a callback button, Telegram clients will display a progress bar until you call {@link ApiMethods.answerCallbackQuery | answerCallbackQuery}. It is, therefore, necessary to react by calling {@link ApiMethods.answerCallbackQuery | answerCallbackQuery} even if no notification to the user is needed (e.g., without specifying any of the optional parameters).
  *
@@ -5632,7 +5908,7 @@ export interface CallbackQuery {
      */
     message?: MaybeInaccessibleMessage;
     /**
-     * Identifier of the message sent via the bot in inline mode, that originated the query
+     * Identifier of the message sent via the bot in inline mode, that originated the query. Can also be present for messages sent by the bot, depending on the parameter _callback_query_mode_ of the method {@link ApiMethods.setMySettings | setMySettings}.
      */
     inline_message_id?: string;
     /**
@@ -5640,20 +5916,183 @@ export interface CallbackQuery {
      */
     chat_instance: string;
     /**
-     * Data associated with the callback button. Be aware that the message originated the query can contain no callback buttons with this data.
+     * Data associated with the callback button. Be aware that the message that originated the query can contain no callback buttons with this data.
      */
     data?: string;
     /**
-     * Short name of a {@link https://core.telegram.org/bots/api#games | Game} to be returned, serves as the unique identifier for the game
+     * Short name of a {@link Game} to be returned, serves as the unique identifier for the game
      */
     game_short_name?: string;
 }
 /**
- * Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice {@link https://core.telegram.org/bots/features#privacy-mode | privacy mode}. Not supported in channels and for messages sent on behalf of a user account.
+ * This object describes the type of a query from a widget. Currently, it can be one of
+ *
+ * - {@link WidgetQueryTypeData}
+ * - {@link WidgetQueryTypeSignData}
+ * - {@link WidgetQueryTypeSentTransaction}
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquerytype}
+ */
+export type WidgetQueryType =
+    | WidgetQueryTypeData
+    | WidgetQueryTypeSignData
+    | WidgetQueryTypeSentTransaction;
+/**
+ * The query contains data for the bot.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquerytypedata}
+ */
+export interface WidgetQueryTypeData {
+    /**
+     * Type of the query, always “data”
+     */
+    type: "data";
+    /**
+     * TON wallet card of the user who sent the query, if it was sent to the bot along with the query
+     */
+    wallet_card?: TonWalletCard;
+}
+/**
+ * The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain `bot<bot_id>`, where `<bot_id>` is the identifier of the bot.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquerytypesigndata}
+ */
+export interface WidgetQueryTypeSignData {
+    /**
+     * Type of the query, always “sign_data”
+     */
+    type: "sign_data";
+    /**
+     * The wallet that signed the data
+     */
+    wallet: WidgetQueryWallet;
+    /**
+     * JSON-serialized signed data
+     */
+    sign_data: string;
+}
+/**
+ * The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquerytypesenttransaction}
+ */
+export interface WidgetQueryTypeSentTransaction {
+    /**
+     * Type of the query, always “sent_transaction”
+     */
+    type: "sent_transaction";
+    /**
+     * The wallet from which the transaction was sent
+     */
+    wallet: WidgetQueryWallet;
+    /**
+     * Value of _msg_hash_ of the transaction
+     */
+    msg_hash: string;
+}
+/**
+ * This object describes a TON wallet of the user, which is used in a query from a widget.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquerywallet}
+ */
+export interface WidgetQueryWallet {
+    /**
+     * Address of the wallet
+     */
+    address: string;
+    /**
+     * Balance of the wallet, in the _smallest units_ of the cryptocurrency, as a decimal number
+     */
+    amount: string;
+    /**
+     * Hex-encoded public key of the wallet; omitted if unknown
+     */
+    public_key?: string;
+    /**
+     * Base64-encoded serialized StateInit of the wallet contract; omitted if and only if _public_key_ is omitted
+     */
+    state_init?: string;
+}
+/**
+ * This object represents an incoming query from a widget in a message sent by the bot or via the bot. Use {@link ApiMethods.answerWidgetQuery | answerWidgetQuery} to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
+ *
+ * @see {@link https://core.telegram.org/bots/api#widgetquery}
+ */
+export interface WidgetQuery {
+    /**
+     * Unique identifier for this query
+     */
+    id: string;
+    /**
+     * Sender
+     */
+    from: User;
+    /**
+     * Chat with the message containing the widget; omitted if the widget is in an inline message
+     */
+    chat?: Chat;
+    /**
+     * Identifier of the message containing the widget; omitted if the widget is in an inline message
+     */
+    message_id?: number;
+    /**
+     * Identifier of the inline message containing the widget
+     */
+    inline_message_id?: string;
+    /**
+     * Global identifier, uniquely corresponding to the chat to which the message with the widget was sent
+     */
+    chat_instance: string;
+    /**
+     * For widgets in inline messages, type of the chat to which the message was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”.
+     */
+    chat_type?: "sender" | "private" | "group" | "supergroup" | "channel";
+    /**
+     * Type of the query
+     */
+    type: WidgetQueryType;
+    /**
+     * Data of the query, 1-64 bytes
+     */
+    data: string;
+    /**
+     * Unique identifier of the shared widget, which sent the query; omitted if the widget isn't shared
+     */
+    widget_id?: string;
+}
+/**
+ * This object represents an incoming query from a forwarded message with a shared widget created by the bot. Use {@link ApiMethods.answerWidgetQuery | answerWidgetQuery} to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
+ *
+ * @see {@link https://core.telegram.org/bots/api#sharedwidgetquery}
+ */
+export interface SharedWidgetQuery {
+    /**
+     * Unique identifier for this query
+     */
+    id: string;
+    /**
+     * Sender
+     */
+    from: User;
+    /**
+     * Type of the query
+     */
+    type: WidgetQueryType;
+    /**
+     * Data of the query, 1-64 bytes
+     */
+    data: string;
+    /**
+     * Unique identifier of the shared widget, which sent the query
+     */
+    widget_id: string;
+}
+/**
+ * Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice {@link https://core.telegram.org/bots/features#privacy-mode | privacy mode}. Not supported in channels and for messages sent on behalf of a business account.
  *
  * > **Example:** A {@link https://t.me/PollBot | poll bot} for groups runs in privacy mode (only receives commands, replies to its messages and mentions). There could be two ways to create a new poll:
  * >
- * > - Explain the user how to send a command with parameters (e.g. /newpoll question answer1 answer2). May be appealing for hardcore users but lacks modern day polish.
+ * > - Explain to the user how to send a command with parameters (e.g. /newpoll question answer1 answer2). May be appealing for hardcore users but lacks modern-day polish.
  * > - Guide the user through a step-by-step process. 'Please send me your question', 'Cool, now let's add the first answer option', 'Great. Keep adding answer options, then send /done when you're ready'.
  * >
  * > The last option is definitely more attractive. And if you use {@link ForceReply} in your bot's questions, it will receive the user's answers even if it only receives replies, commands and mentions - without any extra work for the user.
@@ -5662,7 +6101,7 @@ export interface CallbackQuery {
  */
 export interface ForceReply {
     /**
-     * Shows reply interface to the user, as if they manually selected the bot's message and tapped 'Reply'
+     * Shows reply interface to the user, as if they had manually selected the bot's message and tapped 'Reply'
      */
     force_reply: true;
     /**
@@ -5743,7 +6182,7 @@ export interface ChatInviteLink {
      */
     name?: string;
     /**
-     * Point in time (Unix timestamp) when the link will expire or has been expired
+     * Point in time (Unix timestamp) when the link will expire or has expired
      */
     expire_date?: number;
     /**
@@ -5834,9 +6273,13 @@ export interface ChatAdministratorRights {
      */
     can_manage_direct_messages?: boolean;
     /**
-     * `true`, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages.
+     * `true`, if the administrator can edit the tags of regular members; for groups and supergroups only
      */
     can_manage_tags?: boolean;
+    /**
+     * `true`, if the administrator can manage chat welcome messages or directly send them in the case of bots
+     */
+    can_send_welcome_messages: boolean;
 }
 /**
  * This object represents changes in the status of a chat member.
@@ -6002,9 +6445,13 @@ export interface ChatMemberAdministrator {
      */
     can_manage_direct_messages?: boolean;
     /**
-     * `true`, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages.
+     * `true`, if the administrator can edit the tags of regular members; for groups and supergroups only
      */
     can_manage_tags?: boolean;
+    /**
+     * `true`, if the administrator can manage chat welcome messages or directly send them in the case of bots
+     */
+    can_send_welcome_messages: boolean;
     /**
      * Custom title for this user
      */
@@ -6088,7 +6535,7 @@ export interface ChatMemberRestricted {
      */
     can_send_polls: boolean;
     /**
-     * `true`, if the user is allowed to send animations, games, stickers and use inline bots
+     * `true`, if the user is allowed to send animations, games, stickers, widgets and use inline bots
      */
     can_send_other_messages: boolean;
     /**
@@ -6232,7 +6679,7 @@ export interface ChatPermissions {
      */
     can_send_polls?: boolean;
     /**
-     * `true`, if the user is allowed to send animations, games, stickers and use inline bots
+     * `true`, if the user is allowed to send animations, games, stickers, widgets and use inline bots
      */
     can_send_other_messages?: boolean;
     /**
@@ -6348,13 +6795,13 @@ export interface BusinessOpeningHours {
     opening_hours: BusinessOpeningHoursInterval[];
 }
 /**
- * This object describes the rating of a user based on their Telegram Star spendings.
+ * This object describes the rating of a user based on their Telegram Star spending.
  *
  * @see {@link https://core.telegram.org/bots/api#userrating}
  */
 export interface UserRating {
     /**
-     * Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern.
+     * Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely a reason for concern.
      */
     level: number;
     /**
@@ -6371,25 +6818,25 @@ export interface UserRating {
     next_level_rating?: number;
 }
 /**
- * Describes the position of a clickable area within a story.
+ * Describes the position of a rectangle area on a story media or a TON wallet card.
  *
- * @see {@link https://core.telegram.org/bots/api#storyareaposition}
+ * @see {@link https://core.telegram.org/bots/api#areaposition}
  */
-export interface StoryAreaPosition {
+export interface AreaPosition {
     /**
-     * The abscissa of the area's center, as a percentage of the media width
+     * The abscissa of the area's center, as a percentage of the media or the card width
      */
     x_percentage: number;
     /**
-     * The ordinate of the area's center, as a percentage of the media height
+     * The ordinate of the area's center, as a percentage of the media or the card height
      */
     y_percentage: number;
     /**
-     * The width of the area's rectangle, as a percentage of the media width
+     * The width of the area's rectangle, as a percentage of the media or the card width
      */
     width_percentage: number;
     /**
-     * The height of the area's rectangle, as a percentage of the media height
+     * The height of the area's rectangle, as a percentage of the media or the card height
      */
     height_percentage: number;
     /**
@@ -6397,9 +6844,213 @@ export interface StoryAreaPosition {
      */
     rotation_angle: number;
     /**
-     * The radius of the rectangle corner rounding, as a percentage of the media width
+     * The radius of the rectangle corner rounding, as a percentage of the media or the card width
      */
     corner_radius_percentage: number;
+}
+/**
+ * This object represents an NFT in the TON blockchain.
+ *
+ * @see {@link https://core.telegram.org/bots/api#tonnft}
+ */
+export interface TonNft {
+    /**
+     * Address of the NFT
+     */
+    address: string;
+    /**
+     * Address of the collection to which the NFT belongs; omitted if unknown
+     */
+    collection_address?: string;
+    /**
+     * Index of the NFT among all NFTs from the collection as a decimal number
+     */
+    index: string;
+    /**
+     * Name of the NFT
+     */
+    name: string;
+    /**
+     * Description of the NFT
+     */
+    description: string;
+    /**
+     * Attributes of the NFT
+     */
+    attributes?: TonNftAttribute[];
+    /**
+     * The unique gift corresponding to the NFT
+     */
+    gift?: UniqueGift;
+}
+/**
+ * This object represents an attribute of an NFT in the TON blockchain.
+ *
+ * @see {@link https://core.telegram.org/bots/api#tonnftattribute}
+ */
+export interface TonNftAttribute {
+    /**
+     * Trait type of the attribute
+     */
+    trait_type: string;
+    /**
+     * Value of the attribute
+     */
+    value: string;
+}
+/**
+ * This object describes a sticker on a TON wallet card.
+ *
+ * @see {@link https://core.telegram.org/bots/api#tonwalletcardsticker}
+ */
+export interface TonWalletCardSticker {
+    /**
+     * Position of the sticker on the card
+     */
+    position: AreaPosition;
+    /**
+     * The NFT shown as the sticker
+     */
+    nft: TonNft;
+}
+/**
+ * This object describes a TON wallet card, which is shown on the profile page of a user to everyone.
+ *
+ * @see {@link https://core.telegram.org/bots/api#tonwalletcard}
+ */
+export interface TonWalletCard {
+    /**
+     * Address of the wallet
+     */
+    address: string;
+    /**
+     * Balance of the wallet, in the _smallest units_ of the cryptocurrency, as a decimal number
+     */
+    amount: string;
+    /**
+     * Stickers placed on the card
+     */
+    stickers: TonWalletCardSticker[];
+    /**
+     * Address of the NFT of one of the stickers, whose colors must be used for the card background; omitted if the default background must be used
+     */
+    background_nft_address?: string;
+}
+/**
+ * This object describes an emoji. Currently, it can be one of
+ *
+ * - {@link EmojiTypeEmoji}
+ * - {@link EmojiTypeCustomEmoji}
+ *
+ * @see {@link https://core.telegram.org/bots/api#emojitype}
+ */
+export type EmojiType =
+    | EmojiTypeEmoji
+    | EmojiTypeCustomEmoji;
+/**
+ * A regular emoji.
+ *
+ * @see {@link https://core.telegram.org/bots/api#emojitypeemoji}
+ */
+export interface EmojiTypeEmoji {
+    /**
+     * Type of the emoji, always “emoji”
+     */
+    type: "emoji";
+    /**
+     * The emoji
+     */
+    emoji: string;
+}
+/**
+ * A custom emoji.
+ *
+ * @see {@link https://core.telegram.org/bots/api#emojitypecustomemoji}
+ */
+export interface EmojiTypeCustomEmoji {
+    /**
+     * Type of the emoji, always “custom_emoji”
+     */
+    type: "custom_emoji";
+    /**
+     * Identifier of the custom emoji. Use {@link ApiMethods.getCustomEmojiStickers | getCustomEmojiStickers} to get full information about the sticker.
+     */
+    custom_emoji_id: string;
+}
+/**
+ * This object describes the theme of the screen for sharing a link to a user or a chat. Currently, it can be one of
+ *
+ * - {@link ChatShareThemeEmoji}
+ * - {@link ChatShareThemeUniqueGift}
+ *
+ * @see {@link https://core.telegram.org/bots/api#chatsharetheme}
+ */
+export type ChatShareTheme =
+    | ChatShareThemeEmoji
+    | ChatShareThemeUniqueGift;
+/**
+ * The theme with emoji placed on a background.
+ *
+ * @see {@link https://core.telegram.org/bots/api#chatsharethemeemoji}
+ */
+export interface ChatShareThemeEmoji {
+    /**
+     * Type of the theme, always “emoji”
+     */
+    type: "emoji";
+    /**
+     * The emoji; 0-6 regular or custom emoji
+     */
+    emojis: EmojiType[];
+    /**
+     * Identifier of the backdrop used as the background; omitted if the default background is used. Use {@link ApiMethods.getChatShareThemeBackdrops | getChatShareThemeBackdrops} to get details about the backdrop.
+     */
+    background_backdrop_id?: number;
+}
+/**
+ * The theme based on a unique gift owned by the user or the chat.
+ *
+ * @see {@link https://core.telegram.org/bots/api#chatsharethemeuniquegift}
+ */
+export interface ChatShareThemeUniqueGift {
+    /**
+     * Type of the theme, always “unique_gift”
+     */
+    type: "unique_gift";
+    /**
+     * The gift
+     */
+    gift: UniqueGift;
+}
+/**
+ * This object contains a list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.
+ *
+ * @see {@link https://core.telegram.org/bots/api#chatsharethemebackdrops}
+ */
+export interface ChatShareThemeBackdrops {
+    /**
+     * The list of backdrops
+     */
+    backdrops: ChatShareThemeBackdrop[];
+}
+/**
+ * This object describes a backdrop, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.
+ *
+ * @see {@link https://core.telegram.org/bots/api#chatsharethemebackdrop}
+ */
+export interface ChatShareThemeBackdrop {
+    /**
+     * Unique identifier of the backdrop
+     */
+    id: number;
+    /**
+     * Name of the backdrop
+     */
+    name: string;
+    /**
+     * Colors of the backdrop
+     */
+    colors: UniqueGiftBackdropColors;
 }
 /**
  * Describes the physical address of a location.
@@ -6483,7 +7134,7 @@ export interface StoryAreaTypeSuggestedReaction {
      */
     is_dark?: boolean;
     /**
-     * Pass `true` if reaction area corner is flipped
+     * Pass `true` if the reaction area corner is flipped
      */
     is_flipped?: boolean;
 }
@@ -6513,7 +7164,7 @@ export interface StoryAreaTypeWeather {
      */
     type: "weather";
     /**
-     * Temperature, in degree Celsius
+     * Temperature, in degrees Celsius
      */
     temperature: number;
     /**
@@ -6549,7 +7200,7 @@ export interface StoryArea {
     /**
      * Position of the area
      */
-    position: StoryAreaPosition;
+    position: AreaPosition;
     /**
      * Type of the area
      */
@@ -6876,7 +7527,7 @@ export interface Gift {
     publisher_chat?: Chat;
 }
 /**
- * This object represent a list of gifts.
+ * This object represents a list of gifts.
  *
  * @see {@link https://core.telegram.org/bots/api#gifts}
  */
@@ -6924,7 +7575,7 @@ export interface UniqueGiftSymbol {
      */
     sticker: Sticker;
     /**
-     * The number of unique gifts that receive this model for every 1000 gifts upgraded
+     * The number of unique gifts that receive this symbol for every 1000 gifts upgraded
      */
     rarity_per_mille: number;
 }
@@ -7036,7 +7687,7 @@ export interface UniqueGift {
      */
     backdrop: UniqueGiftBackdrop;
     /**
-     * `true`, if the original regular gift was exclusively purchaseable by Telegram Premium subscribers
+     * `true`, if the original regular gift was exclusively purchasable by Telegram Premium subscribers
      */
     is_premium?: true;
     /**
@@ -7117,6 +7768,18 @@ export interface UniqueGiftInfo {
      * Origin of the gift. Currently, either “upgrade” for gifts upgraded from regular gifts, “transfer” for gifts transferred from other users or channels, “resale” for gifts bought from other users, “gifted_upgrade” for upgrades purchased after the gift was sent, or “offer” for gifts bought or sold through gift purchase offers.
      */
     origin: "upgrade" | "transfer" | "resale" | "gifted_upgrade" | "offer";
+    /**
+     * Text of the message that was added to the gift
+     */
+    text?: string;
+    /**
+     * Special entities that appear in the text
+     */
+    entities?: MessageEntity[];
+    /**
+     * `true`, if the sender and gift text are shown only to the gift receiver; otherwise, everyone will be able to see them
+     */
+    is_private?: true;
     /**
      * For gifts bought from other users, the currency in which the payment for the gift was done. Currently, one of “XTR” for Telegram Stars or “TON” for TON grams.
      */
@@ -7624,7 +8287,7 @@ export interface ChatBoostSourceGiftCode {
      */
     source: "gift_code";
     /**
-     * User for which the gift code was created
+     * User for whom the gift code was created
      */
     user: User;
 }
@@ -7959,7 +8622,7 @@ export interface InputMediaAnimation {
      */
     media: InputFile | string;
     /**
-     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     thumbnail?: InputFile;
     /**
@@ -8010,7 +8673,7 @@ export interface InputMediaAudio {
      */
     media: InputFile | string;
     /**
-     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     thumbnail?: InputFile;
     /**
@@ -8053,7 +8716,7 @@ export interface InputMediaDocument {
      */
     media: InputFile | string;
     /**
-     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     thumbnail?: InputFile;
     /**
@@ -8262,7 +8925,7 @@ export interface InputMediaVideo {
      */
     media: InputFile | string;
     /**
-     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     thumbnail?: InputFile;
     /**
@@ -8321,7 +8984,7 @@ export interface InputMediaVoiceNote {
      */
     type: "voice_note";
     /**
-     * File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass "attach://\<file_attach_name>" to upload a new one using multipart/form-data under \<file_attach_name> name. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://\<file_attach_name>” to upload a new one using multipart/form-data under \<file_attach_name> name. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     media: InputFile | string;
     /**
@@ -8499,7 +9162,7 @@ export interface InputPaidMediaVideo {
      */
     media: InputFile | string;
     /**
-     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+     * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
      */
     thumbnail?: InputFile;
     /**
@@ -8717,15 +9380,15 @@ export type ProfileAccentColorId =
 // === AVAILABLE METHODS ===
 export interface ApiMethods {
     /**
-     * A simple method for testing your bot's authentication token. Requires no parameters. Returns basic information about the bot in form of a {@link User} object.
+     * A simple method for testing your bot's authentication token. Requires no parameters. Returns information about the bot in the form of a {@link BotFullInfo} object.
      *
      * @see {@link https://core.telegram.org/bots/api#getme}
      */
-    getMe(args: Empty): UserFromGetMe;
+    getMe(args: Empty): BotFullInfo;
 }
 export interface ApiMethods {
     /**
-     * Use this method to log out from the cloud Bot API server before launching the bot locally. You **must** log out the bot before running it locally, otherwise there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log in back to the cloud Bot API server for 10 minutes. Returns `true` on success. Requires no parameters.
+     * Use this method to log out from the cloud Bot API server before launching the bot locally. You **must** log out the bot before running it locally; otherwise, there is no guarantee that the bot will receive updates. After a successful call, you can immediately log in on a local server, but will not be able to log back in to the cloud Bot API server for 10 minutes. Returns `true` on success. Requires no parameters.
      *
      * @see {@link https://core.telegram.org/bots/api#logout}
      */
@@ -8751,9 +9414,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -8763,13 +9426,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Text of the message to be sent, 1-4096 characters after entities parsing
          */
@@ -8827,7 +9486,7 @@ export interface ApiMethods {
  *
  * Note that Telegram clients will display an **alert** to the user before opening an inline link ('Open this link?' together with the full URL).
  *
- * Message entities can be nested, providing following restrictions are met:
+ * Message entities can be nested, providing the following restrictions are met:
  *
  * - If two entities have common characters, then one of them is fully contained inside another.
  * - _bold_, _italic_, _underline_, _strikethrough_, and _spoiler_ entities can contain and can be part of any other entities, except _pre_ and _code_.
@@ -8836,7 +9495,7 @@ export interface ApiMethods {
  *
  * Links `tg://user?id=<user_id>` can be used to mention a user by their identifier without using a username. Please note:
  *
- * - These links will work **only** if they are used inside an inline link or in an inline keyboard button. For example, they will not work, when used in a message text.
+ * - These links will work **only** if they are used inside an inline link or in an inline keyboard button. For example, they will not work when used in a message text.
  * - Unless the user is a member of the chat where they were mentioned, these mentions are only guaranteed to work if the user has contacted the bot in private in the past or has sent a callback query to the bot via an inline button and doesn't have Forwarded Messages privacy enabled for the bot.
  *
  * You can find the list of programming and markup languages for which syntax highlighting is supported at {@link https://github.com/TelegramMessenger/libprisma#supported-languages | libprisma#supported-languages}.
@@ -8941,7 +9600,7 @@ export interface ApiMethods {
  * - All `<`, `>` and `&` symbols that are not a part of a tag or an HTML entity must be replaced with the corresponding HTML entities (`<` with `&lt;`, `>` with `&gt;` and `&` with `&amp;`).
  * - All numerical HTML entities are supported.
  * - The API currently supports only the following named HTML entities: `&lt;`, `&gt;`, `&amp;` and `&quot;`.
- * - Use nested `pre` and `code` tags, to define programming language for `pre` entity.
+ * - Use nested `pre` and `code` tags to define the programming language for a `pre` entity.
  * - Programming language can't be specified for standalone `code` tags.
  * - A valid emoji must be used as the content of the `tg-emoji` tag. The emoji will be shown instead of the custom emoji in places where a custom emoji cannot be displayed (e.g., system notifications) or if the message is forwarded by a non-premium user. It is recommended to use the emoji from the **emoji** field of the custom emoji {@link Sticker | sticker}.
  * - Custom emoji entities can only be used by bots that purchased additional usernames on {@link https://fragment.com | Fragment} or in the messages directly sent by the bot to private, group and supergroup chats if the owner of the bot has a Telegram Premium subscription.
@@ -8967,10 +9626,10 @@ export interface ApiMethods {
  *
  * Please note:
  *
- * - Entities must not be nested, use parse mode {@link https://core.telegram.org/bots/api#markdownv2-style | MarkdownV2} instead.
- * - There is no way to specify “underline”, “strikethrough”, “spoiler”, “blockquote”, “expandable_blockquote”, “custom_emoji”, and “date_time” entities, use parse mode {@link https://core.telegram.org/bots/api#markdownv2-style | MarkdownV2} instead.
+ * - Entities must not be nested; use parse mode {@link https://core.telegram.org/bots/api#markdownv2-style | MarkdownV2} instead.
+ * - There is no way to specify “underline”, “strikethrough”, “spoiler”, “blockquote”, “expandable_blockquote”, “custom_emoji”, and “date_time” entities; use parse mode {@link https://core.telegram.org/bots/api#markdownv2-style | MarkdownV2} instead.
  * - To escape characters '_', '*', '`', '[' outside of an entity, prepend the character '\\' before them.
- * - Escaping inside entities is not allowed, so entity must be closed first and reopened again: use `_snake_\__case_` for italic `snake_case` and `*2*\**2=4*` for bold `2*2=4`.
+ * - Escaping inside entities is not allowed, so the entity must be closed first and reopened again: use `_snake_\__case_` for italic `snake_case` and `*2*\**2=4*` for bold `2*2=4`.
  *
  * @see {@link https://core.telegram.org/bots/api#formatting-options}
  */
@@ -8983,7 +9642,7 @@ export interface ApiMethods {
      */
     forwardMessage(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -8995,7 +9654,7 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup or channel in the format `@username`)
+         * Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup, or channel in the format `@username`)
          */
         from_chat_id: number | string;
         /**
@@ -9032,7 +9691,7 @@ export interface ApiMethods {
      */
     forwardMessages(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -9044,7 +9703,7 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup or channel in the format `@username`)
+         * Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup, or channel in the format `@username`)
          */
         from_chat_id: number | string;
         /**
@@ -9063,13 +9722,13 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link ApiMethods.forwardMessage | forwardMessage}, but the copied message doesn't have a link to the original message. Returns the {@link MessageId} of the sent message on success.
+     * Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link ApiMethods.forwardMessage | forwardMessage}, but the copied message doesn't have a link to the original message. Returns the {@link MessageId} of the sent message on success.
      *
      * @see {@link https://core.telegram.org/bots/api#copymessage}
      */
     copyMessage(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -9081,7 +9740,7 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup or channel in the format `@username`)
+         * Unique identifier for the chat where the original message was sent (or username of the target bot, supergroup, or channel in the format `@username`)
          */
         from_chat_id: number | string;
         /**
@@ -9144,13 +9803,13 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link ApiMethods.forwardMessages | forwardMessages}, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of {@link MessageId} of the sent messages is returned.
+     * Use this method to copy messages of any kind. If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz {@link Poll | poll} can be copied only if the value of the field _correct_option_ids_ is known to the bot. The method is analogous to the method {@link ApiMethods.forwardMessages | forwardMessages}, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an Array of {@link MessageId} of the sent messages is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#copymessages}
      */
     copyMessages(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -9162,7 +9821,7 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup or channel in the format `@username`)
+         * Unique identifier for the chat where the original messages were sent (or username of the target bot, supergroup, or channel in the format `@username`)
          */
         from_chat_id: number | string;
         /**
@@ -9195,9 +9854,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9207,13 +9866,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
@@ -9284,9 +9939,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target channel (in the format `@channelusername`)
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9296,27 +9951,23 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size. Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
          */
         live_photo: InputFile | string;
         /**
-         * The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
+         * The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new photo using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending live photos by a URL is currently unsupported.
          */
         photo: InputFile | string;
         /**
-         * Video caption (may also be used when resending videos by _file_id_), 0-1024 characters after entities parsing
+         * Live photo caption (may also be used when resending live photos by _file_id_), 0-1024 characters after entities parsing
          */
         caption?: string;
         /**
-         * Mode for parsing entities in the video caption. See {@link ParseMode | formatting options} for more details.
+         * Mode for parsing entities in the live photo caption. See {@link ParseMode | formatting options} for more details.
          */
         parse_mode?: ParseMode;
         /**
@@ -9328,7 +9979,7 @@ export interface ApiMethods {
          */
         show_caption_above_media?: boolean;
         /**
-         * Pass `true` if the video needs to be covered with a spoiler animation
+         * Pass `true` if the live photo needs to be covered with a spoiler animation
          */
         has_spoiler?: boolean;
         /**
@@ -9367,7 +10018,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send audio files, if you want Telegram clients to display them in the music player. Your audio must be in the .MP3 or .M4A format. On success, the sent {@link Message} is returned. Bots can currently send audio files of up to 50 MB in size; this limit may be changed in the future.
      *
      * For sending voice messages, use the {@link ApiMethods.sendVoice | sendVoice} method instead.
      *
@@ -9379,9 +10030,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9391,13 +10042,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
@@ -9427,7 +10074,7 @@ export interface ApiMethods {
          */
         title?: string;
         /**
-         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         thumbnail?: InputFile;
         /**
@@ -9466,7 +10113,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send general files. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send general files. On success, the sent {@link Message} is returned. Bots can currently send files of any type of up to 50 MB in size; this limit may be changed in the future.
      *
      * @see {@link https://core.telegram.org/bots/api#senddocument}
      */
@@ -9476,9 +10123,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9488,19 +10135,15 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         document: InputFile | string;
         /**
-         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         thumbnail?: InputFile;
         /**
@@ -9555,7 +10198,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send video files; Telegram clients support MPEG4 videos (other formats may be sent as {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send video files of up to 50 MB in size; this limit may be changed in the future.
      *
      * @see {@link https://core.telegram.org/bots/api#sendvideo}
      */
@@ -9565,9 +10208,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9577,13 +10220,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Video to send. Pass a file_id as String to send a video that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a video from the Internet, or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
@@ -9601,7 +10240,7 @@ export interface ApiMethods {
          */
         height?: number;
         /**
-         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         thumbnail?: InputFile;
         /**
@@ -9672,7 +10311,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success, the sent {@link Message} is returned. Bots can currently send animation files of up to 50 MB in size; this limit may be changed in the future.
      *
      * @see {@link https://core.telegram.org/bots/api#sendanimation}
      */
@@ -9682,9 +10321,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9694,13 +10333,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
@@ -9718,11 +10353,11 @@ export interface ApiMethods {
          */
         height?: number;
         /**
-         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         thumbnail?: InputFile;
         /**
-         * Animation caption (may also be used when resending animation by _file_id_), 0-1024 characters after entities parsing
+         * Animation caption (may also be used when resending animations by _file_id_), 0-1024 characters after entities parsing
          */
         caption?: string;
         /**
@@ -9777,7 +10412,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size, this limit may be changed in the future.
+     * Use this method to send audio files, if you want Telegram clients to display the file as a playable voice message. For this to work, your audio must be in an .OGG file encoded with OPUS, or in .MP3 format, or in .M4A format (other formats may be sent as {@link Audio} or {@link Document}). On success, the sent {@link Message} is returned. Bots can currently send voice messages of up to 50 MB in size; this limit may be changed in the future.
      *
      * @see {@link https://core.telegram.org/bots/api#sendvoice}
      */
@@ -9787,9 +10422,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9799,13 +10434,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
@@ -9862,7 +10493,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * As of {@link https://telegram.org/blog/video-messages-and-telescope | v.4.0}, Telegram clients support rounded square MPEG4 videos of up to 1 minute long. Use this method to send video messages. On success, the sent {@link Message} is returned.
+     * Use this method to send a rounded square MPEG4 video up to 1 minute long. On success, the sent {@link Message} is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#sendvideonote}
      */
@@ -9872,9 +10503,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -9884,13 +10515,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Sending video notes by a URL is currently unsupported.
          */
@@ -9904,7 +10531,7 @@ export interface ApiMethods {
          */
         length?: number;
         /**
-         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
+         * Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://\<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under \<file_attach_name>. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}
          */
         thumbnail?: InputFile;
         /**
@@ -9943,6 +10570,164 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
+     * Use this method to send a message with an {@link https://core.telegram.org/bots/widgets | HTML widget}. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
+     *
+     * @see {@link https://core.telegram.org/bots/api#sendwidget}
+     */
+    sendWidget(args: {
+        /**
+         * Unique identifier for the target chat or username of the target supergroup in the format `@username`
+         */
+        chat_id: number | string;
+        /**
+         * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+         */
+        message_thread_id?: number;
+        /**
+         * HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+         */
+        html: string;
+        /**
+         * Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.
+         */
+        width?: number;
+        /**
+         * Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.
+         */
+        height?: number;
+        /**
+         * Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.
+         */
+        public_data?: string;
+        /**
+         * Data of the widget, which is specific to the message, 0-1024 bytes
+         */
+        chat_data?: string;
+        /**
+         * Widget caption, 0-1024 characters after entities parsing
+         */
+        caption?: string;
+        /**
+         * Mode for parsing entities in the widget caption. See {@link ParseMode | formatting options} for more details.
+         */
+        parse_mode?: ParseMode;
+        /**
+         * A list of special entities that appear in the caption, which can be specified instead of _parse_mode_
+         */
+        caption_entities?: MessageEntity[];
+        /**
+         * Pass `true` if the caption must be shown above the widget
+         */
+        show_caption_above_media?: boolean;
+        /**
+         * Pass `true` to allow the widget to send queries to the bot
+         */
+        allow_queries?: boolean;
+        /**
+         * Pass `true` to create a shared widget, which can be sent again using the method {@link ApiMethods.sendSharedWidget | sendSharedWidget}
+         */
+        is_shared?: boolean;
+        /**
+         * Sends the message {@link https://telegram.org/blog/channels-2-0#silent-messages | silently}. Users will receive a notification with no sound.
+         */
+        disable_notification?: boolean;
+        /**
+         * Protects the contents of the sent message from forwarding and saving
+         */
+        protect_content?: boolean;
+        /**
+         * Pass `true` to allow up to 1000 messages per second, ignoring {@link https://core.telegram.org/bots/faq#how-can-i-message-all-of-my-bot-39s-subscribers-at-once | broadcasting limits} for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+         */
+        allow_paid_broadcast?: boolean;
+        /**
+         * Unique identifier of the message effect to be added to the message; for private chats only
+         */
+        message_effect_id?: string;
+        /**
+         * Description of the message to reply to
+         */
+        reply_parameters?: ReplyParameters;
+        /**
+         * Additional interface options. An object for an {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboard}, {@link https://core.telegram.org/bots/features#keyboards | custom reply keyboard}, instructions to remove a reply keyboard or to force a reply from the user.
+         */
+        reply_markup?:
+            | InlineKeyboardMarkup
+            | ReplyKeyboardMarkup
+            | ReplyKeyboardRemove
+            | ForceReply;
+    }): Message;
+}
+export interface ApiMethods {
+    /**
+     * Use this method to resend a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent {@link Message} is returned.
+     *
+     * @see {@link https://core.telegram.org/bots/api#sendsharedwidget}
+     */
+    sendSharedWidget(args: {
+        /**
+         * Unique identifier for the target chat or username of the target supergroup in the format `@username`
+         */
+        chat_id: number | string;
+        /**
+         * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+         */
+        message_thread_id?: number;
+        /**
+         * Unique identifier of the shared widget
+         */
+        widget_id: string;
+        /**
+         * Data of the widget, which is specific to the message, 0-1024 bytes
+         */
+        chat_data?: string;
+        /**
+         * Widget caption, 0-1024 characters after entities parsing
+         */
+        caption?: string;
+        /**
+         * Mode for parsing entities in the widget caption. See {@link ParseMode | formatting options} for more details.
+         */
+        parse_mode?: ParseMode;
+        /**
+         * A list of special entities that appear in the caption, which can be specified instead of _parse_mode_
+         */
+        caption_entities?: MessageEntity[];
+        /**
+         * Pass `true` if the caption must be shown above the widget
+         */
+        show_caption_above_media?: boolean;
+        /**
+         * Sends the message {@link https://telegram.org/blog/channels-2-0#silent-messages | silently}. Users will receive a notification with no sound.
+         */
+        disable_notification?: boolean;
+        /**
+         * Protects the contents of the sent message from forwarding and saving
+         */
+        protect_content?: boolean;
+        /**
+         * Pass `true` to allow up to 1000 messages per second, ignoring {@link https://core.telegram.org/bots/faq#how-can-i-message-all-of-my-bot-39s-subscribers-at-once | broadcasting limits} for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+         */
+        allow_paid_broadcast?: boolean;
+        /**
+         * Unique identifier of the message effect to be added to the message; for private chats only
+         */
+        message_effect_id?: string;
+        /**
+         * Description of the message to reply to
+         */
+        reply_parameters?: ReplyParameters;
+        /**
+         * Additional interface options. An object for an {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboard}, {@link https://core.telegram.org/bots/features#keyboards | custom reply keyboard}, instructions to remove a reply keyboard or to force a reply from the user.
+         */
+        reply_markup?:
+            | InlineKeyboardMarkup
+            | ReplyKeyboardMarkup
+            | ReplyKeyboardRemove
+            | ForceReply;
+    }): Message;
+}
+export interface ApiMethods {
+    /**
      * Use this method to send paid media. On success, the sent {@link Message} is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#sendpaidmedia}
@@ -9953,7 +10738,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`. If the chat is a channel, all Telegram Star proceeds from this media will be credited to the chat's balance. Otherwise, they will be credited to the bot's balance.
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`. If the chat is a channel, all Telegram Star proceeds from this media will be credited to the chat's balance. Otherwise, they will be credited to the bot's balance.
          */
         chat_id: number | string;
         /**
@@ -9973,7 +10758,7 @@ export interface ApiMethods {
          */
         media: InputPaidMedia[];
         /**
-         * Bot-defined paid media payload, 0-128 bytes. This will not be displayed to the user, use it for your internal processes.
+         * Bot-defined paid media payload, 0-128 bytes. This will not be displayed to the user; use it for your internal processes.
          */
         payload?: string;
         /**
@@ -10024,7 +10809,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can be only grouped in an album with messages of the same type. On success, an Array of {@link Message} objects that were sent is returned.
+     * Use this method to send a group of photos, live photos, videos, documents or audios as an album. Documents and audio files can only be grouped in an album with messages of the same type. On success, an Array of {@link Message} objects that were sent is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#sendmediagroup}
      */
@@ -10034,7 +10819,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -10076,7 +10861,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send point on the map. On success, the sent {@link Message} is returned.
+     * Use this method to send a point on the map. On success, the sent {@link Message} is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#sendlocation}
      */
@@ -10086,9 +10871,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -10098,13 +10883,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Latitude of the location
          */
@@ -10175,9 +10956,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -10187,13 +10968,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Latitude of the venue
          */
@@ -10272,9 +11049,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -10284,13 +11061,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Contact's phone number
          */
@@ -10353,7 +11126,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`. Polls can't be sent to channel direct messages chats.
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`. Polls can't be sent to channel direct messages chats.
          */
         chat_id: number | string;
         /**
@@ -10389,7 +11162,7 @@ export interface ApiMethods {
          */
         allows_multiple_answers?: boolean;
         /**
-         * Pass `true` if the poll allows to change chosen answer options, defaults to `false` for quizzes and to `true` for regular polls
+         * Pass `true` if the poll allows changing the chosen answer options, defaults to `false` for quizzes and to `true` for regular polls
          */
         allows_revoting?: boolean;
         /**
@@ -10543,7 +11316,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -10608,7 +11381,7 @@ export interface ApiMethods {
          */
         message_thread_id?: number;
         /**
-         * Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
+         * Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.
          */
         draft_id: number;
         /**
@@ -10623,6 +11396,14 @@ export interface ApiMethods {
          * A list of special entities that appear in message text, which can be specified instead of _parse_mode_
          */
         entities?: MessageEntity[];
+        /**
+         * Pass `true` to show the user a button to stop further drafts. The bot will receive an {@link Update} “stopped_message_generation” if the user presses the button.
+         */
+        can_stop?: boolean;
+        /**
+         * Pass `true` to keep the draft in the chat when the button is pressed. The draft will still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot should send it as a new message.
+         */
+        keep_on_stop?: boolean;
     }): true;
 }
 export interface ApiMethods {
@@ -10673,7 +11454,7 @@ export interface ApiMethods {
      */
     setMessageReaction(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -10784,7 +11565,7 @@ export interface ApiMethods {
          */
         user_id: number;
         /**
-         * Date when the user will be unbanned; Unix time. If user is banned for more than 366 days or less than 30 seconds from the current time they are considered to be banned forever. Applied for supergroups and channels only.
+         * Date when the user will be unbanned; Unix time. If the user is banned for more than 366 days or less than 30 seconds from the current time, they are considered to be banned forever. Applied for supergroups and channels only.
          */
         until_date?: number;
         /**
@@ -10838,7 +11619,7 @@ export interface ApiMethods {
          */
         use_independent_chat_permissions?: boolean;
         /**
-         * Date when restrictions will be lifted for the user; Unix time. If user is restricted for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted forever.
+         * Date when restrictions will be lifted for the user; Unix time. If the user is restricted for more than 366 days or less than 30 seconds from the current time, they are considered to be restricted forever.
          */
         until_date?: number;
     }): true;
@@ -10883,7 +11664,7 @@ export interface ApiMethods {
          */
         can_promote_members?: boolean;
         /**
-         * Pass `true` if the administrator can change chat title, photo and other settings
+         * Pass `true` if the administrator can change the chat title, photo and other settings
          */
         can_change_info?: boolean;
         /**
@@ -10926,6 +11707,10 @@ export interface ApiMethods {
          * Pass `true` if the administrator can edit the tags of regular members; for groups and supergroups only
          */
         can_manage_tags?: boolean;
+        /**
+         * Pass `true` if the administrator can manage chat welcome messages or directly send them in the case of bots
+         */
+        can_send_welcome_messages?: boolean;
     }): true;
 }
 export interface ApiMethods {
@@ -11006,7 +11791,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the _can_restrict_members_ administrator rights. Returns `true` on success.
+     * Use this method to set default chat permissions for all members. The bot must be an administrator in the group or a supergroup for this to work and must have the _can_restrict_members_ administrator right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#setchatpermissions}
      */
@@ -11042,7 +11827,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method {@link ApiMethods.revokeChatInviteLink | revokeChatInviteLink}. Returns the new invite link as {@link ChatInviteLink} object.
+     * Use this method to create an additional invite link for a chat. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. The link can be revoked using the method {@link ApiMethods.revokeChatInviteLink | revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
      *
      * @see {@link https://core.telegram.org/bots/api#createchatinvitelink}
      */
@@ -11104,7 +11889,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to create a {@link https://telegram.org/blog/superchannels-star-reactions-subscriptions#star-subscriptions | subscription invite link} for a channel chat. The bot must have the _can_invite_users_ administrator rights. The link can be edited using the method {@link ApiMethods.editChatSubscriptionInviteLink | editChatSubscriptionInviteLink} or revoked using the method {@link ApiMethods.revokeChatInviteLink | revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
+     * Use this method to create a {@link https://telegram.org/blog/superchannels-star-reactions-subscriptions#star-subscriptions | subscription invite link} for a channel chat. The bot must have the _can_invite_users_ administrator right. The link can be edited using the method {@link ApiMethods.editChatSubscriptionInviteLink | editChatSubscriptionInviteLink} or revoked using the method {@link ApiMethods.revokeChatInviteLink | revokeChatInviteLink}. Returns the new invite link as a {@link ChatInviteLink} object.
      *
      * @see {@link https://core.telegram.org/bots/api#createchatsubscriptioninvitelink}
      */
@@ -11129,7 +11914,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit a subscription invite link created by the bot. The bot must have the _can_invite_users_ administrator rights. Returns the edited invite link as a {@link ChatInviteLink} object.
+     * Use this method to edit a subscription invite link created by the bot. The bot must have the _can_invite_users_ administrator right. Returns the edited invite link as a {@link ChatInviteLink} object.
      *
      * @see {@link https://core.telegram.org/bots/api#editchatsubscriptioninvitelink}
      */
@@ -11150,7 +11935,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as {@link ChatInviteLink} object.
+     * Use this method to revoke an invite link created by the bot. If the primary link is revoked, a new link is automatically generated. The bot must be an administrator in the chat for this to work and must have the appropriate administrator rights. Returns the revoked invite link as a {@link ChatInviteLink} object.
      *
      * @see {@link https://core.telegram.org/bots/api#revokechatinvitelink}
      */
@@ -11431,6 +12216,14 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
+     * Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a {@link ChatShareThemeBackdrops} object.
+     *
+     * @see {@link https://core.telegram.org/bots/api#getchatsharethemebackdrops}
+     */
+    getChatShareThemeBackdrops(args: Empty): ChatShareThemeBackdrops;
+}
+export interface ApiMethods {
+    /**
      * Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an Array of {@link Message} objects is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#getuserpersonalchatmessages}
@@ -11486,7 +12279,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns information about the created topic as a {@link ForumTopic} object.
+     * Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. In the case of a private chat, a link to the topic can be created in the format `https://t.me/<bot_username>/<message_thread_id>`; the link opens the topic only for the user. Returns information about the created topic as a {@link ForumTopic} object.
      *
      * @see {@link https://core.telegram.org/bots/api#createforumtopic}
      */
@@ -11517,7 +12310,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to edit the name and icon of a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#editforumtopic}
      */
@@ -11542,7 +12335,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to close an open topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#closeforumtopic}
      */
@@ -11559,7 +12352,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights, unless it is the creator of the topic. Returns `true` on success.
+     * Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right, unless it is the creator of the topic. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#reopenforumtopic}
      */
@@ -11576,7 +12369,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_delete_messages_ administrator rights. Returns `true` on success.
+     * Use this method to delete a forum topic along with all its messages in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to work and must have the _can_delete_messages_ administrator right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#deleteforumtopic}
      */
@@ -11610,7 +12403,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#editgeneralforumtopic}
      */
@@ -11627,7 +12420,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#closegeneralforumtopic}
      */
@@ -11640,7 +12433,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. The topic will be automatically unhidden if it was hidden. Returns `true` on success.
+     * Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically unhidden if it was hidden. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#reopengeneralforumtopic}
      */
@@ -11653,7 +12446,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. The topic will be automatically closed if it was open. Returns `true` on success.
+     * Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. The topic will be automatically closed if it was open. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#hidegeneralforumtopic}
      */
@@ -11666,7 +12459,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator rights. Returns `true` on success.
+     * Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an administrator in the chat for this to work and must have the _can_manage_topics_ administrator right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#unhidegeneralforumtopic}
      */
@@ -11692,7 +12485,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to send answers to callback queries sent from {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboards}. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, `true` is returned.
+     * Use this method to send answers to callback queries sent from {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboards} or {@link RichMessage | rich messages}. The answer will be displayed to the user as a notification at the top of the chat screen or as an alert. On success, `true` is returned.
      *
      * > Alternatively, the user can be redirected to the specified Game URL. For this option to work, you must first create a game for your bot via {@link https://t.me/botfather | \@BotFather} and accept the terms. Otherwise, you may use links like `t.me/your_bot?start=XXXX` that open your bot with a parameter.
      *
@@ -11718,9 +12511,26 @@ export interface ApiMethods {
          */
         url?: string;
         /**
-         * The maximum amount of time in seconds that the result of the callback query may be cached client-side. Telegram apps will support caching starting in version 3.14. Defaults to 0.
+         * The maximum amount of time in seconds that the result of the callback query may be cached client-side. Defaults to 0.
          */
         cache_time?: number;
+    }): true;
+}
+export interface ApiMethods {
+    /**
+     * Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds. The answer is received only by the widget that sent the query and doesn't change data of the widget; use {@link ApiMethods.editMessageWidgetData | editMessageWidgetData} or {@link ApiMethods.editSharedWidgetData | editSharedWidgetData} to change it. On success, `true` is returned.
+     *
+     * @see {@link https://core.telegram.org/bots/api#answerwidgetquery}
+     */
+    answerWidgetQuery(args: {
+        /**
+         * Unique identifier for the query to be answered
+         */
+        widget_query_id: string;
+        /**
+         * Data to be returned to the widget, 0-1024 bytes
+         */
+        data?: string;
     }): true;
 }
 export interface ApiMethods {
@@ -11828,6 +12638,75 @@ export interface ApiMethods {
          * A list of up to 10 identifiers of users who will have access to the bot in addition to its owner. Ignored if _is_access_restricted_ is `false`.
          */
         added_user_ids?: number[];
+    }): true;
+}
+export interface ApiMethods {
+    /**
+     * Use this method to change the settings of the bot. Settings that aren't specified remain unchanged. Returns `true` on success.
+     *
+     * @see {@link https://core.telegram.org/bots/api#setmysettings}
+     */
+    setMySettings(args: {
+        /**
+         * Pass `true` to enable {@link https://core.telegram.org/bots/api#inline-mode | inline mode} for the bot or `false` to disable it
+         */
+        supports_inline_queries?: boolean;
+        /**
+         * New placeholder for inline queries, which is shown in the input field after the bot's username. Pass an empty string to use the default placeholder.
+         */
+        inline_query_placeholder?: string;
+        /**
+         * Pass `true` to request the location of the user with every inline query to the bot or `false` to stop requesting it
+         */
+        needs_inline_query_location?: boolean;
+        /**
+         * Denominator of the share of {@link ChosenInlineResult | chosen inline results} received by the bot; the bot receives 1 out of _inline_feedback_share_denominator_ chosen results. Must be one of 1, 10, 100, or 1000. Pass 0 to stop receiving chosen inline results.
+         */
+        inline_feedback_share_denominator?: 0 | 1 | 10 | 100 | 1000;
+        /**
+         * Pass `true` to allow adding the bot to groups or `false` to disallow it
+         */
+        can_join_groups?: boolean;
+        /**
+         * Pass `true` to disable {@link https://core.telegram.org/bots/features#privacy-mode | privacy mode} for the bot or `false` to enable it
+         */
+        can_read_all_group_messages?: boolean;
+        /**
+         * Pass `true` to allow connecting the bot to user accounts to manage them or `false` to disallow it
+         */
+        can_connect_to_business?: boolean;
+        /**
+         * Pass `true` to allow creating other bots that will be controlled by the bot or `false` to disallow it
+         */
+        can_manage_bots?: boolean;
+        /**
+         * Pass `true` to allow guest queries to the bot from chats it isn't a member of or `false` to disallow them
+         */
+        supports_guest_queries?: boolean;
+        /**
+         * Pass `true` to allow assigning the bot to process join request queries or `false` to disallow it
+         */
+        supports_join_request_queries?: boolean;
+        /**
+         * Pass `true` to enable forum topic mode in private chats with the bot or `false` to disable it
+         */
+        has_topics_enabled?: boolean;
+        /**
+         * Pass `true` to allow users to create and delete topics in private chats with the bot or `false` to disallow it
+         */
+        allows_users_to_create_topics?: boolean;
+        /**
+         * Pass `true` to show topics in private chats with the bot in a sidebar or `false` to stop showing them in a sidebar
+         */
+        has_topic_sidebar?: boolean;
+        /**
+         * Pass `true` to allow the bot to communicate with other bots in groups, private chats, and through business accounts or `false` to disallow it
+         */
+        can_communicate_with_bots?: boolean;
+        /**
+         * Mode in which the bot receives {@link CallbackQuery | callback queries} from buttons in messages sent by the bot. Must be one of “default” (the field _message_ is always used and contains an {@link InaccessibleMessage} if the message is inaccessible to the bot), “auto” (the field _inline_message_id_ is used instead of the field _message_ if the message is inaccessible to the bot; the field _message_ can still contain an inaccessible message if the message has just been deleted), or “inline” (the field _inline_message_id_ is always used instead of the field _message_).
+         */
+        callback_query_mode?: "default" | "auto" | "inline";
     }): true;
 }
 export interface ApiMethods {
@@ -12051,7 +12930,7 @@ export interface ApiMethods {
      */
     getMyDefaultAdministratorRights(args: {
         /**
-         * Pass `true` to get default administrator rights of the bot in channels. Otherwise, default administrator rights of the bot for groups and supergroups will be returned.
+         * Pass `true` to get the default administrator rights of the bot in channels. Otherwise, the default administrator rights of the bot for groups and supergroups will be returned.
          */
         for_channels?: boolean;
     }): ChatAdministratorRights;
@@ -12076,7 +12955,7 @@ export interface ApiMethods {
          */
         user_id?: number;
         /**
-         * Required if _user_id_ is not specified. Unique identifier for the chat or username of the channel (in the format `@username`) that will receive the gift.
+         * Required if _user_id_ is not specified. Unique identifier for the chat that will receive the gift or username of the channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -12149,6 +13028,14 @@ export interface ApiMethods {
          * Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
          */
         custom_description?: string;
+        /**
+         * Mode for parsing entities in the custom description. See {@link ParseMode | formatting options} for more details. Only “text_link” entities are supported.
+         */
+        custom_description_parse_mode?: ParseMode;
+        /**
+         * A list of special entities that appear in the custom description, which can be specified instead of _custom_description_parse_mode_. Only “text_link” entities are supported.
+         */
+        custom_description_entities?: MessageEntity.TextLink[];
     }): true;
 }
 export interface ApiMethods {
@@ -12159,13 +13046,21 @@ export interface ApiMethods {
      */
     verifyChat(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`. Channel direct messages chats can't be verified.
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`. Channel direct messages chats can't be verified.
          */
         chat_id: number | string;
         /**
          * Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
          */
         custom_description?: string;
+        /**
+         * Mode for parsing entities in the custom description. See {@link ParseMode | formatting options} for more details. Only “text_link” entities are supported.
+         */
+        custom_description_parse_mode?: ParseMode;
+        /**
+         * A list of special entities that appear in the custom description, which can be specified instead of _custom_description_parse_mode_. Only “text_link” entities are supported.
+         */
+        custom_description_entities?: MessageEntity.TextLink[];
     }): true;
 }
 export interface ApiMethods {
@@ -12189,14 +13084,14 @@ export interface ApiMethods {
      */
     removeChatVerification(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
     }): true;
 }
 export interface ApiMethods {
     /**
-     * Marks incoming message as read on behalf of a business account. Requires the _can_read_messages_ business bot right. Returns `true` on success.
+     * Marks an incoming message as read on behalf of a business account. Requires the _can_read_messages_ business bot right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#readbusinessmessage}
      */
@@ -12217,7 +13112,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Delete messages on behalf of a business account. Requires the _can_delete_sent_messages_ business bot right to delete messages sent by the bot itself, or the _can_delete_all_messages_ business bot right to delete any message. Returns `true` on success.
+     * Deletes messages on behalf of a business account. Requires the _can_delete_sent_messages_ business bot right to delete messages sent by the bot itself, or the _can_delete_all_messages_ business bot right to delete any message. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#deletebusinessmessages}
      */
@@ -12234,7 +13129,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Changes the first and last name of a managed business account. Requires the _can_change_name_ business bot right. Returns `true` on success.
+     * Changes the first and last name of a managed business account. Requires the _can_edit_name_ business bot right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#setbusinessaccountname}
      */
@@ -12255,7 +13150,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Changes the username of a managed business account. Requires the _can_change_username_ business bot right. Returns `true` on success.
+     * Changes the username of a managed business account. Requires the _can_edit_username_ business bot right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#setbusinessaccountusername}
      */
@@ -12272,7 +13167,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Changes the bio of a managed business account. Requires the _can_change_bio_ business bot right. Returns `true` on success.
+     * Changes the bio of a managed business account. Requires the _can_edit_bio_ business bot right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#setbusinessaccountbio}
      */
@@ -12420,7 +13315,7 @@ export interface ApiMethods {
          */
         sort_by_price?: boolean;
         /**
-         * Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results
+         * Offset of the first entry to return as received from the previous request; use an empty string to get the first chunk of results
          */
         offset?: string;
         /**
@@ -12529,6 +13424,19 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
+     * Use this method to get information about a unique gift by its name. Returns a {@link UniqueGift} object on success.
+     *
+     * @see {@link https://core.telegram.org/bots/api#getuniquegift}
+     */
+    getUniqueGift(args: {
+        /**
+         * Unique name of the gift
+         */
+        name: string;
+    }): UniqueGift;
+}
+export interface ApiMethods {
+    /**
      * Converts a given regular gift to Telegram Stars. Requires the _can_convert_gifts_to_stars_ business bot right. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#convertgifttostars}
@@ -12564,14 +13472,14 @@ export interface ApiMethods {
          */
         keep_original_details?: boolean;
         /**
-         * The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If `gift.prepaid_upgrade_star_count > 0`, then pass 0, otherwise, the _can_transfer_stars_ business bot right is required and `gift.upgrade_star_count` must be passed.
+         * The amount of Telegram Stars that will be paid for the upgrade from the business account balance. If `gift.prepaid_upgrade_star_count > 0`, then pass 0; otherwise, the _can_transfer_stars_ business bot right is required and `gift.upgrade_star_count` must be passed.
          */
         star_count?: number;
     }): true;
 }
 export interface ApiMethods {
     /**
-     * Transfers an owned unique gift to another user. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Requires _can_transfer_stars_ business bot right if the transfer is paid. Returns `true` on success.
+     * Transfers an owned unique gift to another user. Requires the _can_transfer_and_upgrade_gifts_ business bot right. Requires the _can_transfer_stars_ business bot right if the transfer is paid. Returns `true` on success.
      *
      * @see {@link https://core.telegram.org/bots/api#transfergift}
      */
@@ -12581,17 +13489,34 @@ export interface ApiMethods {
          */
         business_connection_id: string;
         /**
-         * Unique identifier of the regular gift that should be transferred
+         * Unique identifier of the unique gift that should be transferred
          */
         owned_gift_id: string;
         /**
-         * Unique identifier of the chat which will own the gift. The chat must be active in the last 24 hours.
+         * Unique identifier of the chat which will own the gift. The chat must have been active in the last 24 hours.
          */
         new_owner_chat_id: number;
         /**
          * The amount of Telegram Stars that will be paid for the transfer from the business account balance. If positive, then the _can_transfer_stars_ business bot right is required.
          */
         star_count?: number;
+    }): true;
+}
+export interface ApiMethods {
+    /**
+     * Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the _can_convert_gifts_to_stars_ business bot right. The gift can be deleted only if it isn't limited (the field _total_count_ of the {@link Gift} is omitted) and wasn't refunded. Returns `true` on success.
+     *
+     * @see {@link https://core.telegram.org/bots/api#deletebusinessaccountgift}
+     */
+    deleteBusinessAccountGift(args: {
+        /**
+         * Unique identifier of the business connection
+         */
+        business_connection_id: string;
+        /**
+         * Unique identifier of the regular gift that should be deleted
+         */
+        owned_gift_id: string;
     }): true;
 }
 export interface ApiMethods {
@@ -12799,7 +13724,7 @@ export interface ApiMethods {
 // === UPDATING MESSAGES ===
 export interface ApiMethods {
     /**
-     * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit text, rich and {@link https://core.telegram.org/bots/api#games | game} messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * @see {@link https://core.telegram.org/bots/api#editmessagetext}
      */
@@ -12809,7 +13734,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -12837,7 +13762,7 @@ export interface ApiMethods {
          */
         link_preview_options?: LinkPreviewOptions;
         /**
-         * New rich content of the message; required if _text_ isn't specified. Direct upload of new files isn't supported when an inline message is edited.
+         * New rich content of the message; required if _text_ isn't specified. Direct upload of new files and explicit upload of files by a URL aren't supported when an inline message is edited.
          */
         rich_message?: InputRichMessage;
         /**
@@ -12848,7 +13773,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit captions of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * @see {@link https://core.telegram.org/bots/api#editmessagecaption}
      */
@@ -12858,7 +13783,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -12882,7 +13807,7 @@ export interface ApiMethods {
          */
         caption_entities?: MessageEntity[];
         /**
-         * Pass `true` if the caption must be shown above the message media. Supported only for animation, photo and video messages.
+         * Pass `true` if the caption must be shown above the message media. Supported only for animation, live photo, paid media, photo, video and widget messages.
          */
         show_caption_above_media?: boolean;
         /**
@@ -12893,7 +13818,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with a media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit animation, audio, document, live photo, photo, or video messages, or to replace a text or a rich message with media. If a message is part of a message album, then it can be edited only to an audio for audio albums, only to a document for document albums and to a photo, a live photo, or a video otherwise. When an inline message is edited, a new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * @see {@link https://core.telegram.org/bots/api#editmessagemedia}
      */
@@ -12903,7 +13828,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -12926,7 +13851,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit live location messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link ApiMethods.stopMessageLiveLocation | stopMessageLiveLocation}. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned.
+     * Use this method to edit live location messages. A location can be edited until its _live_period_ expires or editing is explicitly disabled by a call to {@link ApiMethods.stopMessageLiveLocation | stopMessageLiveLocation}. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#editmessagelivelocation}
      */
@@ -12936,7 +13861,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -12979,7 +13904,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to stop updating a live location message before _live_period_ expires. On success, if the message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned.
+     * Use this method to stop updating a live location message before _live_period_ expires. On success, if the message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#stopmessagelivelocation}
      */
@@ -12989,7 +13914,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -13014,7 +13939,7 @@ export interface ApiMethods {
      */
     editMessageChecklist(args: {
         /**
-         * Unique identifier of the business connection on behalf of which the message will be sent
+         * Unique identifier of the business connection on behalf of which the message to be edited was sent
          */
         business_connection_id: string;
         /**
@@ -13037,7 +13962,57 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned, otherwise `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
+     * Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots). Public data of a shared widget can be changed at most once per second. On success, `true` is returned.
+     *
+     * @see {@link https://core.telegram.org/bots/api#editmessagewidgetdata}
+     */
+    editMessageWidgetData(args: {
+        /**
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target supergroup in the format `@username`.
+         */
+        chat_id?: number | string;
+        /**
+         * Required if _inline_message_id_ is not specified. Identifier of the message with the widget.
+         */
+        message_id?: number;
+        /**
+         * Required if _chat_id_ and _message_id_ are not specified. Identifier of the inline message.
+         */
+        inline_message_id?: string;
+        /**
+         * New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data. If omitted, then the public data isn't changed.
+         */
+        public_data?: string;
+        /**
+         * New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty string to remove the data. If omitted, then the data isn't changed.
+         */
+        chat_data?: string;
+    }): true;
+}
+export interface ApiMethods {
+    /**
+     * Use this method to edit public data of a shared widget created by the bot. A shared widget can be edited at most once per second. On success, `true` is returned.
+     *
+     * @see {@link https://core.telegram.org/bots/api#editsharedwidgetdata}
+     */
+    editSharedWidgetData(args: {
+        /**
+         * Unique identifier of the shared widget
+         */
+        widget_id: string;
+        /**
+         * New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+         */
+        public_data: string;
+        /**
+         * The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.
+         */
+        cache_time?: number;
+    }): true;
+}
+export interface ApiMethods {
+    /**
+     * Use this method to edit only the reply markup of messages. On success, if the edited message is not an inline message, the edited {@link Message} is returned; otherwise, `true` is returned. Note that business messages that were not sent by the bot and do not contain an inline keyboard can only be edited within **48 hours** from the time they were sent.
      *
      * @see {@link https://core.telegram.org/bots/api#editmessagereplymarkup}
      */
@@ -13047,7 +14022,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`.
+         * Required if _inline_message_id_ is not specified. Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`.
          */
         chat_id?: number | string;
         /**
@@ -13076,7 +14051,7 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -13091,7 +14066,7 @@ export interface ApiMethods {
 }
 export interface ApiMethods {
     /**
-     * Use this method to edit an ephemeral text message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
+     * Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline. On success, `true` is returned.
      *
      * @see {@link https://core.telegram.org/bots/api#editephemeralmessagetext}
      */
@@ -13109,9 +14084,9 @@ export interface ApiMethods {
          */
         ephemeral_message_id: number;
         /**
-         * New text of the message, 1-4096 characters after entity parsing
+         * New text of the message, 1-4096 characters after entity parsing; required if _rich_message_ isn't specified
          */
-        text: string;
+        text?: string;
         /**
          * Mode for parsing entities in the message text. See {@link ParseMode | formatting options} for more details.
          */
@@ -13120,6 +14095,10 @@ export interface ApiMethods {
          * A list of special entities that appear in message text, which can be specified instead of _parse_mode_
          */
         entities?: MessageEntity[];
+        /**
+         * New rich content of the message; required if _text_ isn't specified
+         */
+        rich_message?: InputRichMessage;
         /**
          * Link preview generation options for the message
          */
@@ -13150,7 +14129,7 @@ export interface ApiMethods {
          */
         ephemeral_message_id: number;
         /**
-         * An object for the new media content of the message. A new file can't be uploaded; use a previously uploaded file via its file_id or specify a URL.
+         * An object for the new media content of the message
          */
         media: InputMedia;
         /**
@@ -13190,6 +14169,10 @@ export interface ApiMethods {
          * A list of special entities that appear in the caption, which can be specified instead of _parse_mode_
          */
         caption_entities?: MessageEntity[];
+        /**
+         * Pass `true` if the caption must be shown above the message media. Supported only for animation, live photo, photo and video messages.
+         */
+        show_caption_above_media?: boolean;
         /**
          * An object for an {@link https://core.telegram.org/bots/features#inline-keyboards | inline keyboard}
          */
@@ -13237,7 +14220,7 @@ export interface ApiMethods {
          */
         message_id: number;
         /**
-         * Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must be not more than 2678400 seconds (30 days) in the future.
+         * Point in time (Unix timestamp) when the post is expected to be published; omit if the date has already been specified when the suggested post was created. If specified, then the date must not be more than 2678400 seconds (30 days) in the future.
          */
         send_date?: number;
     }): true;
@@ -13274,8 +14257,8 @@ export interface ApiMethods {
      * - Bots can delete incoming messages in private chats.
      * - Bots granted _can_post_messages_ permissions can delete outgoing messages in channels.
      * - If the bot is an administrator of a group, it can delete any message there.
-     * - If the bot has _can_delete_messages_ administrator right in a supergroup or a channel, it can delete any message there.
-     * - If the bot has _can_manage_direct_messages_ administrator right in a channel, it can delete any message in the corresponding direct messages chat.
+     * - If the bot has the _can_delete_messages_ administrator right in a supergroup or a channel, it can delete any message there.
+     * - If the bot has the _can_manage_direct_messages_ administrator right in a channel, it can delete any message in the corresponding direct messages chat.
      *
      * Returns `true` on success.
      *
@@ -13283,7 +14266,7 @@ export interface ApiMethods {
      */
     deleteMessage(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -13300,7 +14283,7 @@ export interface ApiMethods {
      */
     deleteMessages(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -13482,7 +14465,7 @@ export interface MaskPosition {
      */
     point: "forehead" | "eyes" | "mouth" | "chin";
     /**
-     * Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place mask just to the left of the default mask position.
+     * Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place the mask just to the left of the default mask position.
      */
     x_shift: number;
     /**
@@ -13517,7 +14500,7 @@ export interface InputSticker {
      */
     mask_position?: MaskPosition;
     /**
-     * List of 0-20 search keywords for the sticker with total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
+     * List of 0-20 search keywords for the sticker with a total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
      */
     keywords?: string[];
 }
@@ -13533,9 +14516,9 @@ export interface ApiMethods {
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -13545,13 +14528,9 @@ export interface ApiMethods {
          */
         direct_messages_topic_id?: number;
         /**
-         * For outgoing ephemeral messages, unique identifier of the user who will receive the message; for group and supergroup chats only. It is not guaranteed that the user will receive the message, especially if they are offline. See {@link https://core.telegram.org/bots/api#ephemeral-messages-and-commands | ephemeral message sending} for more details.
+         * An object containing the parameters of the ephemeral message to send
          */
-        receiver_user_id?: number;
-        /**
-         * For outgoing ephemeral messages, identifier of the callback query which triggered the message if any
-         */
-        callback_query_id?: string;
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a String for Telegram to get a .WEBP sticker from the Internet, or upload a new .WEBP, .TGS, or .WEBM sticker using multipart/form-data. {@link https://core.telegram.org/bots/api#sending-files | More information on Sending Files »}. Video and animated stickers can't be sent via an HTTP URL.
          */
@@ -13779,7 +14758,7 @@ export interface ApiMethods {
          */
         sticker: string;
         /**
-         * A list of 0-20 search keywords for the sticker with total length of up to 64 characters
+         * A list of 0-20 search keywords for the sticker with a total length of up to 64 characters
          */
         keywords?: string[];
     }): true;
@@ -13898,7 +14877,7 @@ export interface RichMessage {
  *
  * Plain URLs, e-mail addresses, username mentions, hashtags, cashtags, bot commands, phone numbers, and bank card numbers are detected automatically. To disable automatic entity detection, pass `true` in the _skip_entity_detection_ field. Note that Telegram clients will display an alert to the user before opening an inline link ('Open this link?' together with the full URL).
  *
- * When {@link https://core.telegram.org/bots/api#rich-markdown-style | Markdown-style} or {@link https://core.telegram.org/bots/api#rich-html-style | HTML-style} formatting is used, you can use links in the form `tg://photo?id=...`, `tg://video?id=...`, and `tg://audio?id=...` instead of an HTTP URL to reuse previously uploaded files or upload a new file.
+ * When {@link https://core.telegram.org/bots/api#rich-markdown-style | Markdown-style} or {@link https://core.telegram.org/bots/api#rich-html-style | HTML-style} formatting is used, you can use links in the form `tg://photo?id=...`, `tg://video?id=...`, `tg://document?id=...`, and `tg://audio?id=...` instead of an HTTP URL to reuse previously uploaded files or upload a new file.
  *
  * ##### Rich Message Limits
  *
@@ -13907,7 +14886,7 @@ export interface RichMessage {
  * - Up to **32768 UTF-8 characters** in the rich message text, including custom emoji alternative text and formula source.
  * - Up to **500 blocks**, including nested blocks, list items, ordered list items, table rows, quotation blocks, and details blocks.
  * - Up to **16 levels** of nested formatting and blocks.
- * - Up to **50 media attachments** in total, including photos, videos, and audio files.
+ * - Up to **50 media attachments** in total.
  * - Up to **20 columns** in a table.
  *
  * ##### Rich Markdown style
@@ -13971,12 +14950,14 @@ export interface RichMessage {
  * ![](https://telegram.org/example/audio.mp3)
  * ![](https://telegram.org/example/audio.ogg)
  * ![](https://telegram.org/example/animation.gif)
+ * ![](https://telegram.org/example/document.zip)
  *
  * ![](https://telegram.org/example/photo.jpg "Photo caption")
  * ![](https://telegram.org/example/video.mp4 "Video caption")
  * ![](https://telegram.org/example/audio.mp3 "Audio caption")
  * ![](https://telegram.org/example/audio.ogg "Voice note caption")
  * ![](https://telegram.org/example/animation.gif "Animation caption")
+ * ![](https://telegram.org/example/document.zip "Document caption")
  *
  * | Header 1 | Header 2 |
  * |:---------|:--------:|
@@ -14051,6 +15032,38 @@ export interface RichMessage {
  * <tg-map lat="41.9" long="12.5" zoom="14"/>
  * <tg-collage><img src="https://telegram.org/example/photo.jpg"/><figcaption>Caption<cite>The Author</cite></figcaption></tg-collage>
  * <tg-slideshow><img src="https://telegram.org/example/photo.jpg"/><video src="https://telegram.org/example/video.mp4"/><figcaption>Slideshow caption<cite>The Author</cite></figcaption></tg-slideshow>
+ * <p>Inline buttons:
+ *   <tg-button type="url" style="success" url="https://t.me">url</tg-button>
+ *   <tg-button type="url" url="tg://user?id=777000">user</tg-button>
+ *   <tg-button type="callback_data" style="link" data="callback">callback with the date <tg-time unix="1647531900" format="wDT">22:45 tomorrow</tg-time> and the custom emoji <tg-emoji emoji-id="5368324170671202286"></tg-emoji></tg-button>
+ *   <tg-button type="web_app" style="danger" url="https://telegram.org">Mini App (private chats only)</tg-button>
+ *   <tg-button type="login_url" url="https://t.me" forward-text="forward text" request-write-access>login (requires domain set up via @BotFather)</tg-button>
+ *   <tg-button type="switch_inline_query" style="primary" query="inline">inline</tg-button>
+ *   <tg-button type="switch_inline_query_current_chat" query="inline 2">inline 2</tg-button>
+ *   <tg-button type="switch_inline_query_chosen_chat" query="inline 3" allow-user-chats allow-bot-chats allow-group-chats allow-channel-chats>inline 3</tg-button>
+ *   <tg-button type="copy_text" text="...copy">Copy</tg-button>
+ *   <tg-button type="disabled">Disabled</tg-button>
+ * </p>
+ * <tg-button-row align="left">
+ *   <tg-button type="url" url="https://t.me">url</tg-button>
+ *   <tg-button type="url" style="success" url="tg://user?id=777000">user</tg-button>
+ *   <tg-button type="callback_data" style="link" data="callback">callback</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="center">
+ *   <tg-button type="web_app" url="https://telegram.org">Mini App (private chats only)</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="center">
+ *   <tg-button type="login_url" style="danger" url="https://t.me" forward-text="forward text" request-write-access>login (requires domain set up via @BotFather)</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="right">
+ *   <tg-button type="switch_inline_query" query="inline">inline</tg-button>
+ *   <tg-button type="switch_inline_query_current_chat" query="inline 2">inline 2</tg-button>
+ *   <tg-button type="switch_inline_query_chosen_chat" query="inline 3" allow-user-chats allow-group-chats allow-channel-chats>inline 3</tg-button>
+ * </tg-button-row>
+ * <tg-button-row>
+ *   <tg-button type="copy_text" text="...copy">Copy</tg-button>
+ *   <tg-button type="disabled" style="primary">Disabled</tg-button>
+ * </tg-button-row>
  * ```
  *
  * Additionally, you can use the following tag in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}:
@@ -14068,7 +15081,7 @@ export interface RichMessage {
  * - In media syntax, the optional title after the URL is used as the caption; for example,  displays “Photo caption” under the media.
  * - Table cells can contain only inline formatting.
  * - Formula source is treated as raw LaTeX.
- * - Markdown isn't parsed inside block HTML tags other than \<details>, \<tg-collage> and \<tg-slideshow>, therefore only HTML tags can be used there.
+ * - Markdown isn't parsed inside block HTML tags other than \<details>, \<tg-collage> and \<tg-slideshow>; therefore, only HTML tags can be used there.
  * - See {@link https://core.telegram.org/bots/api#date-time-entity-formatting | date-time entity formatting} for more details about supported date-time formats.
  *
  * ##### Rich HTML style
@@ -14129,6 +15142,7 @@ export interface RichMessage {
  * </ul>
  *
  * <blockquote>Block quotation started<br>Block quotation continued<br>The last line of the block quotation<cite>The Author</cite></blockquote>
+ * <blockquote expandable>Expandable block quotation started<br>Expandable block quotation continued<br>Expandable block quotation continued<br>Expandable block quotation continued<br>The last line of the expandable block quotation<cite>The Author</cite></blockquote>
  * <aside>Pull quote<cite>The Author</cite></aside>
  *
  * <img src="https://telegram.org/example/photo.jpg"/>
@@ -14136,12 +15150,14 @@ export interface RichMessage {
  * <audio src="https://telegram.org/example/audio.mp3"></audio>
  * <audio src="https://telegram.org/example/audio.ogg"></audio>
  * <video src="https://telegram.org/example/animation.gif"></video>
+ * <tg-document src="https://telegram.org/example/document.zip"></tg-document>
  *
  * <figure><img src="https://telegram.org/example/photo.jpg" tg-spoiler/><figcaption>Photo caption<cite>Photo credit</cite></figcaption></figure>
  * <figure><video src="https://telegram.org/example/video.mp4" tg-spoiler></video><figcaption>Video caption</figcaption></figure>
  * <figure><audio src="https://telegram.org/example/audio.mp3"></audio><figcaption>Audio caption</figcaption></figure>
  * <figure><audio src="https://telegram.org/example/audio.ogg"></audio><figcaption>Voice note caption</figcaption></figure>
  * <figure><video src="https://telegram.org/example/animation.gif" tg-spoiler></video><figcaption>Animation caption</figcaption></figure>
+ * <figure><tg-document src="https://telegram.org/example/document.zip"></tg-document><figcaption>Document caption</figcaption></figure>
  *
  * <tg-map lat="41.9" long="12.5" zoom="14"/>
  * <figure><tg-map lat="41.9" long="12.5" zoom="14"/><figcaption>Map caption</figcaption></figure>
@@ -14152,7 +15168,7 @@ export interface RichMessage {
  * <tg-slideshow><video src="https://telegram.org/example/video.mp4"/><img src="https://telegram.org/example/photo.jpg"/><figcaption>Slideshow caption</figcaption></tg-slideshow>
  *
  * <table><tr><th>Header 1</th><th>Header 2</th></tr><tr><td>Value 1</td><td>Value 2</td></tr></table>
- * <table bordered striped><caption>Table caption</caption>
+ * <table bordered striped compact><caption>Table caption</caption>
  * <tr><td colspan="2" rowspan="2" align="left">Value</td><td align="center">Value2</td><td align="right">Value3</td></tr>
  * <tr><td valign="top">Value4</td><td valign="middle">Value5</td><td valign="bottom">Value6</td></tr>
  * <tr><td>Value7</td></tr></table>
@@ -14160,6 +15176,38 @@ export interface RichMessage {
  * <details><summary>Title</summary>Content</details>
  * <details open><summary>Title</summary>Content</details>
  * <tg-math-block>E = mc^2</tg-math-block>
+ * <p>Inline buttons:
+ *   <tg-button type="url" style="success" url="https://t.me">url</tg-button>
+ *   <tg-button type="url" url="tg://user?id=777000">user</tg-button>
+ *   <tg-button type="callback_data" style="link" data="callback">callback with the date <tg-time unix="1647531900" format="wDT">22:45 tomorrow</tg-time> and the custom emoji <tg-emoji emoji-id="5368324170671202286"></tg-emoji></tg-button>
+ *   <tg-button type="web_app" style="danger" url="https://telegram.org">Mini App (private chats only)</tg-button>
+ *   <tg-button type="login_url" url="https://t.me" forward-text="forward text" request-write-access>login (requires domain set up via @BotFather)</tg-button>
+ *   <tg-button type="switch_inline_query" style="primary" query="inline">inline</tg-button>
+ *   <tg-button type="switch_inline_query_current_chat" query="inline 2">inline 2</tg-button>
+ *   <tg-button type="switch_inline_query_chosen_chat" query="inline 3" allow-user-chats allow-bot-chats allow-group-chats allow-channel-chats>inline 3</tg-button>
+ *   <tg-button type="copy_text" text="...copy">Copy</tg-button>
+ *   <tg-button type="disabled">Disabled</tg-button>
+ * </p>
+ * <tg-button-row align="left">
+ *   <tg-button type="url" url="https://t.me">url</tg-button>
+ *   <tg-button type="url" style="success" url="tg://user?id=777000">user</tg-button>
+ *   <tg-button type="callback_data" style="link" data="callback">callback</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="center">
+ *   <tg-button type="web_app" url="https://telegram.org">Mini App (private chats only)</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="center">
+ *   <tg-button type="login_url" style="danger" url="https://t.me" forward-text="forward text" request-write-access>login (requires domain set up via @BotFather)</tg-button>
+ * </tg-button-row>
+ * <tg-button-row align="right">
+ *   <tg-button type="switch_inline_query" query="inline">inline</tg-button>
+ *   <tg-button type="switch_inline_query_current_chat" query="inline 2">inline 2</tg-button>
+ *   <tg-button type="switch_inline_query_chosen_chat" query="inline 3" allow-user-chats allow-group-chats allow-channel-chats>inline 3</tg-button>
+ * </tg-button-row>
+ * <tg-button-row>
+ *   <tg-button type="copy_text" text="...copy">Copy</tg-button>
+ *   <tg-button type="disabled" style="primary">Disabled</tg-button>
+ * </tg-button-row>
  * ```
  *
  * Additionally, you can use the following tag in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}:
@@ -14193,15 +15241,15 @@ export interface InputRichMessage {
      */
     blocks?: InputRichBlock[];
     /**
-     * Content of the rich message to send described using HTML formatting. See {@link https://core.telegram.org/bots/api#rich-message-formatting-options | rich message formatting options} for more details. Use _media_ field to specify the media used in the message.
+     * Content of the rich message to send described using HTML formatting. See {@link https://core.telegram.org/bots/api#rich-message-formatting-options | rich message formatting options} for more details. Use the _media_ field to specify the media used in the message.
      */
     html?: string;
     /**
-     * Content of the rich message to send described using Markdown formatting. See {@link https://core.telegram.org/bots/api#rich-message-formatting-options | rich message formatting options} for more details. Use _media_ field to specify the media used in the message.
+     * Content of the rich message to send described using Markdown formatting. See {@link https://core.telegram.org/bots/api#rich-message-formatting-options | rich message formatting options} for more details. Use the _media_ field to specify the media used in the message.
      */
     markdown?: string;
     /**
-     * List of media that are specified in the _markdown_ or _html_ fields using `tg://photo?id=`, `tg://video?id=`, and `tg://audio?id=` links
+     * List of media that are specified in the _markdown_ or _html_ fields using `tg://photo?id=`, `tg://video?id=`, `tg://document?id=`, and `tg://audio?id=` links
      */
     media?: InputRichMessageMedia[];
     /**
@@ -14220,7 +15268,7 @@ export interface InputRichMessage {
  */
 export interface InputRichMessageMedia {
     /**
-     * Unique identifier of the media used in a `tg://photo?id=`, `tg://video?id=`, or `tg://audio?id=` link. 1-64 characters, only `A-Z`, `a-z`, `0-9`, `_` and `-` are allowed.
+     * Unique identifier of the media used in a `tg://photo?id=`, `tg://video?id=`, `tg://document?id=`, or `tg://audio?id=` link. 1-64 characters, only `A-Z`, `a-z`, `0-9`, `_` and `-` are allowed.
      */
     id: string;
     /**
@@ -14229,6 +15277,7 @@ export interface InputRichMessageMedia {
     media:
         | InputMediaAnimation
         | InputMediaAudio
+        | InputMediaDocument
         | InputMediaPhoto
         | InputMediaVideo
         | InputMediaVoiceNote;
@@ -14241,13 +15290,13 @@ export interface ApiMethods {
      */
     sendRichMessage(args: {
         /**
-         * Unique identifier of the business connection on behalf of which the message will be sent. Bot can send rich messages on behalf of a business account only if the corresponding user can send rich messages.
+         * Unique identifier of the business connection on behalf of which the message will be sent. The bot can send rich messages on behalf of a business account only if the corresponding user can send rich messages.
          */
         business_connection_id?: string;
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`; required unless the message is sent as an ephemeral reply to a callback query
          */
-        chat_id: number | string;
+        chat_id?: number | string;
         /**
          * Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
          */
@@ -14256,6 +15305,10 @@ export interface ApiMethods {
          * Identifier of the direct messages topic to which the message will be sent; required if the message is sent to a direct messages chat
          */
         direct_messages_topic_id?: number;
+        /**
+         * An object containing the parameters of the ephemeral message to send
+         */
+        ephemeral_message_parameters?: EphemeralMessageParameters;
         /**
          * The message to be sent
          */
@@ -14310,14 +15363,73 @@ export interface ApiMethods {
          */
         message_thread_id?: number;
         /**
-         * Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated.
+         * Unique identifier of the message draft; must be non-zero. Changes to drafts with the same identifier are animated. Otherwise, the draft is replaced without animation.
          */
         draft_id: number;
         /**
-         * The partial message to be streamed. Direct upload of new files isn't supported.
+         * The partial message to be streamed. Direct upload of new files and explicit upload of files by a URL aren't supported.
          */
         rich_message: InputRichMessage;
+        /**
+         * Pass `true` to show the user a button to stop further drafts. The bot will receive an {@link Update} “stopped_message_generation” if the user presses the button.
+         */
+        can_stop?: boolean;
+        /**
+         * Pass `true` to keep the draft in the chat when the button is pressed. The draft will still disappear after a short time or if the bot sends a message. To fully preserve the partial draft, the bot should send it as a new message.
+         */
+        keep_on_stop?: boolean;
     }): true;
+}
+/**
+ * This object represents a button in a {@link RichMessage}. Exactly one of the fields other than _text_ and _style_ must be used to specify the type of the button.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richmessagebutton}
+ */
+export interface RichMessageButton {
+    /**
+     * Text of the button. May contain only plain text, {@link RichTextCustomEmoji} and {@link RichTextDateTime} entities.
+     */
+    text: RichText;
+    /**
+     * Style of the button. Must be one of “danger”, “success”, “primary”, or “link” (the button is shown as a regular link without borders). Apps may use theme-specific colors for the button background and text based on the style. The style “link” is allowed only for callback buttons.
+     */
+    style?: "danger" | "success" | "primary" | "link";
+    /**
+     * HTTP or tg:// URL to be opened when the button is pressed. Links `tg://user?id=<user_id>` can be used to mention a user by their identifier without using a username, if this is allowed by their privacy settings.
+     */
+    url?: string;
+    /**
+     * Data to be sent in a {@link CallbackQuery | callback query} to the bot when the button is pressed, 1-64 bytes
+     */
+    callback_data?: string;
+    /**
+     * Description of the {@link https://core.telegram.org/bots/webapps | Web App} that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method {@link ApiMethods.answerWebAppQuery | answerWebAppQuery}. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account.
+     */
+    web_app?: WebAppInfo;
+    /**
+     * An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the {@link https://core.telegram.org/widgets/login | Telegram Login Widget}. Not supported for ephemeral messages.
+     */
+    login_url?: Omit<LoginUrl, "bot_username">;
+    /**
+     * If set, pressing the button will prompt the user to select one of their chats, open that chat and insert the bot's username and the specified inline query in the input field. May be empty, in which case just the bot's username will be inserted. Not supported for messages sent in channel direct messages chats and on behalf of a business account.
+     */
+    switch_inline_query?: string;
+    /**
+     * If set, pressing the button will insert the bot's username and the specified inline query in the current chat's input field. May be empty, in which case only the bot's username will be inserted. Not supported in channels and for messages sent in channel direct messages chats and on behalf of a business account.
+     */
+    switch_inline_query_current_chat?: string;
+    /**
+     * If set, pressing the button will prompt the user to select one of their chats of the specified type, open that chat and insert the bot's username and the specified inline query in the input field. Not supported for messages sent in channel direct messages chats and on behalf of a business account.
+     */
+    switch_inline_query_chosen_chat?: SwitchInlineQueryChosenChat;
+    /**
+     * A button that copies the specified text to the clipboard
+     */
+    copy_text?: CopyTextButton;
+    /**
+     * If set, then the button is disabled and does nothing
+     */
+    disabled?: DisabledButton;
 }
 /**
  * This object represents a rich formatted text. Currently, it can be either a String for plain text, an Array of {@link RichText}, or any of the following types:
@@ -14339,10 +15451,12 @@ export interface ApiMethods {
  * - {@link RichTextEmailAddress}
  * - {@link RichTextPhoneNumber}
  * - {@link RichTextBankCardNumber}
+ * - {@link RichTextTonAddress}
  * - {@link RichTextMention}
  * - {@link RichTextHashtag}
  * - {@link RichTextCashtag}
  * - {@link RichTextBotCommand}
+ * - {@link RichTextButton}
  * - {@link RichTextAnchor}
  * - {@link RichTextAnchorLink}
  * - {@link RichTextReference}
@@ -14370,10 +15484,12 @@ export type RichText =
     | RichTextEmailAddress
     | RichTextPhoneNumber
     | RichTextBankCardNumber
+    | RichTextTonAddress
     | RichTextMention
     | RichTextHashtag
     | RichTextCashtag
     | RichTextBotCommand
+    | RichTextButton
     | RichTextAnchor
     | RichTextAnchorLink
     | RichTextReference
@@ -14666,6 +15782,25 @@ export interface RichTextBankCardNumber {
     bank_card_number: string;
 }
 /**
+ * An address in the TON blockchain.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richtexttonaddress}
+ */
+export interface RichTextTonAddress {
+    /**
+     * Type of the rich text, always “ton_address”
+     */
+    type: "ton_address";
+    /**
+     * Text of the address
+     */
+    text: RichText;
+    /**
+     * The address
+     */
+    address: string;
+}
+/**
  * A mention by a username.
  *
  * @see {@link https://core.telegram.org/bots/api#richtextmention}
@@ -14742,6 +15877,21 @@ export interface RichTextBotCommand {
     bot_command: string;
 }
 /**
+ * A button.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richtextbutton}
+ */
+export interface RichTextButton {
+    /**
+     * Type of the rich text, always “button”
+     */
+    type: "button";
+    /**
+     * The button
+     */
+    button: RichMessageButton;
+}
+/**
  * An anchor.
  *
  * @see {@link https://core.telegram.org/bots/api#richtextanchor}
@@ -14771,7 +15921,7 @@ export interface RichTextAnchorLink {
      */
     text: RichText;
     /**
-     * The name of the anchor. If the name is empty, then the link brings back to the top of the message.
+     * The name of the anchor. If the name is empty, then the link brings the user back to the top of the message.
      */
     anchor_name: string;
 }
@@ -14902,14 +16052,17 @@ export interface RichBlockListItem {
  * - {@link RichBlockAnchor}
  * - {@link RichBlockList}
  * - {@link RichBlockBlockQuotation}
+ * - {@link RichBlockExpandableBlockQuotation}
  * - {@link RichBlockPullQuotation}
  * - {@link RichBlockCollage}
  * - {@link RichBlockSlideshow}
  * - {@link RichBlockTable}
  * - {@link RichBlockDetails}
  * - {@link RichBlockMap}
+ * - {@link RichBlockButtons}
  * - {@link RichBlockAnimation}
  * - {@link RichBlockAudio}
+ * - {@link RichBlockDocument}
  * - {@link RichBlockPhoto}
  * - {@link RichBlockVideo}
  * - {@link RichBlockVoiceNote}
@@ -14927,14 +16080,17 @@ export type RichBlock =
     | RichBlockAnchor
     | RichBlockList
     | RichBlockBlockQuotation
+    | RichBlockExpandableBlockQuotation
     | RichBlockPullQuotation
     | RichBlockCollage
     | RichBlockSlideshow
     | RichBlockTable
     | RichBlockDetails
     | RichBlockMap
+    | RichBlockButtons
     | RichBlockAnimation
     | RichBlockAudio
+    | RichBlockDocument
     | RichBlockPhoto
     | RichBlockVideo
     | RichBlockVoiceNote
@@ -15083,6 +16239,25 @@ export interface RichBlockBlockQuotation {
     credit?: RichText;
 }
 /**
+ * A block quotation, corresponding to the HTML tag `<blockquote>` with the custom attribute `"expandable"`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richblockexpandableblockquotation}
+ */
+export interface RichBlockExpandableBlockQuotation {
+    /**
+     * Type of the block, always “expandable_blockquote”
+     */
+    type: "expandable_blockquote";
+    /**
+     * Content of the block
+     */
+    blocks: RichBlock[];
+    /**
+     * Credit of the block
+     */
+    credit?: RichText;
+}
+/**
  * A quotation with centered text, loosely corresponding to the HTML tag `<aside>`.
  *
  * @see {@link https://core.telegram.org/bots/api#richblockpullquotation}
@@ -15162,6 +16337,10 @@ export interface RichBlockTable {
      */
     is_striped?: true;
     /**
+     * `true`, if table cells have smaller indents
+     */
+    is_compact?: true;
+    /**
      * Caption of the table
      */
     caption?: RichText;
@@ -15204,7 +16383,7 @@ export interface RichBlockMap {
      */
     location: Location;
     /**
-     * Map zoom level; 13-20
+     * Map zoom level
      */
     zoom: number;
     /**
@@ -15219,6 +16398,25 @@ export interface RichBlockMap {
      * Caption of the block
      */
     caption?: RichBlockCaption;
+}
+/**
+ * A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag `<tg-button-row>`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richblockbuttons}
+ */
+export interface RichBlockButtons {
+    /**
+     * Type of the block, always “buttons”
+     */
+    type: "buttons";
+    /**
+     * The buttons
+     */
+    buttons: RichMessageButton[];
+    /**
+     * Horizontal alignment of the buttons. Currently, must be one of “left”, “center”, or “right”.
+     */
+    align?: "left" | "center" | "right";
 }
 /**
  * A block with an animation, corresponding to the HTML tag `<video>`.
@@ -15257,6 +16455,25 @@ export interface RichBlockAudio {
      * The audio
      */
     audio: Audio;
+    /**
+     * Caption of the block
+     */
+    caption?: RichBlockCaption;
+}
+/**
+ * A block with a general file, corresponding to the custom HTML tag `<tg-document>`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#richblockdocument}
+ */
+export interface RichBlockDocument {
+    /**
+     * Type of the block, always “document”
+     */
+    type: "document";
+    /**
+     * The document
+     */
+    document: Document;
     /**
      * Caption of the block
      */
@@ -15328,7 +16545,7 @@ export interface RichBlockVoiceNote {
     caption?: RichBlockCaption;
 }
 /**
- * A block with a “Thinking…” placeholder, corresponding to the custom HTML tag `<tg-thinking>`. The block may be used only in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}, therefore it can't be received in messages. See {@link https://t.me/addemoji/AIActions | https://t.me/addemoji/AIActions} for examples of custom emoji that are recommended for usage in the block.
+ * A block with a “Thinking…” placeholder, corresponding to the custom HTML tag `<tg-thinking>`. The block may be used only in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}; therefore, it can't be received in messages. See {@link https://t.me/addemoji/AIActions | https://t.me/addemoji/AIActions} for examples of custom emoji that are recommended for usage in the block.
  *
  * @see {@link https://core.telegram.org/bots/api#richblockthinking}
  */
@@ -15381,14 +16598,17 @@ export interface InputRichBlockListItem {
  * - {@link InputRichBlockAnchor}
  * - {@link InputRichBlockList}
  * - {@link InputRichBlockBlockQuotation}
+ * - {@link InputRichBlockExpandableBlockQuotation}
  * - {@link InputRichBlockPullQuotation}
  * - {@link InputRichBlockCollage}
  * - {@link InputRichBlockSlideshow}
  * - {@link InputRichBlockTable}
  * - {@link InputRichBlockDetails}
  * - {@link InputRichBlockMap}
+ * - {@link InputRichBlockButtons}
  * - {@link InputRichBlockAnimation}
  * - {@link InputRichBlockAudio}
+ * - {@link InputRichBlockDocument}
  * - {@link InputRichBlockPhoto}
  * - {@link InputRichBlockVideo}
  * - {@link InputRichBlockVoiceNote}
@@ -15406,14 +16626,17 @@ export type InputRichBlock =
     | InputRichBlockAnchor
     | InputRichBlockList
     | InputRichBlockBlockQuotation
+    | InputRichBlockExpandableBlockQuotation
     | InputRichBlockPullQuotation
     | InputRichBlockCollage
     | InputRichBlockSlideshow
     | InputRichBlockTable
     | InputRichBlockDetails
     | InputRichBlockMap
+    | InputRichBlockButtons
     | InputRichBlockAnimation
     | InputRichBlockAudio
+    | InputRichBlockDocument
     | InputRichBlockPhoto
     | InputRichBlockVideo
     | InputRichBlockVoiceNote
@@ -15562,6 +16785,25 @@ export interface InputRichBlockBlockQuotation {
     credit?: RichText;
 }
 /**
+ * A block quotation, corresponding to the HTML tag `<blockquote>` with the custom attribute `"expandable"`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#inputrichblockexpandableblockquotation}
+ */
+export interface InputRichBlockExpandableBlockQuotation {
+    /**
+     * Type of the block, always “expandable_blockquote”
+     */
+    type: "expandable_blockquote";
+    /**
+     * Content of the block
+     */
+    blocks: InputRichBlock[];
+    /**
+     * Credit of the block
+     */
+    credit?: RichText;
+}
+/**
  * A quotation with centered text, loosely corresponding to the HTML tag `<aside>`.
  *
  * @see {@link https://core.telegram.org/bots/api#inputrichblockpullquotation}
@@ -15641,6 +16883,10 @@ export interface InputRichBlockTable {
      */
     is_striped?: true;
     /**
+     * Pass `true` if table cells must have smaller indents
+     */
+    is_compact?: true;
+    /**
      * Caption of the table
      */
     caption?: RichText;
@@ -15685,19 +16931,38 @@ export interface InputRichBlockMap {
     /**
      * Map zoom level; 0-24
      */
-    zoom: number;
+    zoom?: number;
     /**
      * Map width; 0-10000
      */
-    width: number;
+    width?: number;
     /**
      * Map height; 0-10000
      */
-    height: number;
+    height?: number;
     /**
      * Caption of the block
      */
     caption?: RichBlockCaption;
+}
+/**
+ * A block containing a list of buttons that are shown in one row, corresponding to the custom HTML tag `<tg-button-row>`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#inputrichblockbuttons}
+ */
+export interface InputRichBlockButtons {
+    /**
+     * Type of the block, always “buttons”
+     */
+    type: "buttons";
+    /**
+     * List of 1-8 buttons to send
+     */
+    buttons: RichMessageButton[];
+    /**
+     * Horizontal alignment of the buttons. Currently, must be one of “left”, “center”, or “right”.
+     */
+    align?: "left" | "center" | "right";
 }
 /**
  * A block with an animation, corresponding to the HTML tag `<video>`.
@@ -15732,6 +16997,25 @@ export interface InputRichBlockAudio {
      * The audio. Caption is ignored.
      */
     audio: InputMediaAudio;
+    /**
+     * Caption of the block
+     */
+    caption?: RichBlockCaption;
+}
+/**
+ * A block with a general file, corresponding to the custom HTML tag `<tg-document>`.
+ *
+ * @see {@link https://core.telegram.org/bots/api#inputrichblockdocument}
+ */
+export interface InputRichBlockDocument {
+    /**
+     * Type of the block, always “document”
+     */
+    type: "document";
+    /**
+     * The document. Caption is ignored.
+     */
+    document: InputMediaDocument;
     /**
      * Caption of the block
      */
@@ -15795,7 +17079,7 @@ export interface InputRichBlockVoiceNote {
     caption?: RichBlockCaption;
 }
 /**
- * A block with a “Thinking…” placeholder, corresponding to the custom HTML tag `<tg-thinking>`. The block may be used only in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}, therefore it can't be received in messages. See {@link https://t.me/addemoji/AIActions | https://t.me/addemoji/AIActions} for examples of custom emoji that are recommended for usage in the block.
+ * A block with a “Thinking…” placeholder, corresponding to the custom HTML tag `<tg-thinking>`. The block may be used only in {@link ApiMethods.sendRichMessageDraft | sendRichMessageDraft}; therefore, it can't be received in messages. See {@link https://t.me/addemoji/AIActions | https://t.me/addemoji/AIActions} for examples of custom emoji that are recommended for usage in the block.
  *
  * @see {@link https://core.telegram.org/bots/api#inputrichblockthinking}
  */
@@ -15833,11 +17117,11 @@ export interface InlineQuery {
      */
     offset: string;
     /**
-     * Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should be always known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat.
+     * Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should always be known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat.
      */
     chat_type?: "sender" | "private" | "group" | "supergroup" | "channel";
     /**
-     * Sender location, only for bots that request user location
+     * Sender location, only for bots that enabled user location requests via {@link https://t.me/botfather | \@BotFather} or using the parameter _needs_inline_query_location_ of the method {@link ApiMethods.setMySettings | setMySettings}
      */
     location?: Location;
 }
@@ -15994,7 +17278,7 @@ export interface InlineQueryResultArticle {
     thumbnail_height?: number;
 }
 /**
- * Represents a link to a photo. By default, this photo will be sent by the user with optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the photo.
+ * Represents a link to a photo. By default, this photo will be sent by the user with an optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the photo.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultphoto}
  */
@@ -16057,7 +17341,7 @@ export interface InlineQueryResultPhoto {
     input_message_content?: InputMessageContent;
 }
 /**
- * Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the animation.
+ * Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the animation.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultgif}
  */
@@ -16124,7 +17408,7 @@ export interface InlineQueryResultGif {
     input_message_content?: InputMessageContent;
 }
 /**
- * Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the animation.
+ * Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with an optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the animation.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultmpeg4gif}
  */
@@ -16259,7 +17543,7 @@ export interface InlineQueryResultVideo {
      */
     reply_markup?: InlineKeyboardMarkup;
     /**
-     * Content of the message to be sent instead of the video. This field is **required** if InlineQueryResultVideo is used to send an HTML-page as a result (e.g., a YouTube video).
+     * Content of the message to be sent instead of the video. This field is **required** if InlineQueryResultVideo is used to send an HTML page as a result (e.g., a YouTube video).
      */
     input_message_content?: InputMessageContent;
 }
@@ -16315,7 +17599,7 @@ export interface InlineQueryResultAudio {
     input_message_content?: InputMessageContent;
 }
 /**
- * Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the the voice message.
+ * Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the voice message.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultvoice}
  */
@@ -16606,7 +17890,7 @@ export interface InlineQueryResultContact {
     thumbnail_height?: number;
 }
 /**
- * Represents a {@link https://core.telegram.org/bots/api#games | Game}.
+ * Represents a {@link Game}.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultgame}
  */
@@ -16680,7 +17964,7 @@ export interface InlineQueryResultCachedPhoto {
     input_message_content?: InputMessageContent;
 }
 /**
- * Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use _input_message_content_ to send a message with specified content instead of the animation.
+ * Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use _input_message_content_ to send a message with the specified content instead of the animation.
  *
  * @see {@link https://core.telegram.org/bots/api#inlinequeryresultcachedgif}
  */
@@ -16989,6 +18273,8 @@ export interface InlineQueryResultCachedAudio {
  * - {@link InputVenueMessageContent}
  * - {@link InputContactMessageContent}
  * - {@link InputInvoiceMessageContent}
+ * - {@link InputWidgetMessageContent}
+ * - {@link InputSharedWidgetMessageContent}
  *
  * @see {@link https://core.telegram.org/bots/api#inputmessagecontent}
  */
@@ -16998,7 +18284,9 @@ export type InputMessageContent =
     | InputLocationMessageContent
     | InputVenueMessageContent
     | InputContactMessageContent
-    | InputInvoiceMessageContent;
+    | InputInvoiceMessageContent
+    | InputWidgetMessageContent
+    | InputSharedWidgetMessageContent;
 /**
  * Represents the {@link InputMessageContent | content} of a text message to be sent as the result of an inline query.
  *
@@ -17029,7 +18317,7 @@ export interface InputTextMessageContent {
  */
 export interface InputRichMessageContent {
     /**
-     * The message to be sent
+     * The message to be sent. Only previously uploaded files may be used in the message.
      */
     rich_message: InputRichMessage;
 }
@@ -17141,7 +18429,7 @@ export interface InputInvoiceMessageContent {
      */
     description: string;
     /**
-     * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.
+     * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
      */
     payload: string;
     /**
@@ -17157,11 +18445,11 @@ export interface InputInvoiceMessageContent {
      */
     prices: LabeledPrice[];
     /**
-     * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
+     * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
      */
     max_tip_amount?: number;
     /**
-     * An Array of suggested amounts of tip in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed _max_tip_amount_.
+     * An Array of suggested amounts of tips in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed _max_tip_amount_.
      */
     suggested_tip_amounts?: number[];
     /**
@@ -17214,9 +18502,91 @@ export interface InputInvoiceMessageContent {
     is_flexible?: boolean;
 }
 /**
+ * Represents the {@link InputMessageContent | content} of a message with an {@link https://core.telegram.org/bots/widgets | HTML widget} to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+ *
+ * @see {@link https://core.telegram.org/bots/api#inputwidgetmessagecontent}
+ */
+export interface InputWidgetMessageContent {
+    /**
+     * HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+     */
+    html: string;
+    /**
+     * Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.
+     */
+    width?: number;
+    /**
+     * Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.
+     */
+    height?: number;
+    /**
+     * Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.
+     */
+    public_data?: string;
+    /**
+     * Data of the widget, which is specific to the message, 0-1024 bytes
+     */
+    chat_data?: string;
+    /**
+     * Widget caption, 0-1024 characters after entities parsing
+     */
+    caption?: string;
+    /**
+     * Mode for parsing entities in the widget caption. See {@link ParseMode | formatting options} for more details.
+     */
+    parse_mode?: ParseMode;
+    /**
+     * List of special entities that appear in the caption, which can be specified instead of _parse_mode_
+     */
+    caption_entities?: MessageEntity[];
+    /**
+     * Pass `true` if the caption must be shown above the widget
+     */
+    show_caption_above_media?: boolean;
+    /**
+     * Pass `true` to allow the widget to send queries to the bot
+     */
+    allow_queries?: boolean;
+    /**
+     * Pass `true` to create a shared widget. Each message sent from the result creates a separate shared widget, whose identifier is received by the bot only in the field _widget_id_ of queries from the widget. To send an existing shared widget in response to an inline query, use {@link InputSharedWidgetMessageContent} instead.
+     */
+    is_shared?: boolean;
+}
+/**
+ * Represents the {@link InputMessageContent | content} of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+ *
+ * @see {@link https://core.telegram.org/bots/api#inputsharedwidgetmessagecontent}
+ */
+export interface InputSharedWidgetMessageContent {
+    /**
+     * Unique identifier of the shared widget created by the bot
+     */
+    widget_id: string;
+    /**
+     * Data of the widget, which is specific to the message, 0-1024 bytes
+     */
+    chat_data?: string;
+    /**
+     * Widget caption, 0-1024 characters after entities parsing
+     */
+    caption?: string;
+    /**
+     * Mode for parsing entities in the widget caption. See {@link ParseMode | formatting options} for more details.
+     */
+    parse_mode?: ParseMode;
+    /**
+     * List of special entities that appear in the caption, which can be specified instead of _parse_mode_
+     */
+    caption_entities?: MessageEntity[];
+    /**
+     * Pass `true` if the caption must be shown above the widget
+     */
+    show_caption_above_media?: boolean;
+}
+/**
  * Represents a {@link InlineQueryResult | result} of an inline query that was chosen by the user and sent to their chat partner.
  *
- * **Note:** It is necessary to enable {@link https://core.telegram.org/bots/inline#collecting-feedback | inline feedback} via {@link https://t.me/botfather | \@BotFather} in order to receive these objects in updates.
+ * **Note:** It is necessary to enable {@link https://core.telegram.org/bots/inline#collecting-feedback | inline feedback} via {@link https://t.me/botfather | \@BotFather} or using the parameter _inline_feedback_share_denominator_ of the method {@link ApiMethods.setMySettings | setMySettings} in order to receive these objects in updates.
  *
  * @see {@link https://core.telegram.org/bots/api#choseninlineresult}
  */
@@ -17230,11 +18600,11 @@ export interface ChosenInlineResult {
      */
     from: User;
     /**
-     * Sender location, only for bots that require user location
+     * Sender location, only for bots that enabled user location requests via {@link https://t.me/botfather | \@BotFather} or using the parameter _needs_inline_query_location_ of the method {@link ApiMethods.setMySettings | setMySettings}
      */
     location?: Location;
     /**
-     * Identifier of the sent inline message. Available only if there is an {@link InlineKeyboardMarkup | inline keyboard} attached to the message. Will be also received in {@link CallbackQuery | callback queries} and can be used to {@link https://core.telegram.org/bots/api#updating-messages | edit} the message.
+     * Identifier of the sent inline message. Available only if there is an {@link InlineKeyboardMarkup | inline keyboard} attached to the message. Will also be received in {@link CallbackQuery | callback queries} and can be used to {@link https://core.telegram.org/bots/api#updating-messages | edit} the message.
      */
     inline_message_id?: string;
     /**
@@ -17251,7 +18621,7 @@ export interface ApiMethods {
      */
     sendInvoice(args: {
         /**
-         * Unique identifier for the target chat or username of the target bot, supergroup or channel in the format `@username`
+         * Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format `@username`
          */
         chat_id: number | string;
         /**
@@ -17271,7 +18641,7 @@ export interface ApiMethods {
          */
         description: string;
         /**
-         * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.
+         * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
          */
         payload: string;
         /**
@@ -17287,11 +18657,11 @@ export interface ApiMethods {
          */
         prices: LabeledPrice[];
         /**
-         * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
+         * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
          */
         max_tip_amount?: number;
         /**
-         * An Array of suggested amounts of tips in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed _max_tip_amount_.
+         * An Array of suggested amounts of tips in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed _max_tip_amount_.
          */
         suggested_tip_amounts?: number[];
         /**
@@ -17299,7 +18669,7 @@ export interface ApiMethods {
          */
         start_parameter?: string;
         /**
-         * JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of required fields should be provided by the payment provider.
+         * JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.
          */
         provider_data?: string;
         /**
@@ -17396,7 +18766,7 @@ export interface ApiMethods {
          */
         description: string;
         /**
-         * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use it for your internal processes.
+         * Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
          */
         payload: string;
         /**
@@ -17412,19 +18782,19 @@ export interface ApiMethods {
          */
         prices: LabeledPrice[];
         /**
-         * The number of seconds the subscription will be active for before the next payment. The currency must be set to “XTR” (Telegram Stars) if the parameter is used. Currently, it must always be 2592000 (30 days) if specified. Any number of subscriptions can be active for a given bot at the same time, including multiple concurrent subscriptions from the same user. Subscription price must no exceed 10000 Telegram Stars.
+         * The number of seconds the subscription will be active for before the next payment. The currency must be set to “XTR” (Telegram Stars) if the parameter is used. Currently, it must always be 2592000 (30 days) if specified. Any number of subscriptions can be active for a given bot at the same time, including multiple concurrent subscriptions from the same user. Subscription price must not exceed 10000 Telegram Stars.
          */
         subscription_period?: 2592000;
         /**
-         * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
+         * The maximum accepted amount for tips in the _smallest units_ of the currency (integer, **not** float/double). For example, for a maximum tip of `US$ 1.45` pass `max_tip_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in {@link https://t.me/BotNews/90 | Telegram Stars}.
          */
         max_tip_amount?: number;
         /**
-         * An Array of suggested amounts of tips in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed _max_tip_amount_.
+         * An Array of suggested amounts of tips in the _smallest units_ of the currency (integer, **not** float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed _max_tip_amount_.
          */
         suggested_tip_amounts?: number[];
         /**
-         * JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of required fields should be provided by the payment provider.
+         * JSON-serialized data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.
          */
         provider_data?: string;
         /**
@@ -17493,7 +18863,7 @@ export interface ApiMethods {
          */
         shipping_options?: ShippingOption[];
         /**
-         * Required if _ok_ is `false`. Error message in human readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.
+         * Required if _ok_ is `false`. Error message in human-readable form that explains why it is impossible to complete the order (e.g. “Sorry, delivery to your desired address is unavailable”). Telegram will display this message to the user.
          */
         error_message?: string;
     }): true;
@@ -17514,7 +18884,7 @@ export interface ApiMethods {
          */
         ok: boolean;
         /**
-         * Required if _ok_ is `false`. Error message in human readable form that explains the reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!"). Telegram will display this message to the user.
+         * Required if _ok_ is `false`. Error message in human-readable form that explains the reason for failure to proceed with the checkout (e.g. "Sorry, somebody just bought the last of our amazing black T-shirts while you were busy filling out your payment details. Please choose a different color or garment!"). Telegram will display this message to the user.
          */
         error_message?: string;
     }): true;
@@ -17593,7 +18963,7 @@ export interface LabeledPrice {
      */
     label: string;
     /**
-     * Price of the product in the _smallest units_ of the {@link https://core.telegram.org/bots/payments#supported-currencies | currency} (integer, **not** float/double). For example, for a price of `US$ 1.45` pass `amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+     * Price of the product in the _smallest units_ of the {@link https://core.telegram.org/bots/payments#supported-currencies | currency} (integer, **not** float/double). For example, for a price of `US$ 1.45` pass `amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
      */
     amount: number;
 }
@@ -17620,7 +18990,7 @@ export interface Invoice {
      */
     currency: string;
     /**
-     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45` pass `amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45`, `total_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
      */
     total_amount: number;
 }
@@ -17708,7 +19078,7 @@ export interface SuccessfulPayment {
      */
     currency: string;
     /**
-     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45` pass `amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45`, `total_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
      */
     total_amount: number;
     /**
@@ -17755,7 +19125,7 @@ export interface RefundedPayment {
      */
     currency: "XTR";
     /**
-     * Total refunded price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45`, `total_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+     * Total refunded price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45`, `total_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
      */
     total_amount: number;
     /**
@@ -17790,7 +19160,7 @@ export interface ShippingQuery {
      */
     invoice_payload: string;
     /**
-     * User specified shipping address
+     * User-specified shipping address
      */
     shipping_address: ShippingAddress;
 }
@@ -17813,7 +19183,7 @@ export interface PreCheckoutQuery {
      */
     currency: string;
     /**
-     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45` pass `amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+     * Total price in the _smallest units_ of the currency (integer, **not** float/double). For example, for a price of `US$ 1.45`, `total_amount = 145`. See the _exp_ parameter in {@link https://core.telegram.org/bots/payments/currencies.json | currencies.json}; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
      */
     total_amount: number;
     /**
@@ -18138,7 +19508,7 @@ export interface StarTransactions {
  */
 export interface PassportData {
     /**
-     * Array with information about documents and other Telegram Passport elements that was shared with the bot
+     * Array with information shared with the bot about documents and other Telegram Passport elements
      */
     data: EncryptedPassportElement[];
     /**
@@ -18250,7 +19620,7 @@ export interface EncryptedCredentials {
 }
 export interface ApiMethods {
     /**
-     * Informs a user that some of the Telegram Passport elements they provided contains errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns `true` on success.
+     * Informs a user that some of the Telegram Passport elements they provided contain errors. The user will not be able to re-submit their Passport to you until the errors are fixed (the contents of the field for which you returned the error must change). Returns `true` on success.
      *
      * Use this if the data submitted by the user doesn't satisfy the standards your service requires for any reason. For example, if a birthday date seems invalid, a submitted document is blurry, a scan shows evidence of tampering, etc. Supply some details in the error message to make sure the user knows how to correct the issues.
      *
@@ -18349,7 +19719,7 @@ export interface PassportElementErrorFrontSide {
     message: string;
 }
 /**
- * Represents an issue with the reverse side of a document. The error is considered resolved when the file with reverse side of the document changes.
+ * Represents an issue with the reverse side of a document. The error is considered resolved when the file with the reverse side of the document changes.
  *
  * @see {@link https://core.telegram.org/bots/api#passportelementerrorreverseside}
  */
@@ -18483,7 +19853,7 @@ export interface PassportElementErrorTranslationFile {
     message: string;
 }
 /**
- * Represents an issue with the translated version of a document. The error is considered resolved when a file with the document translation change.
+ * Represents an issue with the translated version of a document. The error is considered resolved when a file with the document translation changes.
  *
  * @see {@link https://core.telegram.org/bots/api#passportelementerrortranslationfiles}
  */
@@ -18588,7 +19958,7 @@ export interface ApiMethods {
     }): Message;
 }
 /**
- * This object represents a game. Use BotFather to create and edit games, their short names will act as unique identifiers.
+ * This object represents a game. Use BotFather to create and edit games; their short names will act as unique identifiers.
  *
  * @see {@link https://core.telegram.org/bots/api#game}
  */
@@ -18626,7 +19996,7 @@ export interface Game {
 export type CallbackGame = Empty;
 export interface ApiMethods {
     /**
-     * Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the {@link Message} is returned, otherwise `true` is returned. Returns an error, if the new score is not greater than the user's current score in the chat and _force_ is `false`.
+     * Use this method to set the score of the specified user in a game message. On success, if the message is not an inline message, the {@link Message} is returned; otherwise, `true` is returned. Returns an error if the new score is not greater than the user's current score in the chat and _force_ is `false`.
      *
      * @see {@link https://core.telegram.org/bots/api#setgamescore}
      */
