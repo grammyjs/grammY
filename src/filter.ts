@@ -726,6 +726,7 @@ interface Shortcuts<U extends Update> {
         : [U["removed_chat_boost"]] extends [object]
             ? U["removed_chat_boost"]["source"]["user"]
         : [U["subscription"]] extends [object] ? U["subscription"]["user"]
+        : [U["poll_answer"]] extends [object] ? U["poll_answer"]["user"]
         : [U["callback_query"]] extends [object] ? U["callback_query"]["from"]
         : [U["widget_query"]] extends [object] ? U["widget_query"]["from"]
         : [U["shared_widget_query"]] extends [object]
@@ -741,6 +742,8 @@ interface Shortcuts<U extends Update> {
         : [U["chat_member"]] extends [object] ? U["chat_member"]["from"]
         : [U["chat_join_request"]] extends [object]
             ? U["chat_join_request"]["from"]
+        : [U["purchased_paid_media"]] extends [object]
+            ? U["purchased_paid_media"]["from"]
         : undefined;
     msgId: [U["callback_query"]] extends [object] ? number | undefined
         : [Shortcuts<U>["msg"]] extends [object] ? number

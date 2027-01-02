@@ -201,6 +201,12 @@ describe("ctx update shortcuts", () => {
                         typeof ctx.update.poll_answer
                     >
                 >(true);
+                assertType<
+                    IsMutuallyAssignable<
+                        typeof ctx.from,
+                        typeof ctx.update.poll_answer.user
+                    >
+                >(true);
             }
             if (ctx.has("my_chat_member")) {
                 assertType<
@@ -255,6 +261,12 @@ describe("ctx update shortcuts", () => {
                     IsMutuallyAssignable<
                         typeof ctx.purchasedPaidMedia,
                         typeof ctx.update.purchased_paid_media
+                    >
+                >(true);
+                assertType<
+                    IsMutuallyAssignable<
+                        typeof ctx.from,
+                        typeof ctx.update.purchased_paid_media.from
                     >
                 >(true);
             }

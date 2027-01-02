@@ -626,7 +626,7 @@ export class Context implements RenamedUpdate {
      * Get the user object from wherever possible. Alias for
      * `(this.businessConnection ?? this.messageReaction ?? this.managedBot ??
      * (this.chatBoost?.boost ?? this.removedChatBoost)?.source ??
-     * this.subscription)?.user ??
+     * this.subscription ?? this.pollAnswer)?.user ??
      * (this.callbackQuery ?? this.widgetQuery ?? this.sharedWidgetQuery ??
      * this.msg ?? this.inlineQuery ??
      * this.chosenInlineResult ?? this.shippingQuery ?? this.preCheckoutQuery ??
@@ -640,7 +640,8 @@ export class Context implements RenamedUpdate {
                 this.messageReaction ??
                 this.managedBot ??
                 (this.chatBoost?.boost ?? this.removedChatBoost)?.source ??
-                this.subscription
+                this.subscription ??
+                this.pollAnswer
         )?.user ??
             (
                 this.callbackQuery ??
