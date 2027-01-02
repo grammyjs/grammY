@@ -545,14 +545,13 @@ type RunQuery<Q extends string> = L1Discriminator<Q, L1Parts<Q>>;
 // gets all L1 query snippets
 type L1Parts<Q extends string> = Q extends `${infer L1}:${string}` ? L1 : Q;
 
-// build up all combinations of all L1 fields
-type L1Discriminator<Q extends string, L1 extends string> = Combine<
-    L1Fragment<Q, L1>,
-    L1
->;
 // maps each L1 part of the filter query to an object
-type L1Fragment<Q extends string, L1 extends string> = L1 extends unknown
-    ? Record<L1, L2Discriminator<L1, L2Parts<Q, L1>>>
+type L1Discriminator<
+    Q extends string,
+    L1 extends string,
+    All extends string = L1,
+> = L1 extends unknown
+    ? Record<L1, L2Discriminator<L1, L2Parts<Q, L1>>> & Absent<Exclude<All, L1>>
     : never;
 
 // gets all L2 query snippets for the given L1 part, or `never`
@@ -863,8 +862,10 @@ type ExpandL2<S extends string> = S extends L2Shortcuts
 
 type KeyOf<T> = string & keyof T; // Emulate `keyofStringsOnly`
 
+type Absent<K extends string> = Partial<Record<K, undefined>>;
+
 // define additional fields on U with value `undefined`
 type Combine<U, K extends string> = U extends unknown
     ? AddAbsentFields<U, Exclude<K, keyof U>>
     : never;
-type AddAbsentFields<U, K extends string> = U & Partial<Record<K, undefined>>;
+type AddAbsentFields<U, K extends string> = U & Absent<K>;
