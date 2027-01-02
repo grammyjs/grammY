@@ -562,42 +562,46 @@ type L2Parts<
     : Q extends `${L1}:${infer L2}` ? L2
     : never;
 
-// build up all combinations of all L2 fields
 type L2Discriminator<L1 extends string, L2 extends string> =
-    & L2ShallowFragment<L1>
-    & ([L2] extends [never] ? unknown // short-circuit L1 queries (L2 is never), only add twins
-        : [TwinsFromL2<L1, L2>] extends [never] ? AtLeastOne<L2> // unrelated fields can coexist
-        : [TwinsFromL2<L1, L2>] extends [L2] ? Combine<L2Fragment<L1, L2>, L2> // short-circuit if all twins are already queried
-        : NextL2Combinations<L1, never, L2 | TwinsFromL2<L1, L2>, L2>); // split queried keys and twins into present and absent sets
+    & Record<
+        L1 extends KeyOf<L1Equivalents> ? L1Equivalents[L1] : never,
+        Present
+    >
+    & ([L2] extends [never] ? unknown
+        : L2Variants<
+            L2,
+            L1 extends KeyOf<L2Equivalents> ? L2Equivalents[L1]
+                : []
+        >);
 
-type NextL2Combinations<
-    L1 extends string,
-    A extends string,
-    R extends string,
-    K extends R,
-> = K extends unknown ? L2Combinations<L1, A | K, Exclude<R, K>> : never;
-
-type L2Combinations<
-    L1 extends string,
-    A extends string,
-    R extends string,
-> =
-    | NextL2Combinations<L1, A, R, R>
-    | L2CombinationRecord<A, R, TwinsFromL2<L1, A>>;
-
-type L2CombinationRecord<A extends string, R extends string, I extends string> =
-    [Extract<I, R>] extends [never] ? AddAbsentFields<Record<A | I, Present>, R>
-        : never;
-
-// maps each L2 part of the filter query to an object and handles siblings
-type L2Fragment<L1 extends string, L2 extends string> = L2 extends unknown
-    ? Record<L2 | AddTwins<L1, L2>, Present>
-    : never;
-// does the same as L1Fragment but without combining L2 properties
-type L2ShallowFragment<L1 extends string> = Record<
-    AddTwins<L1, never>,
-    Present
+type L2Variants<Q extends string, R extends Rule[]> = MatchState<
+    Q,
+    ImpliedStates<Q, R>,
+    Exclude<Q, ConnectedKeys<Q, R[number]>>
 >;
+
+type ConnectedKeys<Q extends string, R extends Rule> = R extends unknown
+    ? R[0] extends Q ? R[number] : never
+    : never;
+
+type ImpliedStates<Q extends string, R extends Rule[]> = R extends [
+    [infer S extends string, infer T extends string],
+    ...infer Rest extends Rule[],
+] ? (S extends Q ? ImpliedState<Q, S, T> : unknown) & ImpliedStates<Q, Rest>
+    : unknown;
+
+type ImpliedState<Q extends string, S extends string, T extends string> =
+    | Absent<S | T>
+    | (Record<T, Present> & (T extends Q ? unknown : Either<S>));
+
+type MatchState<
+    Q extends string,
+    State,
+    K extends string,
+    F extends string = PickKey<K>,
+> = State extends AnyPresent<Q>
+    ? State & ([Exclude<K, F>] extends [never] ? Either<F> : unknown)
+    : State & AtLeastOne<K, F>;
 
 type AtLeastOne<
     K extends string,
@@ -609,16 +613,8 @@ type AtLeastOne<
     | AnyPresent<R>;
 
 // === Define some helpers for when one property implies the existence of others
+type Rule = [source: string, target: string];
 
-// merges twins based on L1 with those based on L1 and L2
-type AddTwins<L1 extends string, L2 extends string> =
-    | TwinsFromL1<L1>
-    | TwinsFromL2<L1, L2>;
-
-// yields twins based on a given L1 property
-type TwinsFromL1<L1 extends string> = L1 extends KeyOf<L1Equivalents>
-    ? L1Equivalents[L1]
-    : never;
 type L1Equivalents = {
     message: "from";
     edited_message: "from" | "edit_date";
@@ -628,11 +624,6 @@ type L1Equivalents = {
     edited_business_message: "from" | "edit_date";
 };
 
-// yields twins based on given L1 and L2 properties
-type TwinsFromL2<L1 extends string, L2 extends string> = L1 extends
-    KeyOf<L2Equivalents>
-    ? L2 extends KeyOf<L2Equivalents[L1]> ? L2Equivalents[L1][L2] : never
-    : never;
 type L2Equivalents = {
     message: MessageEquivalents;
     edited_message: MessageEquivalents;
@@ -642,13 +633,14 @@ type L2Equivalents = {
     edited_business_message: MessageEquivalents;
     guest_message: MessageEquivalents;
 };
-type MessageEquivalents = {
-    live_photo: "photo";
-    animation: "document";
-    entities: "text";
-    caption_entities: "caption";
-    is_topic_message: "message_thread_id";
-};
+
+type MessageEquivalents = [
+    ["live_photo", "photo"],
+    ["animation", "document"],
+    ["entities", "text"],
+    ["caption_entities", "caption"],
+    ["is_topic_message", "message_thread_id"],
+];
 
 /**
  * This type infers which properties will be present on the given context object
@@ -878,9 +870,3 @@ type PickKey<K extends string> =
     (K extends unknown ? (x: () => K) => void : never) extends
         (x: infer I) => void ? I extends () => infer P ? P & K : never
         : never;
-
-// define additional fields on U with value `undefined`
-type Combine<U, K extends string> = U extends unknown
-    ? AddAbsentFields<U, Exclude<K, keyof U>>
-    : never;
-type AddAbsentFields<U, K extends string> = U & Absent<K>;
