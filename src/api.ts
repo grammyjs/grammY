@@ -4,10 +4,14 @@ import {
     type ApiClientOptions,
     type ApiParameters,
     type CallData,
+    type ChatMessageTarget,
     createRawApi,
     type EditData,
+    type EditTarget,
+    type InlineMessageTarget,
     type RawApi,
     type SendData,
+    type SendTarget,
     type WebhookReplyEnvelope,
 } from "./client.ts";
 import type { Transformer, TransformerComposer } from "./transform.ts";
@@ -150,166 +154,139 @@ export class Api<R extends RawApi = RawApi> {
     }
 
     async send(
-        chat_id: number | string,
+        target: SendTarget,
         data: SendData<R>,
         signal?: AbortSignal,
     ): Promise<Message> {
         const d = data as SendData<RawApi>;
         const payload = typeof d === "string" ? { text: d } : d;
+        const to = typeof target === "number" || typeof target === "string"
+            ? { chat_id: target }
+            : ephemeralReply(
+                target.callback_query_id,
+                "ephemeral_message_parameters" in payload ? payload : undefined,
+            );
         if ("text" in payload) {
-            return await this.raw.sendMessage({ chat_id, ...payload }, signal);
+            return await this.raw.sendMessage({ ...payload, ...to }, signal);
         }
         if ("live_photo" in payload) {
             return await this.raw.sendLivePhoto(
-                { chat_id, ...payload } as ApiParameters<"sendLivePhoto">,
+                { ...payload, ...to } as ApiParameters<"sendLivePhoto">,
                 signal,
             );
         }
         if ("photo" in payload) {
-            return await this.raw.sendPhoto({ chat_id, ...payload }, signal);
+            return await this.raw.sendPhoto({ ...payload, ...to }, signal);
         }
         if ("audio" in payload) {
-            return await this.raw.sendAudio({ chat_id, ...payload }, signal);
+            return await this.raw.sendAudio({ ...payload, ...to }, signal);
         }
         if ("document" in payload) {
-            return await this.raw.sendDocument({ chat_id, ...payload }, signal);
+            return await this.raw.sendDocument({ ...payload, ...to }, signal);
         }
         if ("video" in payload) {
-            return await this.raw.sendVideo({ chat_id, ...payload }, signal);
+            return await this.raw.sendVideo({ ...payload, ...to }, signal);
         }
         if ("animation" in payload) {
-            return await this.raw.sendAnimation(
-                { chat_id, ...payload },
-                signal,
-            );
+            return await this.raw.sendAnimation({ ...payload, ...to }, signal);
         }
         if ("voice" in payload) {
-            return await this.raw.sendVoice({ chat_id, ...payload }, signal);
+            return await this.raw.sendVoice({ ...payload, ...to }, signal);
         }
         if ("video_note" in payload) {
-            return await this.raw.sendVideoNote(
-                { chat_id, ...payload },
-                signal,
-            );
+            return await this.raw.sendVideoNote({ ...payload, ...to }, signal);
         }
         if ("address" in payload) {
-            return await this.raw.sendVenue({ chat_id, ...payload }, signal);
+            return await this.raw.sendVenue({ ...payload, ...to }, signal);
         }
         if ("latitude" in payload) {
-            return await this.raw.sendLocation({ chat_id, ...payload }, signal);
+            return await this.raw.sendLocation({ ...payload, ...to }, signal);
         }
         if ("phone_number" in payload) {
-            return await this.raw.sendContact({ chat_id, ...payload }, signal);
-        }
-        if ("question" in payload) {
-            return await this.raw.sendPoll({ chat_id, ...payload }, signal);
-        }
-        if ("media" in payload) { // must come after polls which may also have media
-            return await this.raw.sendPaidMedia(
-                { chat_id, ...payload },
-                signal,
-            );
+            return await this.raw.sendContact({ ...payload, ...to }, signal);
         }
         if ("sticker" in payload) {
-            return await this.raw.sendSticker({ chat_id, ...payload }, signal);
-        }
-        if ("emoji" in payload) {
-            return await this.raw.sendDice({ chat_id, ...payload }, signal);
+            return await this.raw.sendSticker({ ...payload, ...to }, signal);
         }
         if ("rich_message" in payload) {
             return await this.raw.sendRichMessage(
-                { chat_id, ...payload },
+                { ...payload, ...to },
                 signal,
             );
         }
+        if (!("chat_id" in to)) {
+            throw new Error("Cannot send this data as an ephemeral message!");
+        }
+        if ("question" in payload) {
+            return await this.raw.sendPoll({ ...payload, ...to }, signal);
+        }
+        if ("media" in payload) { // must come after polls which may also have media
+            return await this.raw.sendPaidMedia({ ...payload, ...to }, signal);
+        }
+        if ("emoji" in payload) {
+            return await this.raw.sendDice({ ...payload, ...to }, signal);
+        }
         if ("currency" in payload) {
-            return await this.raw.sendInvoice({ chat_id, ...payload }, signal);
+            return await this.raw.sendInvoice({ ...payload, ...to }, signal);
         }
         payload satisfies never;
         throw new Error("Cannot send unknown data!");
     }
 
-    async edit(
-        chat_id: number | string,
-        message_id: number,
+    edit(
+        target: ChatMessageTarget,
         data: EditData<R>,
         signal?: AbortSignal,
-    ): Promise<Message> {
+    ): Promise<Message>;
+    edit(
+        target: InlineMessageTarget,
+        data: EditData<R>,
+        signal?: AbortSignal,
+    ): Promise<true>;
+    edit(
+        target: EditTarget,
+        data: EditData<R>,
+        signal?: AbortSignal,
+    ): Promise<true | Message>;
+    async edit(
+        target: EditTarget,
+        data: EditData<R>,
+        signal?: AbortSignal,
+    ): Promise<true | Message> {
         const d = data as EditData<RawApi>;
         const payload = typeof d === "string" ? { text: d } : d;
         if ("text" in payload || "rich_message" in payload) {
-            return (await this.raw.editMessageText(
-                { chat_id, message_id, ...payload },
+            return await this.raw.editMessageText(
+                { ...payload, ...target },
                 signal,
-            )) as Message;
+            );
         }
         if ("caption" in payload) {
-            return (await this.raw.editMessageCaption(
-                { chat_id, message_id, ...payload },
+            return await this.raw.editMessageCaption(
+                { ...payload, ...target },
                 signal,
-            )) as Message;
+            );
         }
         if ("media" in payload) {
-            return (await this.raw.editMessageMedia(
-                { chat_id, message_id, ...payload },
+            return await this.raw.editMessageMedia(
+                { ...payload, ...target },
                 signal,
-            )) as Message;
+            );
         }
         if ("latitude" in payload) {
-            return (await this.raw.editMessageLiveLocation(
-                { chat_id, message_id, ...payload },
-                signal,
-            )) as Message;
+            return await this.raw.editMessageLiveLocation({
+                ...payload,
+                ...target,
+            }, signal);
         }
         if ("reply_markup" in payload) {
-            return (await this.raw.editMessageReplyMarkup(
-                { chat_id, message_id, ...payload },
-                signal,
-            )) as Message;
+            return await this.raw.editMessageReplyMarkup({
+                ...payload,
+                ...target,
+            }, signal);
         }
         payload satisfies never;
         throw new Error("Cannot edit unknown data!");
-    }
-
-    async editInline(
-        inline_message_id: string,
-        data: EditData<R>,
-        signal?: AbortSignal,
-    ): Promise<true> {
-        const d = data as EditData<RawApi>;
-        const payload = typeof d === "string" ? { text: d } : d;
-        if ("text" in payload || "rich_message" in payload) {
-            return (await this.raw.editMessageText(
-                { inline_message_id, ...payload },
-                signal,
-            )) as true;
-        }
-        if ("caption" in payload) {
-            return (await this.raw.editMessageCaption(
-                { inline_message_id, ...payload },
-                signal,
-            )) as true;
-        }
-        if ("media" in payload) {
-            return (await this.raw.editMessageMedia(
-                { inline_message_id, ...payload },
-                signal,
-            )) as true;
-        }
-        if ("latitude" in payload) {
-            return (await this.raw.editMessageLiveLocation(
-                { inline_message_id, ...payload },
-                signal,
-            )) as true;
-        }
-        if ("reply_markup" in payload) {
-            return (await this.raw.editMessageReplyMarkup(
-                { inline_message_id, ...payload },
-                signal,
-            )) as true;
-        }
-        payload satisfies never;
-        throw new Error("Cannot send unknown data!");
     }
 
     async call<D extends CallData<R>>(

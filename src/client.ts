@@ -29,6 +29,11 @@ export type CallData<R extends RawApi = RawApi> = {
         : never;
 }[string & keyof R];
 
+/**
+ * Specifies where to send a message. Can either be a chat, or a callback query
+ * to which the message is sent as an ephemeral reply.
+ */
+export type SendTarget = number | string | { callback_query_id: string };
 export type SendData<R extends RawApi = RawApi> =
     | string
     | (Partial<ApiParameters<"sendMessage", R>> & { text: string })
@@ -76,6 +81,17 @@ export type SendData<R extends RawApi = RawApi> =
         prices: Present;
     });
 
+/** Identifies a message in a chat */
+export interface ChatMessageTarget {
+    chat_id: number | string;
+    message_id: number;
+}
+/** Identifies an inline message */
+export interface InlineMessageTarget {
+    inline_message_id: string;
+}
+/** Specifies which message to edit */
+export type EditTarget = ChatMessageTarget | InlineMessageTarget;
 export type EditData<R extends RawApi = RawApi> =
     | string
     | (Partial<ApiParameters<"editMessageText", R>> & { text: Present })

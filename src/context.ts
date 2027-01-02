@@ -1,6 +1,14 @@
 // deno-lint-ignore-file camelcase
 import type { Api } from "./api.ts";
-import type { ApiParameters, EditData, SendData } from "./client.ts";
+import type {
+    ApiParameters,
+    ChatMessageTarget,
+    EditData,
+    EditTarget,
+    InlineMessageTarget,
+    SendData,
+    SendTarget,
+} from "./client.ts";
 import {
     type FilterQuery,
     type FilterQueryContext,
@@ -119,7 +127,14 @@ import type {
     // deno-lint-ignore no-unused-vars
     WidgetQuery,
 } from "./types.ts";
-export type { EditData, SendData };
+export type {
+    ChatMessageTarget,
+    EditData,
+    EditTarget,
+    InlineMessageTarget,
+    SendData,
+    SendTarget,
+};
 
 // === Util types
 /** A string or a regular expression */
@@ -1462,8 +1477,14 @@ export class Context implements CamelCaseUpdate {
         const { chat_id, ...rest } = typeof data === "string"
             ? { text: data }
             : data;
+        const cbQueryId = "ephemeral_message_parameters" in rest
+            ? ephemeralCallbackQueryId(rest)
+            : undefined;
+        const target = cbQueryId === undefined
+            ? ensureChatId("send", this, { chat_id })
+            : { callback_query_id: cbQueryId };
         return await this.api.send(
-            ensureChatId("send", this, { chat_id }),
+            target,
             { ...fillConnectionThreadTopic(this), ...rest },
             signal,
         );
@@ -1472,23 +1493,18 @@ export class Context implements CamelCaseUpdate {
         const { chat_id, message_id, inline_message_id, ...rest } =
             typeof data === "string" ? { text: data } : data;
         const inlineMessageId = inline_message_id ?? this.inlineMessageId;
-        if (
-            inlineMessageId === undefined ||
-            (chat_id !== undefined && message_id !== undefined)
-        ) {
-            return await this.api.edit(
-                ensureChatId("edit", this, { chat_id }),
-                ensureMessageId("edit", this, { message_id }),
-                { ...fillConnection(this), ...rest },
-                signal,
-            );
-        } else {
-            return await this.api.editInline(
-                inlineMessageId,
-                { ...fillConnection(this), ...rest },
-                signal,
-            );
-        }
+        const target = inlineMessageId === undefined ||
+                (chat_id !== undefined && message_id !== undefined)
+            ? {
+                chat_id: ensureChatId("edit", this, { chat_id }),
+                message_id: ensureMessageId("edit", this, { message_id }),
+            }
+            : { inline_message_id: inlineMessageId };
+        return await this.api.edit(
+            target,
+            { ...fillConnection(this), ...rest },
+            signal,
+        );
     }
 
     // API
