@@ -1081,6 +1081,8 @@ interface Shortcuts<U extends Update> {
         : number | undefined;
     businessConnectionId: [U["callback_query"]] extends [object]
         ? string | undefined
+        : [Shortcuts<U>["msg"]] extends [{ business_connection_id: string }]
+            ? string
         : [Shortcuts<U>["msg"]] extends [object] ? string | undefined
         : [U["business_connection"]] extends [object] ? string
         : [U["deleted_business_messages"]] extends [object] ? string

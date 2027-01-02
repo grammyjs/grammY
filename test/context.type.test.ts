@@ -384,6 +384,16 @@ describe("ctx update shortcuts", () => {
             if (ctx.has("inline_query")) {
                 assertType<IsExact<typeof ctx.managedBotId, undefined>>(true);
             }
+            if (ctx.has("message")) {
+                assertType<
+                    IsExact<typeof ctx.businessConnectionId, string | undefined>
+                >(true);
+            }
+            if (ctx.has("message:business_connection_id")) {
+                assertType<IsExact<typeof ctx.businessConnectionId, string>>(
+                    true,
+                );
+            }
             if (ctx.has("message:managed_bot_created")) {
                 assertType<IsExact<typeof ctx.managedBotId, number>>(true);
             }
