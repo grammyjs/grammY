@@ -7706,7 +7706,7 @@ function extractReactionMatch(
                 break;
             }
         } else {
-            // always regard unsupported emoji types as new
+            // always regard unsupported reaction types as new
         }
         // disregard reaction if it is not new
         if (isOld) continue;
@@ -7720,11 +7720,8 @@ function extractReactionMatch(
             if (customEmoji.has(reaction.custom_emoji_id)) return reaction;
         } else if (reaction.type === "paid") {
             if (paid) return reaction;
-        } else {
-            // always regard unsupported emoji types as new
-            return reaction;
         }
-        // new reaction not wanted, check next one
+        // new reaction not wanted or unsupported, check next one
     }
     return undefined;
 }

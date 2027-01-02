@@ -401,6 +401,20 @@ describe("Context", () => {
         assertFalse(ctx.has("message:write_access_allowed:web_app_name"));
     });
 
+    it("should only match unsupported reactions without a trigger", () => {
+        const unsupported = { type: "unsupported" };
+        const up = {
+            message_reaction: {
+                old_reaction: [],
+                new_reaction: [unsupported],
+            },
+        } as unknown as Update;
+        const ctx = new Context(up, api, me);
+        assert(ctx.hasReaction());
+        assertFalse(ctx.hasReaction("👍"));
+        assertFalse(ctx.hasReaction({ type: "paid" }));
+    });
+
     it("should be able to check for new reactions", () => {
         let up: Update = {
             update_id: 0,
