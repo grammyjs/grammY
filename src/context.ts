@@ -416,10 +416,10 @@ export interface StaticHas {
      * containing a message reaction update. This uses the same logic as
      * `bot.reaction`.
      *
-     * @param reaction The reaction to test against
+     * @param reaction The reaction to test against, omit to match any reaction
      */
     reaction(
-        reaction: MaybeArray<ReactionTypeEmoji["emoji"] | ReactionType>,
+        reaction?: MaybeArray<ReactionTrigger>,
     ): <C extends Context>(ctx: C) => ctx is ReactionContext<C>;
     /**
      * Generates a predicate function that can test context objects for
@@ -1372,7 +1372,7 @@ export class Context implements CamelCaseUpdate {
         return Context.has.command(command)(this);
     }
     hasReaction(
-        reaction: MaybeArray<ReactionTrigger>,
+        reaction?: MaybeArray<ReactionTrigger>,
     ): this is ReactionContextCore {
         return Context.has.reaction(reaction)(this);
     }

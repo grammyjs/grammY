@@ -446,6 +446,8 @@ describe("Context", () => {
         assert(ctx.hasReaction({ type: "paid" }));
         assertFalse(Context.has.reaction("👎")(ctx));
         assertFalse(ctx.hasReaction("👎"));
+        assert(Context.has.reaction()(ctx));
+        assert(ctx.hasReaction());
 
         const removed = { type: "paid" as const };
         const added = {

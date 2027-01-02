@@ -414,11 +414,11 @@ export class Composer<C extends Context> implements MiddlewareObj<C> {
      * - an anonymous reaction count is updated, such as on channel posts
      * - `message_reaction` updates are not enabled for your bot
      *
-     * @param reaction The reaction to look for
+     * @param reaction The reaction to look for, omit to match any reaction
      * @param middleware The middleware to register
      */
     reaction(
-        reaction: MaybeArray<ReactionTypeEmoji["emoji"] | ReactionType>,
+        reaction?: MaybeArray<ReactionTypeEmoji["emoji"] | ReactionType>,
         ...middleware: Array<ReactionMiddleware<C>>
     ): Composer<ReactionContext<C>> {
         return this.filter(Context.has.reaction(reaction), ...middleware);
