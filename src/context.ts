@@ -2430,7 +2430,7 @@ export class Context implements CamelCaseUpdate {
      * In addition, the following parameters are pre-supplied optionally if they exist in the current update:
      *
      * - `business_connection_id` from {@link businessConnectionId | ctx.businessConnectionId}
-     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} (only if {@link msg | ctx.msg}{@link Message.is_topic_message | .is_topic_message} is set) or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
+     * - `message_thread_id` from {@link msg | ctx.msg}{@link Message.message_thread_id | .message_thread_id} or {@link stoppedMessageGeneration | ctx.stoppedMessageGeneration}{@link MessageGenerationStopped.message_thread_id | .message_thread_id}
      *
      * @see {@link https://core.telegram.org/bots/api#sendchataction}
      * @param action Type of action to broadcast. Choose one, depending on what the user is about to receive: _typing_ for {@link sendMessage | text messages}, _upload_photo_ for {@link sendPhoto | photos}, _record_video_ or _upload_video_ for {@link sendVideo | videos}, _record_voice_ or _upload_voice_ for {@link sendVoice | voice notes}, _upload_document_ for {@link sendDocument | general files}, _choose_sticker_ for {@link sendSticker | stickers}, _find_location_ for {@link sendLocation | location data}, _record_video_note_ or _upload_video_note_ for {@link sendVideoNote | video notes}.
@@ -2456,7 +2456,12 @@ export class Context implements CamelCaseUpdate {
         return await this.api.sendChatAction(
             ensureChatId("sendChatAction", this, other),
             action,
-            fillConnectionThread(this, other),
+            fillConnection(this, {
+                // Unlike messages, chat actions support threads outside forums
+                message_thread_id: (this.msg ?? this.stoppedMessageGeneration)
+                    ?.message_thread_id,
+                ...other,
+            }),
             signal,
         );
     }
