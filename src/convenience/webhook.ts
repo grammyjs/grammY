@@ -342,20 +342,12 @@ export type WebhookAdapterBun = (request: {
 }) => ReqResHandler<Response>;
 
 export type WebhookAdapterCloudflare = (event: {
-    request: Body & {
-        method: string;
-        url: string;
-        headers: Headers;
-    };
+    request: Pick<Request, "headers" | "json" | "method" | "url">;
     respondWith: (response: Promise<Response>) => void;
 }) => ReqResHandler;
 
 export type WebhookAdapterCloudflareModule = (
-    request: Body & {
-        method: string;
-        url: string;
-        headers: Headers;
-    },
+    request: Pick<Request, "headers" | "json" | "method" | "url">,
 ) => ReqResHandler<Response>;
 
 export type WebhookAdapterElysia = (ctx: {
@@ -509,7 +501,7 @@ export type WebhookAdapterWorktop = (req: {
     method: string;
     path: string;
 }, res: {
-    end: (data: BodyInit | null) => void;
+    end: (data: null) => void;
     send: (
         status: number,
         json: string,

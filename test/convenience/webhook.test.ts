@@ -157,7 +157,9 @@ describe("webhook", () => {
     });
 
     it("std/http should be compatible with grammY adapter", () => {
-        const serve = (() => {}) as unknown as typeof Deno.serve;
+        const serve = (
+            _handler: (req: Request) => Response | Promise<Response>,
+        ) => {};
         const handler = webhookAdapters.stdHttp(bot);
         serve((req) => {
             return handler(req);

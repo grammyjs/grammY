@@ -415,6 +415,9 @@ function preprocess(data: ConstructorParameters<typeof InputFile>[0]) {
     }
     return data;
 }
+declare const Deno: {
+    open(path: string): Promise<{ readable: AsyncIterable<Uint8Array> }>;
+} | undefined;
 const isDeno = typeof Deno !== "undefined";
 declare const Bun: { file(path: string): Blob } | undefined;
 const isBun = typeof Bun !== "undefined";

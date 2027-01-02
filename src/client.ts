@@ -311,7 +311,10 @@ class ApiClient<R extends RawApi> {
         };
     }
 
-    private async call<D extends CallData<R>>(data: D, signal?: AbortSignal) {
+    private async call<D extends CallData<R>>(
+        data: D,
+        signal?: AbortSignal,
+    ): Promise<ApiResponse<ApiCallResult<D["method"], R>>> {
         const { method, payload: p } = data;
         debug(`Calling ${method}`);
         const payload: Present = p ?? {};
@@ -351,7 +354,9 @@ class ApiClient<R extends RawApi> {
             : AbortSignal.any([signal, controller.signal]);
         const options = { ...opts.baseFetchConfig, signal: sig, ...config };
         // Perform fetch call
-        const successPromise = fetch(url, options).then((res) => res.json());
+        const successPromise = fetch(url, options).then((res) =>
+            res.json() as Promise<ApiResponse<ApiCallResult<D["method"], R>>>
+        );
         // Those are the three possible outcomes of the fetch call:
         const operations = [successPromise, streamErr.promise, timeout.promise];
         // Wait for result
