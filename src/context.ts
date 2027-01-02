@@ -1030,6 +1030,7 @@ export class Context implements CamelCaseUpdate {
      * - {@link msg | ctx.msg}{@link Message.managed_bot_created | ?.managed_bot_created}{@link ManagedBotCreated.bot | ?.bot}{@link User.id | ?.id}
      */
     get managedBotId(): number | undefined {
+        // Keep in sync with types in `filter.ts`.
         return (this.managedBot ?? this.msg?.managed_bot_created)?.bot?.id;
     }
     /**

@@ -1077,7 +1077,8 @@ interface Shortcuts<U extends Update> {
     managedBotId: [U["managed_bot"]] extends [object] ? number
         : [Shortcuts<U>["msg"]] extends [{ managed_bot_created: object }]
             ? number
-        : undefined;
+        : [Shortcuts<U>["msg"]] extends [undefined] ? undefined
+        : number | undefined;
     businessConnectionId: [U["callback_query"]] extends [object]
         ? string | undefined
         : [Shortcuts<U>["msg"]] extends [object] ? string | undefined
